@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Mes tricots</title>
+<meta name="theme-color" content="#7a1f45">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Tricots">
+<meta name="format-detection" content="telephone=no">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="icon" href="icon-192.png">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="stylesheet" href="app.css">
+</head>
+<body>
+<header id="top">
+  <button id="back" class="hdrbtn" aria-label="Retour aux projets" hidden>‹ Projets</button>
+  <h1 id="title">Mes tricots</h1>
+  <button id="menu" class="hdrbtn" aria-label="Options" hidden>•••</button>
+</header>
+
+<main id="list-view">
+  <ul id="projects"></ul>
+  <p id="empty" hidden>Aucun projet pour l'instant.<br>Commence par en créer un.</p>
+  <button id="new" class="big primary">+ Nouveau projet</button>
+  <p class="foot"><button id="backup" class="link">Sauvegarder / restaurer mes données</button></p>
+</main>
+
+<main id="proj-view" hidden>
+  <section class="card counter" aria-label="Compteur de rangs">
+    <div class="label">Rang</div>
+    <div id="rows" class="num" aria-live="polite">0</div>
+    <div class="pair">
+      <button id="rowMinus" class="big minus" aria-label="Enlever un rang">−1</button>
+      <button id="rowPlus" class="big plus" aria-label="Ajouter un rang">+1</button>
+    </div>
+  </section>
+
+  <section class="card counter small" aria-label="Compteur de motif">
+    <div class="label">Motif <button id="motifSet" class="link">réglages</button></div>
+    <div id="motif" class="num mid" aria-live="polite">Répétition 1</div>
+    <div id="motifHint" class="hint"></div>
+    <div class="pair">
+      <button id="motifMinus" class="big minus" aria-label="Répétition précédente">−1</button>
+      <button id="motifPlus" class="big plus2" aria-label="Répétition suivante">+1</button>
+    </div>
+  </section>
+
+  <section class="card timer" aria-label="Chronomètre">
+    <div>
+      <div class="label">Temps passé</div>
+      <div id="time" class="num mid">0:00:00</div>
+    </div>
+    <button id="timeBtn" class="big go">Démarrer</button>
+  </section>
+
+  <nav class="tabs">
+    <button id="tabNotes" class="tab on">Notes</button>
+    <button id="tabPhotos" class="tab">Photos</button>
+  </nav>
+
+  <section id="notesPane">
+    <form id="noteForm">
+      <textarea id="noteText" rows="3" placeholder="Écris une note (ex. diminution au rang 42)"></textarea>
+      <button class="big primary" type="submit">Ajouter la note</button>
+    </form>
+    <ul id="notes"></ul>
+  </section>
+
+  <section id="photosPane" hidden>
+    <label class="big primary filebtn">+ Ajouter une photo
+      <input id="photoInput" type="file" accept="image/*" multiple>
+    </label>
+    <div id="photos"></div>
+    <p id="noPhotos" class="hint" hidden>Pas encore de photo.</p>
+  </section>
+</main>
+
+<div id="dlg" class="dlg" hidden>
+  <div class="sheet" role="dialog" aria-modal="true">
+    <div id="dlgBody"></div>
+    <div id="dlgBtns" class="btns"></div>
+  </div>
+</div>
+
+<div id="viewer" class="viewer" hidden>
+  <img id="viewerImg" alt="">
+  <div class="btns">
+    <button id="viewerDel" class="big danger">Supprimer</button>
+    <button id="viewerClose" class="big">Fermer</button>
+  </div>
+</div>
+
+<div id="toast" role="status"></div>
+<script src="app.js"></script>
+</body>
+</html>
