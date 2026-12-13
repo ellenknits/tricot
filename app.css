@@ -91,3 +91,8 @@ textarea:focus,input:focus{outline:3px solid var(--gold);outline-offset:1px}
   background:var(--ink);color:var(--bg);padding:12px 18px;border-radius:999px;font-size:17px;z-index:40;pointer-events:none;max-width:90vw;text-align:center}
 #toast.on{opacity:1;transform:translate(-50%,0)}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}.big:active{transform:none}}
+
+.ravlink{display:block;text-align:center;margin:-4px 0 12px;padding:10px;min-height:44px;font-weight:600;color:var(--berry);text-decoration:none;border-radius:14px;background:var(--card);border:2px solid var(--line)}
+@media (prefers-color-scheme:dark){.ravlink{color:var(--gold)}}
+.journalbtn{margin-top:14px;background:var(--gold);color:#3a2400;border-color:var(--gold)}
+pre.journal{white-space:pre-wrap;overflow-wrap:anywhere;font:15px/1.5 ui-monospace,"SF Mono",Menlo,monospace;background:var(--card);border:2px solid var(--line);border-radius:14px;padding:14px;margin:0 0 14px;max-height:50vh;overflow:auto;-webkit-user-select:text;user-select:text}

@@ -30,6 +30,7 @@
 </main>
 
 <main id="proj-view" hidden>
+  <a id="ravLink" class="ravlink" target="_blank" rel="noopener" hidden></a>
   <section class="card counter" aria-label="Compteur de rangs">
     <div class="label">Rang</div>
     <div id="rows" class="num" aria-live="polite">0</div>
@@ -67,6 +68,7 @@
       <textarea id="noteText" rows="3" placeholder="Écris une note (ex. diminution au rang 42)"></textarea>
       <button class="big primary" type="submit">Ajouter la note</button>
     </form>
+    <button id="journalBtn" class="big journalbtn" hidden>Voir et copier le journal de tricot</button>
     <ul id="notes"></ul>
   </section>
 
@@ -95,6 +97,7 @@
 </div>
 
 <div id="toast" role="status"></div>
+<script src="store.js"></script>
 <script src="app.js"></script>
 </body>
 </html>
