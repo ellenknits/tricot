@@ -14,7 +14,7 @@
 (() => {
 'use strict';
 /* Adresse du Worker Cloudflare (pas secrète). */
-const WORKER = 'https://tricot-ravelry.REMPLACER.workers.dev';
+const WORKER = 'https://tricot-ravelry.manguincamille.workers.dev';
 const API = 'https://api.ravelry.com';
 const AUTH = 'https://auth.ravelry.com/oauth2/auth';
 const KEY = 'tricot-ravelry', ATTENTE = 'tricot-ravelry-attente';
