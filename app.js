@@ -70,7 +70,7 @@ async function fillThumbs(projets) {
       const el = document.querySelector(`[data-ph="${CSS.escape(p.id)}"]`);
       if (!ph || !el || cur) continue;
       const u = URL.createObjectURL(ph.blob); thumbs.push(u);
-      const img = new Image(); img.alt = ''; img.src = u; el.prepend(img); el.querySelector('svg').remove();
+      const img = new Image(); img.alt = ''; img.src = u; el.querySelector('.def').replaceWith(img);
     } catch (e) {}
   }
 }
@@ -90,7 +90,7 @@ async function showList() {
   $('empty').hidden = projets.length > 0;
   thumbs.forEach(u => URL.revokeObjectURL(u)); thumbs = [];
   $('projects').innerHTML = projets.map(p => { const m = p.motif; return `<li><button class="pcard" data-id="${esc(p.id)}">
-    <span class="thumb" data-ph="${esc(p.id)}"><svg viewBox="0 0 100 100" aria-hidden="true"><use href="#yarn"/></svg>${p.temps.depuis ? '<i class="live"></i>' : ''}</span>
+    <span class="thumb" data-ph="${esc(p.id)}"><img class="def" src="pelote.png" alt="">${p.temps.depuis ? '<i class="live"></i>' : ''}</span>
     <span class="ct"><strong>${esc(p.nom)}</strong><span>Rang ${p.rangs}${m.parMotif ? ` · motif ${m.ligne}/${m.parMotif}` : ''}</span>
     <span>${fmtDur(elapsed(p))}${p.temps.depuis ? ' · chrono en marche' : ''}</span></span></button></li>`; }).join('');
   fillThumbs(projets);

@@ -1,5 +1,5 @@
-const V = 'tricot-v3';
-const FILES = ['./', 'index.html', 'app.css', 'app.js', 'store.js', 'manifest.webmanifest', 'apple-touch-icon.png', 'icon-192.png', 'icon-512.png', 'nunito.woff2'];
+const V = 'tricot-v4';
+const FILES = ['./', 'index.html', 'app.css', 'app.js', 'store.js', 'manifest.webmanifest', 'apple-touch-icon.png', 'icon-192.png', 'icon-512.png', 'pelote.png', 'fonts/playfair.woff2', 'fonts/playfair-italique.woff2', 'fonts/caveat.woff2', 'fonts/dmsans.woff2'];
 self.addEventListener('install', e => { e.waitUntil(caches.open(V).then(c => c.addAll(FILES)).then(() => self.skipWaiting())); });
 self.addEventListener('activate', e => { e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== V).map(k => caches.delete(k)))).then(() => self.clients.claim())); });
 self.addEventListener('fetch', e => {
