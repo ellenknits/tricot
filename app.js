@@ -84,13 +84,13 @@ async function showList() {
   $('title').textContent = 'Mes tricots';
   $('top').className = 'home';
   const total = projets.reduce((a, p) => a + elapsed(p), 0);
-  $('sub').textContent = projets.length ? `${projets.length} projet${projets.length > 1 ? 's' : ''} · ${fmtDur(total)} de tricot au total` : 'Ton carnet de tricot';
+  $('sub').textContent = projets.length ? `${projets.length} projet${projets.length > 1 ? 's' : ''} · ${fmtDur(total)} de tricot au total` : 'Compte tes rangs, note tes avancées';
   $('back').hidden = $('menu').hidden = true;
   $('proj-view').hidden = true; $('list-view').hidden = false;
   $('empty').hidden = projets.length > 0;
   thumbs.forEach(u => URL.revokeObjectURL(u)); thumbs = [];
   $('projects').innerHTML = projets.map(p => { const m = p.motif; return `<li><button class="pcard" data-id="${esc(p.id)}">
-    <span class="thumb" data-ph="${esc(p.id)}"><img class="def" src="pelote.png" alt="">${p.temps.depuis ? '<i class="live"></i>' : ''}</span>
+    <span class="thumb" data-ph="${esc(p.id)}"><i class="ico yarn def" aria-hidden="true"></i>${p.temps.depuis ? '<i class="live"></i>' : ''}</span>
     <span class="ct"><strong>${esc(p.nom)}</strong><span>Rang ${p.rangs}${m.parMotif ? ` · motif ${m.ligne}/${m.parMotif}` : ''}</span>
     <span>${fmtDur(elapsed(p))}${p.temps.depuis ? ' · chrono en marche' : ''}</span></span></button></li>`; }).join('');
   fillThumbs(projets);
@@ -128,7 +128,7 @@ function render() {
   $('motifBar').hidden = !m.parMotif;
   if (m.parMotif) $('motifBar').firstElementChild.style.width = Math.min(100, m.ligne / m.parMotif * 100) + '%';
   $('motif').textContent = 'Répétition ' + m.rep + (m.total ? ' sur ' + m.total : '');
-  $('motifHint').textContent = m.parMotif ? `Rang ${m.ligne} sur ${m.parMotif} du motif` : 'Touche « réglages » pour le nombre de répétitions';
+  $('motifHint').textContent = m.parMotif ? `Rang ${m.ligne} sur ${m.parMotif} du motif` : 'Touche « Régler » pour le nombre de répétitions';
   renderTime();
 }
 

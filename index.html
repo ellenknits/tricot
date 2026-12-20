@@ -15,21 +15,22 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="preload" href="fonts/playfair.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="fonts/dmsans.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="fonts/playfair-italique.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="app.css">
 </head>
 <body>
 <header id="top" class="home">
   <div class="wrap">
     <button id="back" class="hdrbtn" aria-label="Retour aux projets" hidden>‹ Projets</button>
-    <div class="ttl"><span class="tag">carnet de tricot</span><h1 id="title">Mes tricots</h1><p id="sub"></p></div>
-    <span class="yarn"><img src="pelote.png" alt=""></span>
+    <div class="ttl"><span class="tag">carnet de tricot</span><h1 id="title">Mes tricots</h1><i class="ico soul" aria-hidden="true"></i><p id="sub"></p></div>
+    <i class="ico yarn" aria-hidden="true"></i>
     <button id="menu" class="hdrbtn" aria-label="Options" hidden>•••</button>
   </div>
 </header>
 
 <main id="list-view">
   <ul id="projects"></ul>
-  <div id="empty" class="empty" hidden><img src="pelote.png" alt=""><h2>Ton premier projet t'attend</h2><p>Crée un projet pour compter tes rangs, chronométrer ton temps et noter tes avancées.</p></div>
+  <div id="empty" class="empty" hidden><i class="ico aiguilles" aria-hidden="true"></i><h2>Ton premier projet t'attend</h2><p>Crée un projet pour compter tes rangs, chronométrer ton temps et noter tes avancées.</p></div>
   <section class="backup"><h2>Sauvegarde</h2><p>Tes projets et tes photos restent sur ce téléphone. Fais une sauvegarde de temps en temps (dans Fichiers ou iCloud Drive).</p>
     <button id="backup" class="big ghost">Sauvegarder / restaurer</button></section>
   <button id="new" class="fab">+ Nouveau projet</button>
@@ -41,10 +42,11 @@
     <div class="num"><span id="rows" aria-live="polite">0</span><small id="rowsLbl">rang</small></div>
     <button id="rowPlus" class="plus" aria-label="Ajouter un rang">+1 rang</button>
     <button id="rowMinus" class="big ghost minus" aria-label="Enlever un rang">−1 rang</button>
+    <i class="ico brin" aria-hidden="true"></i>
   </section>
 
   <section class="box motif" aria-label="Compteur de motif">
-    <div class="mh"><h2>Motif</h2><button id="motifSet" class="link">Régler</button></div>
+    <div class="mh"><h2><i class="ico marqueur" aria-hidden="true"></i>Motif</h2><button id="motifSet" class="link">Régler</button></div>
     <div id="motif" class="mnum" aria-live="polite">Répétition 1</div>
     <div id="motifBar" class="bar" hidden><i></i></div>
     <div id="motifHint" class="hint"></div>
@@ -55,7 +57,8 @@
   </section>
 
   <section class="box timer" aria-label="Chronomètre">
-    <div>
+    <i class="ico tasse" aria-hidden="true"></i>
+    <div class="tt">
       <div id="time" class="clock">0:00:00</div>
       <small>temps passé</small>
     </div>
