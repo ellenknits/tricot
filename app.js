@@ -62,19 +62,38 @@ document.addEventListener('click', keepAwake);
 let cur = null;      // projet ouvert
 let urls = [];       // URLs d'images à libérer
 let photoList = [];
+let thumbs = [];     // URLs des couvertures de la liste
+async function fillThumbs(projets) {
+  for (const p of projets) {
+    try {
+      const ph = (await S.listPhotos(p.id)).sort((a, b) => a.t - b.t)[0];
+      const el = document.querySelector(`[data-ph="${CSS.escape(p.id)}"]`);
+      if (!ph || !el || cur) continue;
+      const u = URL.createObjectURL(ph.blob); thumbs.push(u);
+      const img = new Image(); img.alt = ''; img.src = u; el.prepend(img); el.querySelector('svg').remove();
+    } catch (e) {}
+  }
+}
 const save = () => S.saveProjet(cur);
 
 /* ---------- Liste des projets ---------- */
 async function showList() {
   cur = null; stopTick();
   const projets = await S.listProjets();
+  projets.sort((a, b) => (b.maj || 0) - (a.maj || 0));
   $('title').textContent = 'Mes tricots';
+  $('top').className = 'home';
+  const total = projets.reduce((a, p) => a + elapsed(p), 0);
+  $('sub').textContent = projets.length ? `${projets.length} projet${projets.length > 1 ? 's' : ''} · ${fmtDur(total)} de tricot au total` : 'Ton carnet de tricot';
   $('back').hidden = $('menu').hidden = true;
   $('proj-view').hidden = true; $('list-view').hidden = false;
   $('empty').hidden = projets.length > 0;
-  $('projects').innerHTML = projets.map(p => `<li><button data-id="${esc(p.id)}">
-    <span class="n">${esc(p.nom)}</span><span class="r">${p.rangs}</span>
-    <span class="m">${p.temps.depuis ? 'Chrono en cours · ' : ''}${esc(fmtDate(p.maj))}</span></button></li>`).join('');
+  thumbs.forEach(u => URL.revokeObjectURL(u)); thumbs = [];
+  $('projects').innerHTML = projets.map(p => { const m = p.motif; return `<li><button class="pcard" data-id="${esc(p.id)}">
+    <span class="thumb" data-ph="${esc(p.id)}"><svg viewBox="0 0 100 100" aria-hidden="true"><use href="#yarn"/></svg>${p.temps.depuis ? '<i class="live"></i>' : ''}</span>
+    <span class="ct"><strong>${esc(p.nom)}</strong><span>Rang ${p.rangs}${m.parMotif ? ` · motif ${m.ligne}/${m.parMotif}` : ''}</span>
+    <span>${fmtDur(elapsed(p))}${p.temps.depuis ? ' · chrono en marche' : ''}</span></span></button></li>`; }).join('');
+  fillThumbs(projets);
   if (location.hash) history.replaceState(null, '', location.pathname);
   window.scrollTo(0, 0);
 }
@@ -93,6 +112,7 @@ async function open(id) {
   if (!p) return showList();
   cur = p;
   $('title').textContent = p.nom;
+  $('top').className = 'top'; $('sub').textContent = '';
   $('back').hidden = $('menu').hidden = false;
   $('list-view').hidden = true; $('proj-view').hidden = false;
   history.replaceState(null, '', '#p-' + id);
@@ -104,6 +124,9 @@ $('back').onclick = showList;
 function render() {
   const p = cur, m = p.motif;
   $('rows').textContent = p.rangs;
+  $('rowsLbl').textContent = p.rangs > 1 ? 'rangs' : 'rang';
+  $('motifBar').hidden = !m.parMotif;
+  if (m.parMotif) $('motifBar').firstElementChild.style.width = Math.min(100, m.ligne / m.parMotif * 100) + '%';
   $('motif').textContent = 'Répétition ' + m.rep + (m.total ? ' sur ' + m.total : '');
   $('motifHint').textContent = m.parMotif ? `Rang ${m.ligne} sur ${m.parMotif} du motif` : 'Touche « réglages » pour le nombre de répétitions';
   renderTime();
@@ -114,6 +137,7 @@ $('rowPlus').onclick = () => {
   if (m.parMotif) { m.ligne++; if (m.ligne > m.parMotif) { m.ligne = 1; m.rep++; toast('Motif terminé, répétition ' + m.rep); } }
   if (m.total && m.rep > m.total) toast('Toutes les répétitions sont faites !');
   render(); save();
+  const r = $('rows'); r.classList.remove('bump'); void r.offsetWidth; r.classList.add('bump');
 };
 $('rowMinus').onclick = () => {
   const p = cur, m = p.motif; if (p.rangs <= 0) return;
@@ -209,6 +233,7 @@ $('menu').onclick = async () => {
 /* ---------- Onglets ---------- */
 function tab(photos) {
   $('tabNotes').classList.toggle('on', !photos); $('tabPhotos').classList.toggle('on', photos);
+  $('tabNotes').setAttribute('aria-selected', !photos); $('tabPhotos').setAttribute('aria-selected', photos);
   $('notesPane').hidden = photos; $('photosPane').hidden = !photos;
 }
 $('tabNotes').onclick = () => tab(false);

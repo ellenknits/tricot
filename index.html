@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Mes tricots</title>
-<meta name="theme-color" content="#7a1f45">
+<meta name="theme-color" content="#3d2a5c">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -13,54 +13,58 @@
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="icon" href="icon-192.png">
 <link rel="manifest" href="manifest.webmanifest">
+<link rel="preload" href="nunito.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="app.css">
 </head>
 <body>
-<header id="top">
-  <button id="back" class="hdrbtn" aria-label="Retour aux projets" hidden>‹ Projets</button>
-  <h1 id="title">Mes tricots</h1>
-  <button id="menu" class="hdrbtn" aria-label="Options" hidden>•••</button>
+<header id="top" class="home">
+  <div class="wrap">
+    <button id="back" class="hdrbtn" aria-label="Retour aux projets" hidden>‹ Projets</button>
+    <div class="ttl"><h1 id="title">Mes tricots</h1><p id="sub"></p></div>
+    <svg class="yarn" viewBox="0 0 100 100" aria-hidden="true"><use href="#yarn"/></svg>
+    <button id="menu" class="hdrbtn" aria-label="Options" hidden>•••</button>
+  </div>
 </header>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><symbol id="yarn" viewBox="0 0 100 100"><circle cx="48" cy="50" r="36" fill="#ff6f5e"/><g fill="none" stroke="#fff" stroke-width="3.5" stroke-linecap="round" opacity=".9"><path d="M17 40c18-9 42-8 62 4"/><path d="M13 56c22-10 50-9 70 5"/><path d="M22 74c16-8 32-8 48-3"/><path d="M38 16c-10 18-10 50 8 70"/><path d="M58 15c-8 20-6 48 10 66"/></g><path d="M78 78c8 7 14 8 19 3" stroke="#ff6f5e" stroke-width="3.5" fill="none" stroke-linecap="round"/></symbol></svg>
 
 <main id="list-view">
   <ul id="projects"></ul>
-  <p id="empty" hidden>Aucun projet pour l'instant.<br>Commence par en créer un.</p>
-  <button id="new" class="big primary">+ Nouveau projet</button>
-  <p class="foot"><button id="backup" class="link">Sauvegarder / restaurer mes données</button></p>
+  <div id="empty" class="empty" hidden><svg viewBox="0 0 100 100" aria-hidden="true"><use href="#yarn"/></svg><h2>Ton premier projet t'attend</h2><p>Crée un projet pour compter tes rangs, chronométrer ton temps et noter tes avancées.</p></div>
+  <section class="backup"><h2>Sauvegarde</h2><p>Tes projets et tes photos restent sur ce téléphone. Fais une sauvegarde de temps en temps (dans Fichiers ou iCloud Drive).</p>
+    <button id="backup" class="big ghost">Sauvegarder / restaurer</button></section>
+  <button id="new" class="fab">+ Nouveau projet</button>
 </main>
 
 <main id="proj-view" hidden>
   <a id="ravLink" class="ravlink" target="_blank" rel="noopener" hidden></a>
-  <section class="card counter" aria-label="Compteur de rangs">
-    <div class="label">Rang</div>
-    <div id="rows" class="num" aria-live="polite">0</div>
-    <div class="pair">
-      <button id="rowMinus" class="big minus" aria-label="Enlever un rang">−1</button>
-      <button id="rowPlus" class="big plus" aria-label="Ajouter un rang">+1</button>
-    </div>
+  <section class="counter" aria-label="Compteur de rangs">
+    <div class="num"><span id="rows" aria-live="polite">0</span><small id="rowsLbl">rang</small></div>
+    <button id="rowPlus" class="plus" aria-label="Ajouter un rang">+1 rang</button>
+    <button id="rowMinus" class="big ghost minus" aria-label="Enlever un rang">−1 rang</button>
   </section>
 
-  <section class="card counter small" aria-label="Compteur de motif">
-    <div class="label">Motif <button id="motifSet" class="link">réglages</button></div>
-    <div id="motif" class="num mid" aria-live="polite">Répétition 1</div>
+  <section class="box motif" aria-label="Compteur de motif">
+    <div class="mh"><h2>Motif</h2><button id="motifSet" class="link">Régler</button></div>
+    <div id="motif" class="mnum" aria-live="polite">Répétition 1</div>
+    <div id="motifBar" class="bar" hidden><i></i></div>
     <div id="motifHint" class="hint"></div>
     <div class="pair">
-      <button id="motifMinus" class="big minus" aria-label="Répétition précédente">−1</button>
-      <button id="motifPlus" class="big plus2" aria-label="Répétition suivante">+1</button>
+      <button id="motifMinus" class="big ghost" aria-label="Répétition précédente">−1 répétition</button>
+      <button id="motifPlus" class="big ghost" aria-label="Répétition suivante">+1 répétition</button>
     </div>
   </section>
 
-  <section class="card timer" aria-label="Chronomètre">
+  <section class="box timer" aria-label="Chronomètre">
     <div>
-      <div class="label">Temps passé</div>
-      <div id="time" class="num mid">0:00:00</div>
+      <div id="time" class="clock">0:00:00</div>
+      <small>Temps passé</small>
     </div>
-    <button id="timeBtn" class="big go">Démarrer</button>
+    <button id="timeBtn" class="go">Démarrer</button>
   </section>
 
-  <nav class="tabs">
-    <button id="tabNotes" class="tab on">Notes</button>
-    <button id="tabPhotos" class="tab">Photos</button>
+  <nav class="tabs" role="tablist">
+    <button id="tabNotes" class="tab on" role="tab">Notes</button>
+    <button id="tabPhotos" class="tab" role="tab">Photos</button>
   </nav>
 
   <section id="notesPane">
@@ -68,7 +72,7 @@
       <textarea id="noteText" rows="3" placeholder="Écris une note (ex. diminution au rang 42)"></textarea>
       <button class="big primary" type="submit">Ajouter la note</button>
     </form>
-    <button id="journalBtn" class="big journalbtn" hidden>Voir et copier le journal de tricot</button>
+    <button id="journalBtn" class="big ghost journalbtn" hidden>Voir et copier le journal de tricot</button>
     <ul id="notes"></ul>
   </section>
 
@@ -92,7 +96,7 @@
   <img id="viewerImg" alt="">
   <div class="btns">
     <button id="viewerDel" class="big danger">Supprimer</button>
-    <button id="viewerClose" class="big">Fermer</button>
+    <button id="viewerClose" class="big ghost">Fermer</button>
   </div>
 </div>
 
