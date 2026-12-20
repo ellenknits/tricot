@@ -18,7 +18,9 @@ function ask({title = '', text = '', html = '', fields = [], buttons = [{label: 
     $('dlgBtns').innerHTML = buttons.map((b, i) => `<button class="big ${b.cls || ''}" data-i="${i}">${esc(b.label)}</button>`).join('');
     $('dlg').hidden = false;
     const first = $('f0'); if (first) setTimeout(() => { first.focus(); first.select && first.select(); }, 50);
-    const done = v => { $('dlg').hidden = true; $('dlgBtns').onclick = null; $('dlg').onkeydown = null; res(v); };
+    const done = v => { $('dlg').hidden = true; $('dlgBtns').onclick = $('dlgBody').onclick = null; $('dlg').onkeydown = null; res(v); };
+    /* Un élément data-pick dans le contenu choisit sa valeur (listes à toucher). */
+    $('dlgBody').onclick = e => { const b = e.target.closest('[data-pick]'); if (b) done(b.dataset.pick); };
     const vals = () => fields.map((f, i) => $('f' + i).value);
     $('dlgBtns').onclick = e => {
       const b = e.target.closest('button'); if (!b) return;
@@ -68,9 +70,10 @@ async function fillThumbs(projets) {
     try {
       const ph = (await S.listPhotos(p.id)).sort((a, b) => a.t - b.t)[0];
       const el = document.querySelector(`[data-ph="${CSS.escape(p.id)}"]`);
-      if (!ph || !el || cur) continue;
-      const u = URL.createObjectURL(ph.blob); thumbs.push(u);
-      const img = new Image(); img.alt = ''; img.src = u; el.querySelector('.def').replaceWith(img);
+      if (!el || cur || (!ph && !p.ravelry.photo)) continue;
+      let u = p.ravelry.photo;   // photo Ravelry en ligne si aucune photo n'est sur le téléphone
+      if (ph) { u = URL.createObjectURL(ph.blob); thumbs.push(u); }
+      const img = new Image(), def = el.querySelector('.def'); img.alt = ''; img.onerror = () => img.replaceWith(def); img.src = u; def.replaceWith(img);
     } catch (e) {}
   }
 }
@@ -93,7 +96,7 @@ async function showList() {
     <span class="thumb" data-ph="${esc(p.id)}"><i class="ico yarn def" aria-hidden="true"></i>${p.temps.depuis ? '<i class="live"></i>' : ''}</span>
     <span class="ct"><strong>${esc(p.nom)}</strong><span>Rang ${p.rangs}${m.parMotif ? ` · motif ${m.ligne}/${m.parMotif}` : ''}</span>
     <span>${fmtDur(elapsed(p))}${p.temps.depuis ? ' · chrono en marche' : ''}</span></span></button></li>`; }).join('');
-  fillThumbs(projets);
+  fillThumbs(projets); renderRavBox(projets);
   if (location.hash) history.replaceState(null, '', location.pathname);
   window.scrollTo(0, 0);
 }
@@ -116,7 +119,7 @@ async function open(id) {
   $('back').hidden = $('menu').hidden = false;
   $('list-view').hidden = true; $('proj-view').hidden = false;
   history.replaceState(null, '', '#p-' + id);
-  render(); renderRavelry(); renderNotes(); await loadPhotos(); tab(false); startTick();
+  render(); renderRavelry(); renderInfos(); renderNotes(); await loadPhotos(); tab(false); startTick();
   window.scrollTo(0, 0); keepAwake();
 }
 $('back').onclick = showList;
@@ -181,11 +184,18 @@ $('timeBtn').onclick = () => {
   renderTime(); save();
 };
 
-/* ---------- Ravelry (lien seulement pour l'instant ; l'API viendra plus tard) ---------- */
+/* ---------- Ravelry : lien, infos importées et connexion (ravelry.js) ---------- */
+const R = window.Ravelry;
 function renderRavelry() {
   const r = cur.ravelry, a = $('ravLink');
   a.hidden = !r.url;
   if (r.url) { a.href = r.url; a.textContent = 'Voir sur Ravelry' + (r.permalink ? ' · ' + r.permalink.replace(/-/g, ' ') : '') + ' ↗'; }
+}
+function renderInfos() {
+  const r = cur.ravelry;
+  const lignes = [['Modèle', r.modele], ['Laine', (r.laines || []).join(' · ')], ['Aiguilles', r.aiguilles], ['Taille', r.taille], ['Statut', r.statut]].filter(l => l[1]);
+  $('ravInfos').hidden = !lignes.length;
+  $('ravInfos').innerHTML = '<dl>' + lignes.map(([k, v]) => `<dt>${esc(k)}</dt><dd>${esc(v)}</dd>`).join('') + '</dl>';
 }
 async function editRavelry() {
   const r = await ask({title: 'Lien Ravelry',
@@ -204,15 +214,99 @@ async function editRavelry() {
   renderRavelry(); save(); toast(url ? 'Lien Ravelry enregistré' : 'Lien Ravelry enlevé');
 }
 
+/* Encadré Ravelry de l'accueil */
+function renderRavBox(projets) {
+  $('ravBox').hidden = !R.pret;
+  const on = R.connecte();
+  const n = projets ? projets.filter(p => p.ravelry.id).length : 0;
+  $('ravTxt').textContent = on
+    ? `Compte Ravelry : ${R.pseudo()}.` + (n ? ` ${n} projet${n > 1 ? 's' : ''} importé${n > 1 ? 's' : ''}.` : ' Importe un projet pour retrouver son modèle, sa laine et ses aiguilles ici.')
+    : 'Connecte ton compte Ravelry pour importer tes projets (modèle, laine, aiguilles, photo).';
+  $('ravBtn').textContent = on ? 'Importer un projet Ravelry' : 'Se connecter avec Ravelry';
+  $('ravOut').hidden = !on;
+}
+function ravErreur(e) {
+  if (e.code === 'cle') { renderRavBox(); return toast(e.message || 'Reconnecte-toi à Ravelry'); }
+  toast(e.message || 'Ravelry ne répond pas');
+}
+async function ravConnecter() {
+  if (navigator.onLine === false) return toast('Il faut du réseau pour se connecter à Ravelry');
+  if (!await ask({title: 'Se connecter avec Ravelry', text: 'Tu vas passer sur le site de Ravelry pour autoriser l\'appli, puis revenir ici. La connexion reste sur ce téléphone.',
+    buttons: [{label: 'Continuer vers Ravelry', value: true, cls: 'primary'}, cancelBtn]})) return;
+  try { await R.connecter(); } catch (e) { ravErreur(e); }
+}
+/* Liste de mes projets Ravelry à toucher ; renvoie l'id choisi ou null. */
+async function ravChoisir(titre) {
+  toast('Chargement de tes projets Ravelry…');
+  let liste;
+  try { liste = await R.projets(); } catch (e) { ravErreur(e); return null; }
+  if (!liste.length) { toast('Aucun projet sur ton compte Ravelry'); return null; }
+  const deja = new Set((await S.listProjets()).map(p => String(p.ravelry.id)));
+  const html = `<ul class="ravlist">${liste.map(p => {
+    const ph = p.first_photo && (p.first_photo.square_url || p.first_photo.small_url);
+    const sous = [p.pattern_name, p.status_name].filter(Boolean).join(' · ');
+    return `<li><button data-pick="${esc(p.id)}"><span class="thumb">${ph ? `<img src="${esc(ph)}" alt="" loading="lazy">` : '<i class="ico yarn def" aria-hidden="true"></i>'}</span>
+      <span class="ct"><strong>${esc(p.name)}</strong>${sous ? `<span>${esc(sous)}</span>` : ''}${deja.has(String(p.id)) ? '<span class="deja">déjà dans l\'appli</span>' : ''}</span></button></li>`;
+  }).join('')}</ul>`;
+  const id = await ask({title: titre, html, buttons: [cancelBtn]});
+  return id || null;
+}
+/* Copie les infos Ravelry dans un projet de l'appli (sans toucher aux compteurs). */
+async function ravRemplir(p, info, avecNotes) {
+  const ancien = p.ravelry.photo;
+  const {nom, notes, ...garde} = info;
+  p.ravelry = Object.assign(p.ravelry, garde);
+  if (avecNotes && notes && !p.notes.some(n => n.ravelry)) {
+    p.notes.push({id: crypto.randomUUID ? crypto.randomUUID() : String(Date.now()), t: Date.now(), rang: p.rangs, texte: 'Notes Ravelry :\n' + notes, ravelry: true});
+  }
+  if (info.photo && info.photo !== ancien && !(await S.listPhotos(p.id)).length) {
+    const b = await R.photo(info.photo);
+    if (b) await S.addPhoto(p.id, b);
+  }
+  await S.saveProjet(p);
+}
+async function ravImporter() {
+  const id = await ravChoisir('Importer un projet');
+  if (!id) return;
+  const existant = (await S.listProjets()).find(p => String(p.ravelry.id) === String(id));
+  try {
+    toast('Import…');
+    const info = await R.projet(id);
+    const p = existant || S.nouveauProjet(info.nom || info.modele || 'Projet Ravelry');
+    await ravRemplir(p, info, !existant);
+    S.persist(); toast(existant ? 'Projet mis à jour depuis Ravelry' : 'Projet importé'); open(p.id);
+  } catch (e) { ravErreur(e); }
+}
+async function ravRelier() {
+  const id = await ravChoisir('Relier à un projet Ravelry');
+  if (!id) return;
+  try { toast('Chargement…'); await ravRemplir(cur, await R.projet(id), true); open(cur.id); toast('Projet relié à Ravelry'); } catch (e) { ravErreur(e); }
+}
+async function ravMaj() {
+  try { toast('Mise à jour…'); await ravRemplir(cur, await R.projet(cur.ravelry.id), false); open(cur.id); toast('Infos Ravelry à jour'); } catch (e) { ravErreur(e); }
+}
+$('ravBtn').onclick = () => R.connecte() ? ravImporter() : ravConnecter();
+$('ravOut').onclick = async () => {
+  if (await ask({title: 'Se déconnecter de Ravelry ?', text: 'Les projets déjà importés restent dans l\'appli.', buttons: [{label: 'Se déconnecter', value: true, cls: 'danger'}, cancelBtn]})) {
+    R.oublier(); renderRavBox(await S.listProjets()); toast('Ravelry déconnecté');
+  }
+};
+
 /* ---------- Menu du projet ---------- */
 $('menu').onclick = async () => {
   const a = await ask({title: cur.nom, buttons: [
     {label: 'Journal de tricot', value: 'journal', cls: 'primary'},
     {label: 'Renommer', value: 'nom'}, {label: 'Corriger le nombre de rangs', value: 'rangs'},
+    ...(R.pret && R.connecte() && cur.ravelry.id ? [{label: 'Mettre à jour depuis Ravelry', value: 'ravmaj'}] : []),
     {label: cur.ravelry.url ? 'Modifier le lien Ravelry' : 'Relier à Ravelry', value: 'rav'},
     {label: 'Remettre le chrono à zéro', value: 'chrono'}, {label: 'Supprimer le projet', value: 'del', cls: 'danger'}, cancelBtn]});
   if (a === 'journal') showJournal();
-  else if (a === 'rav') editRavelry();
+  else if (a === 'ravmaj') ravMaj();
+  else if (a === 'rav') {
+    if (!R.pret || !R.connecte()) return editRavelry();
+    const c = await ask({title: 'Relier à Ravelry', buttons: [{label: 'Choisir dans mes projets Ravelry', value: 'liste', cls: 'primary'}, {label: 'Coller un lien', value: 'lien'}, cancelBtn]});
+    if (c === 'liste') ravRelier(); else if (c === 'lien') editRavelry();
+  }
   else if (a === 'nom') {
     const r = await ask({title: 'Renommer', fields: [{label: 'Nom du projet', value: cur.nom}], buttons: [{label: 'Enregistrer', value: true, cls: 'primary'}, cancelBtn]});
     if (r && r[0].trim()) { cur.nom = r[0].trim(); $('title').textContent = cur.nom; save(); }
@@ -366,6 +460,8 @@ $('backup').onclick = async () => {
 /* ---------- Démarrage ---------- */
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
 const h = location.hash.match(/^#p-(.+)$/);
+/* Retour de la page d'autorisation Ravelry (?code=…) */
+R.finirConnexion().then(u => { if (u) { toast('Compte Ravelry connecté : ' + u); showList(); } }, e => { toast(e.message); showList(); });
 (h ? open(h[1]) : showList()).catch(() => { $('empty').hidden = false; $('empty').textContent = 'Le stockage de ce navigateur est indisponible (navigation privée ?).'; });
 keepAwake();
 }

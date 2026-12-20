@@ -10,5 +10,8 @@ Lien : https://ellenknits.github.io/tricot/
 - `store.js` : seule couche qui lit et écrit les données (aujourd'hui IndexedDB sur le téléphone).
   Pour brancher une base externe plus tard (ex. Supabase), on écrit un autre adaptateur avec les mêmes fonctions.
 - `app.js` : interface (compteurs, chrono, notes, journal, photos, sauvegarde).
-- Chaque projet a un champ `ravelry` (`url`, `user`, `permalink`, `id` réservé à l'API Ravelry, pas encore utilisée).
+- `ravelry.js` : bouton « Se connecter avec Ravelry » (OAuth 2.1 + PKCE) et import des projets.
+  Les jetons de chacun restent dans son navigateur. Chaque projet a un champ `ravelry` (lien, id, modèle, laine, aiguilles…).
+- `worker/ravelry-oauth.js` : Cloudflare Worker qui garde le secret client Ravelry et échange le code contre des jetons.
+  Le secret est réglé dans Cloudflare, jamais dans ce dépôt. Son adresse va dans `WORKER` en haut de `ravelry.js`.
 - `sw.js` : fonctionnement hors ligne. Changer `V` à chaque mise à jour.

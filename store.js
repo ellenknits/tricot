@@ -7,8 +7,9 @@
  *
  * Forme d'un projet :
  * { id, nom, rangs, motif:{rep,total,parMotif,ligne}, notes:[{id,t,rang,texte}],
- *   temps:{total,depuis}, ravelry:{url,id,user,permalink}, cree, maj }
- *   ravelry.id est réservé pour l'API Ravelry (pas encore utilisée).
+ *   temps:{total,depuis}, cree, maj,
+ *   ravelry:{url,id,user,permalink, modele,laines[],aiguilles,taille,statut,photo,maj} }
+ *   ravelry.id = id du projet sur Ravelry quand il a été importé ou relié par l'API (ravelry.js).
  * Forme d'une photo : { id, projet, t, blob }
  */
 (() => {
@@ -20,7 +21,7 @@ function normalize(p) {
   p.motif = Object.assign({rep: 1, total: 0, parMotif: 0, ligne: 1}, p.motif);
   p.notes = p.notes || [];
   p.temps = Object.assign({total: 0, depuis: null}, p.temps);
-  p.ravelry = Object.assign({url: '', id: null, user: '', permalink: ''}, p.ravelry);
+  p.ravelry = Object.assign({url: '', id: null, user: '', permalink: '', modele: '', laines: [], aiguilles: '', taille: '', statut: '', photo: '', maj: null}, p.ravelry);
   p.rangs = p.rangs || 0;
   return p;
 }

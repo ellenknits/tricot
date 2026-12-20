@@ -31,6 +31,9 @@
 <main id="list-view">
   <ul id="projects"></ul>
   <div id="empty" class="empty" hidden><i class="ico aiguilles" aria-hidden="true"></i><h2>Ton premier projet t'attend</h2><p>Crée un projet pour compter tes rangs, chronométrer ton temps et noter tes avancées.</p></div>
+  <section id="ravBox" class="backup ravbox" hidden><h2><i class="ico yarn" aria-hidden="true"></i>Ravelry</h2><p id="ravTxt"></p>
+    <button id="ravBtn" class="big primary">Se connecter avec Ravelry</button>
+    <button id="ravOut" class="link" hidden>Se déconnecter</button></section>
   <section class="backup"><h2>Sauvegarde</h2><p>Tes projets et tes photos restent sur ce téléphone. Fais une sauvegarde de temps en temps (dans Fichiers ou iCloud Drive).</p>
     <button id="backup" class="big ghost">Sauvegarder / restaurer</button></section>
   <button id="new" class="fab">+ Nouveau projet</button>
@@ -38,6 +41,7 @@
 
 <main id="proj-view" hidden>
   <a id="ravLink" class="ravlink" target="_blank" rel="noopener" hidden></a>
+  <section id="ravInfos" class="box infos" aria-label="Infos Ravelry" hidden></section>
   <section class="counter" aria-label="Compteur de rangs">
     <div class="num"><span id="rows" aria-live="polite">0</span><small id="rowsLbl">rang</small></div>
     <button id="rowPlus" class="plus" aria-label="Ajouter un rang">+1 rang</button>
@@ -105,6 +109,7 @@
 
 <div id="toast" role="status"></div>
 <script src="store.js"></script>
+<script src="ravelry.js"></script>
 <script src="app.js"></script>
 </body>
 </html>
