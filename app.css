@@ -84,8 +84,13 @@ main{max-width:720px;margin:0 auto;padding:18px 16px calc(120px + var(--safe-b))
 .ravlist .thumb{width:60px;height:60px}
 .ravlist .thumb .def{width:38px;height:38px}
 .ravlist .ct strong{font-size:19px}
-.ravlist .deja{color:var(--ok);font:italic 500 15px/1.2 var(--titre)}
-.ravlist .meta{display:flex;flex-wrap:wrap;align-items:center;gap:4px 8px;margin-top:2px}
+.ravlist button{position:relative}
+.ravlist .ct{padding-right:4px}
+.ravlist button:has(.pill) .ct strong{padding-right:92px}
+.ravlist .pill{position:absolute;top:8px;right:8px}
+.ravlist .deja{display:flex;align-items:center;gap:6px;color:var(--ok);font:italic 500 15px/1.2 var(--titre)}
+.ravlist .deja i{width:20px;height:20px;border-radius:50%;flex:none;display:grid;place-items:center;font:normal 700 12px/1 var(--texte);
+  background:light-dark(rgba(188,66,48,.14),rgba(211,207,108,.2));color:var(--ok)}
 .pill{display:inline-block;padding:2px 9px;border-radius:99px;font-size:13px;font-weight:700;line-height:1.5}
 .pill.encours{background:var(--acc);color:var(--creme)}
 .pill.fini{background:light-dark(var(--chocolat),var(--chartreuse));color:light-dark(var(--creme),var(--chocolat))}
@@ -284,7 +289,7 @@ a.big{text-decoration:none}
 .rappel.on{transform:none;opacity:1}
 .rappel .ico{width:36px;height:36px;color:var(--chartreuse)}
 .rappel p{font-size:16px;line-height:1.35}
-.rbtns{grid-column:1/-1;display:grid;grid-template-columns:1fr auto;gap:8px}
+.rbtns{grid-column:1/-1;display:grid;grid-template-columns:auto 1fr;gap:8px}
 .rbtns button{min-height:48px;border-radius:8px;font-weight:700;font-size:17px;padding:0 16px}
 .rbtns .primary{background:var(--terracotta);color:var(--creme)}
 .rbtns button:not(.primary){color:var(--chartreuse)}

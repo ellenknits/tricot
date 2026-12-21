@@ -513,8 +513,9 @@ async function ravChoisir(titre) {
     const st = statutRav(p.status_name), debut = dateRav(p.started);
     return `<li><button data-pick="${esc(p.id)}"><span class="thumb">${ph ? `<img src="${esc(ph)}" alt="" loading="lazy">` : '<i class="ico yarn def" aria-hidden="true"></i>'}</span>
       <span class="ct"><strong>${esc(p.name)}</strong>
-      <span class="meta">${st ? `<span class="pill ${st.c}">${esc(st.t)}</span>` : ''}${debut ? `<span>Commencé le ${esc(debut)}</span>` : ''}</span>
-      ${deja.has(String(p.id)) ? '<span class="deja">✓ Déjà dans ton carnet</span>' : ''}</span></button></li>`;
+      ${deja.has(String(p.id)) ? '<span class="deja"><i aria-hidden="true">✓</i>Déjà dans ton carnet</span>' : ''}
+      ${debut ? `<span>Commencé le ${esc(debut)}</span>` : ''}</span>
+      ${st ? `<span class="pill ${st.c}">${esc(st.t)}</span>` : ''}</button></li>`;
   }).join('')}</ul>`;
   $('toast').classList.remove('on');
   const id = await ask({title: titre, html, buttons: [cancelBtn]});
@@ -857,7 +858,7 @@ async function peutRappeler() {
   if (!e.sv) { const plusVieux = Math.min(...(await S.listProjets()).map(p => p.cree || Date.now())); if (Date.now() - plusVieux < 2 * 86400000) return; }
   if (Date.now() - (+localStorage.getItem(RAPPEL) || 0) < 3 * 86400000) return;
   localStorage.setItem(RAPPEL, Date.now());
-  $('rappelTxt').textContent = e.sv ? `Ta dernière sauvegarde date ${ilYa(e.sv.t).replace(/^il y a/, 'd\'il y a')}. On en fait une ?` : 'Tu n\'as encore jamais sauvegardé tes projets. On en fait une ?';
+  $('rappelTxt').textContent = e.sv ? `Ta dernière sauvegarde date ${ilYa(e.sv.t).replace(/^il y a/, 'd\'il y a')}. Souhaites-tu en refaire une ?` : 'Tu n\'as encore jamais sauvegardé tes projets. Souhaites-tu en faire une ?';
   $('rappel').hidden = false; requestAnimationFrame(() => $('rappel').classList.add('on'));
 }
 function masquerRappel() { $('rappel').classList.remove('on'); $('rappel').hidden = true; }
