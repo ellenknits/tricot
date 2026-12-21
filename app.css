@@ -257,3 +257,11 @@ a.big{text-decoration:none}
 .rbtns button{min-height:48px;border-radius:8px;font-weight:700;font-size:17px;padding:0 16px}
 .rbtns .primary{background:var(--terracotta);color:var(--creme)}
 .rbtns button:not(.primary){color:var(--chartreuse)}
+
+/* ---------- Tirer pour rafraîchir ---------- */
+.tirer{position:fixed;top:calc(var(--safe-t) - 52px);left:50%;z-index:12;width:48px;height:48px;border-radius:50%;background:var(--card);
+  box-shadow:0 4px 14px rgba(42,25,17,.3);display:grid;place-items:center;transform:translate(-50%,0);transition:transform .25s}
+.tirer .ico{width:32px;height:32px;color:var(--mute)}
+.tirer.pret .ico{color:var(--acc)}
+.tirer.tourne .ico{animation:tourne .8s linear infinite;color:var(--acc)}
+@keyframes tourne{to{transform:rotate(360deg)}}

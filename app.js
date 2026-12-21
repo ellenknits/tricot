@@ -151,7 +151,23 @@ async function supprimer(id) {
 
 /* ---------- Gestes : glisser une carte vers la gauche (Renommer / Supprimer),
  *            glisser depuis le bord gauche de l'écran pour revenir aux projets ---------- */
-const LARGE_ACTIONS = 200;
+const LARGE_ACTIONS = 200, SEUIL_TIRER = 90;
+/* Dans Safari, tirer pour rafraîchir existe déjà ; on l'ajoute pour l'appli posée sur l'écran d'accueil. */
+const AUTONOME = navigator.standalone === true || matchMedia('(display-mode: standalone)').matches || /[?&]autonome/.test(location.search);
+/* Tirer pour rafraîchir : une pelote descend sous le bandeau, tourne, puis la page se recharge (avec la dernière version). */
+function tirer(dy) {
+  const el = $('tirer'), d = Math.min(130, dy * .55);
+  el.hidden = false; el.style.transition = 'none';
+  el.style.transform = `translate(-50%, ${d}px) rotate(${dy * 1.6}deg)`;
+  el.classList.toggle('pret', dy > SEUIL_TIRER);
+}
+async function lacher(ok) {
+  const el = $('tirer'); el.style.transition = '';
+  if (!ok) { el.style.transform = ''; setTimeout(() => { el.hidden = true; }, 250); return; }
+  el.classList.add('tourne'); el.style.transform = 'translate(-50%, 70px)';
+  try { const r = await navigator.serviceWorker.getRegistration(); if (r) await Promise.race([r.update(), new Promise(z => setTimeout(z, 1500))]); } catch (e) {}
+  location.reload();
+}
 let ouvert = null;   // carte projet ouverte (actions visibles)
 function fermerSwipe() { if (ouvert) { ouvert.style.transform = ''; ouvert.closest('.swipe').classList.remove('ouvert'); ouvert = null; } }
 const avalerClic = el => el.addEventListener('click', ev => { ev.stopPropagation(); ev.preventDefault(); }, {once: true, capture: true});
@@ -162,13 +178,16 @@ const avalerClic = el => el.addEventListener('click', ev => { ev.stopPropagation
     if (e.touches.length !== 1 || !$('dlg').hidden || !$('viewer').hidden) return;
     const t = e.touches[0], carte = e.target.closest('.swipe .pcard');
     if (ouvert && !e.target.closest('.swipe.ouvert')) fermerSwipe();
-    g = {x: t.clientX, y: t.clientY, dx: 0, sens: null, carte, bord: t.clientX < 30 && vue === 'projet', base: carte && carte === ouvert ? -LARGE_ACTIONS : 0};
+    g = {x: t.clientX, y: t.clientY, dx: 0, dy: 0, sens: null, haut: window.scrollY <= 0, carte, bord: t.clientX < 30 && vue === 'projet', base: carte && carte === ouvert ? -LARGE_ACTIONS : 0};
   }, {passive: true});
   document.addEventListener('touchmove', e => {
     if (!g) return;
     const t = e.touches[0], dx = t.clientX - g.x, dy = t.clientY - g.y;
     if (!g.sens) { if (Math.abs(dx) < 10 && Math.abs(dy) < 10) return; g.sens = Math.abs(dx) > Math.abs(dy) ? 'h' : 'v'; }
-    if (g.sens !== 'h') return;
+    if (g.sens === 'v') {   // tirer vers le bas en haut de page : recharger
+      if (!g.haut || dy <= 0 || !AUTONOME) return;
+      e.preventDefault(); g.dy = dy; tirer(dy); return;
+    }
     g.dx = dx;
     if (g.bord) {   // la page suit le doigt
       e.preventDefault();
@@ -180,6 +199,7 @@ const avalerClic = el => el.addEventListener('click', ev => { ev.stopPropagation
     }
   }, {passive: false});
   document.addEventListener('touchend', () => {
+    if (g && g.sens === 'v' && g.dy) { const ok = g.dy > SEUIL_TIRER; g = null; return lacher(ok); }
     if (!g || g.sens !== 'h') { g = null; return; }
     const {dx, carte, bord, base} = g; g = null;
     if (bord) {
