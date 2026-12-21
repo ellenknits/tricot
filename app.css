@@ -128,7 +128,23 @@ main{max-width:720px;margin:0 auto;padding:18px 16px calc(120px + var(--safe-b))
 .timer{display:flex;align-items:center;justify-content:space-between;gap:10px}
 .timer .tasse{width:46px;height:46px;flex:none;color:var(--ok);--m:url(icons/tasse.png)}
 .timer:has(.go.on) .tasse{--m:url(icons/tasse-vapeur.png)}
-.timer .tt{flex:1}
+.timer .tt{flex:1;display:grid;text-align:start;min-height:56px;align-content:center}
+.timer .voir{color:var(--ok);font:700 20px/1 var(--texte)}
+/* Journal du temps */
+.tj-tot{display:flex;align-items:baseline;gap:10px;margin:0 0 6px}
+.tj-tot span{font:800 40px/1 var(--titre);font-variant-numeric:lining-nums tabular-nums}
+.tj-tot small{color:var(--mute);font:italic 500 18px/1 var(--titre)}
+.sheet .tj-live{color:var(--ok);font-weight:700;margin:0 0 6px}
+.tj-j{font:800 18px/1.2 var(--titre);margin:16px 0 6px}
+.tj-j::first-letter{text-transform:uppercase}
+.tj{list-style:none;margin:0;padding:0;border-top:1px solid var(--line)}
+.tj li{display:flex;align-items:center;gap:10px;border-bottom:1px solid var(--line);min-height:56px}
+.tj-q{flex:1;display:grid}
+.tj-q b{font-size:18px;font-variant-numeric:tabular-nums}
+.tj-q span{color:var(--mute);font-size:15px}
+.tj-x{width:44px;height:44px;flex:none;border-radius:50%;font-size:26px;line-height:1;color:var(--acc)}
+.tj-x:active{background:var(--soft)}
+#dlgBtns{margin-top:16px}
 .clock{font:500 clamp(28px,8.4vw,38px)/1.1 var(--titre);white-space:nowrap;font-variant-numeric:lining-nums tabular-nums}
 .timer small{color:var(--mute);font:italic 400 16px/1 var(--titre)}
 .go{border-radius:8px;font-weight:700;font-size:19px;padding:14px 24px;min-height:60px;min-width:112px;flex:none;background:var(--chocolat);color:var(--creme)}
@@ -160,7 +176,7 @@ textarea:focus,input:focus{outline:3px solid var(--acc);outline-offset:1px}
 .sheet{background:var(--bg);width:100%;max-width:560px;border-radius:12px 12px 0 0;padding:0 18px calc(22px + var(--safe-b));max-height:92vh;overflow:auto}
 .sheet h2{margin:0 0 12px;font:800 26px/1.15 var(--titre)}
 .sheet p{margin:0 0 14px;color:var(--mute)}
-.sheet input[type=text],.sheet input[type=number],.sheet input[type=url]{width:100%;font:inherit;font-size:18px;padding:12px;border-radius:8px;border:1.5px solid var(--line);background:var(--card);color:var(--ink);margin:4px 0 14px;min-height:50px}
+.sheet input[type=text],.sheet input[type=number],.sheet input[type=url],.sheet input[type=date]{width:100%;font:inherit;font-size:18px;padding:12px;border-radius:8px;border:1.5px solid var(--line);background:var(--card);color:var(--ink);margin:4px 0 14px;min-height:50px}
 .sheet label{font-weight:700;font-size:15px;color:var(--mute)}
 .btns{display:grid;gap:10px}
 

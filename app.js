@@ -339,11 +339,79 @@ function renderTime() {
 }
 function startTick() { stopTick(); tick = setInterval(renderTime, 1000); }
 function stopTick() { clearInterval(tick); tick = null; }
+const nouvelId = () => crypto.randomUUID ? crypto.randomUUID() : Date.now().toString(36) + Math.random().toString(36).slice(2);
+const recalcTemps = t => { t.total = Math.max(0, t.journal.reduce((a, e) => a + e.ms, 0)); };
 $('timeBtn').onclick = () => {
   const t = cur.temps;
-  if (t.depuis) { t.total += Date.now() - t.depuis; t.depuis = null; } else t.depuis = Date.now();
+  if (t.depuis) {
+    const fin = Date.now(), ms = fin - t.depuis;
+    if (ms >= 1000) t.journal.push({id: nouvelId(), debut: t.depuis, fin, ms});
+    t.depuis = null; recalcTemps(t);
+  } else t.depuis = Date.now();
   renderTime(); save();
 };
+
+/* ---------- Journal du temps : détail des séances, ajouts et retraits à la main ---------- */
+const fmtDurS = ms => (ms < 0 ? '− ' : '') + (Math.abs(ms) < 60000 ? Math.round(Math.abs(ms) / 1000) + ' s' : fmtDur(Math.abs(ms)));
+const fmtJourC = t => new Date(t).toLocaleDateString('fr-FR', {weekday: 'short', day: 'numeric', month: 'short'});
+function htmlJournalTemps() {
+  const t = cur.temps, L = [...t.journal].sort((a, b) => b.debut - a.debut);
+  const ligne = e => {
+    const quoi = e.avant ? 'Temps compté avant le journal'
+      : e.manuel ? (e.ms < 0 ? 'Temps retiré à la main' : 'Temps ajouté à la main')
+      : `${fmtHeure(e.debut)} → ${fmtHeure(e.fin)}`;
+    return `<li><span class="tj-q"><b>${esc(fmtDurS(e.ms))}</b><span>${esc(quoi)}</span></span>
+      <button class="tj-x" data-pick="del:${esc(e.id)}" aria-label="Supprimer cette entrée">×</button></li>`;
+  };
+  let html = '', jour = '';
+  for (const e of L) {
+    const j = e.avant ? 'Avant' : fmtJourC(e.debut);
+    if (j !== jour) { html += `${jour ? '</ul>' : ''}<h3 class="tj-j">${esc(j)}</h3><ul class="tj">`; jour = j; }
+    html += ligne(e);
+  }
+  if (html) html += '</ul>';
+  const enCours = t.depuis ? `<p class="tj-live">Chrono en marche depuis ${esc(fmtHeure(t.depuis))}</p>` : '';
+  return `<div class="tj-tot"><span>${esc(fmtTime(elapsed(cur)))}</span><small>au total</small></div>${enCours}` +
+    (html || '<p>Pas encore de séance. Lance le chrono, ou ajoute du temps à la main.</p>');
+}
+async function demanderDuree(titre, bouton) {
+  const auj = new Date(), iso = `${auj.getFullYear()}-${String(auj.getMonth() + 1).padStart(2, '0')}-${String(auj.getDate()).padStart(2, '0')}`;
+  const r = await ask({title: titre, fields: [{label: 'Heures', type: 'number', value: 0}, {label: 'Minutes', type: 'number', value: 30}, {label: 'Jour', type: 'date', value: iso}],
+    buttons: [{label: bouton, value: true, cls: 'primary'}, cancelBtn]});
+  if (!r) return null;
+  const ms = ((parseInt(r[0], 10) || 0) * 60 + (parseInt(r[1], 10) || 0)) * 60000;
+  if (ms <= 0) { toast('Indique une durée'); return null; }
+  const [a, m, j] = (r[2] || iso).split('-').map(Number);
+  const d = new Date(a, (m || 1) - 1, j || 1);
+  const debut = (r[2] || iso) === iso ? Date.now() : d.setHours(12, 0, 0, 0);
+  return {ms, debut};
+}
+async function showTemps() {
+  for (;;) {
+    const a = await ask({title: 'Temps passé', html: htmlJournalTemps(), buttons: [
+      {label: '+ Ajouter du temps', value: 'plus', cls: 'primary'}, {label: '− Enlever du temps', value: 'moins'},
+      ...(cur.temps.journal.length || cur.temps.depuis ? [{label: 'Remettre à zéro', value: 'zero', cls: 'danger'}] : [])]});
+    if (!a) return;
+    const t = cur.temps;
+    if (a === 'plus' || a === 'moins') {
+      const d = await demanderDuree(a === 'plus' ? 'Ajouter du temps' : 'Enlever du temps', a === 'plus' ? 'Ajouter' : 'Enlever');
+      if (!d) continue;
+      t.journal.push({id: nouvelId(), debut: d.debut, fin: null, ms: a === 'plus' ? d.ms : -d.ms, manuel: true});
+      recalcTemps(t); renderTime(); await save(); toast(a === 'plus' ? fmtDur(d.ms) + ' ajoutées' : fmtDur(d.ms) + ' enlevées');
+    } else if (a === 'zero') {
+      if (await ask({title: 'Remettre le temps à zéro ?', text: 'Tout le journal du temps (' + fmtTime(elapsed(cur)) + ') sera effacé.', buttons: [{label: 'Remettre à zéro', value: true, cls: 'danger'}, cancelBtn]})) {
+        cur.temps = {total: 0, depuis: null, journal: []}; renderTime(); await save(); toast('Temps remis à zéro');
+      }
+    } else if (a.startsWith('del:')) {
+      const e = t.journal.find(x => x.id === a.slice(4));
+      if (!e) continue;
+      if (await ask({title: 'Supprimer cette entrée ?', text: fmtDurS(e.ms) + (e.avant ? ', temps compté avant le journal' : e.manuel ? '' : ', le ' + fmtJourC(e.debut)), buttons: [{label: 'Supprimer', value: true, cls: 'danger'}, cancelBtn]})) {
+        t.journal = t.journal.filter(x => x !== e); recalcTemps(t); renderTime(); await save(); toast('Entrée supprimée');
+      }
+    }
+  }
+}
+$('timeOpen').onclick = showTemps;
 
 /* ---------- Ravelry : lien, infos importées et connexion (ravelry.js) ---------- */
 const R = window.Ravelry;
@@ -501,7 +569,7 @@ $('menu').onclick = async () => {
     {label: 'Renommer', value: 'nom'}, {label: 'Corriger le nombre de rangs', value: 'rangs'},
     ...(R.pret && R.connecte() && cur.ravelry.id ? [{label: 'Mettre à jour depuis Ravelry', value: 'ravmaj'}] : []),
     {label: cur.ravelry.url ? 'Modifier le lien Ravelry' : 'Relier à Ravelry', value: 'rav'},
-    {label: 'Remettre le chrono à zéro', value: 'chrono'}, {label: 'Supprimer le projet', value: 'del', cls: 'danger'}, cancelBtn]});
+    {label: 'Temps passé et journal', value: 'temps'}, {label: 'Supprimer le projet', value: 'del', cls: 'danger'}, cancelBtn]});
   if (a === 'journal') showJournal();
   else if (a === 'ravmaj') ravMaj();
   else if (a === 'rav') {
@@ -515,11 +583,7 @@ $('menu').onclick = async () => {
   } else if (a === 'rangs') {
     const r = await ask({title: 'Nombre de rangs', fields: [{label: 'Rang actuel', type: 'number', value: cur.rangs}], buttons: [{label: 'Enregistrer', value: true, cls: 'primary'}, cancelBtn]});
     if (r) { cur.rangs = Math.max(0, parseInt(r[0], 10) || 0); render(); save(); }
-  } else if (a === 'chrono') {
-    if (await ask({title: 'Remettre le chrono à zéro ?', text: 'Le temps enregistré (' + fmtTime(elapsed(cur)) + ') sera effacé.', buttons: [{label: 'Remettre à zéro', value: true, cls: 'danger'}, cancelBtn]})) {
-      cur.temps = {total: 0, depuis: null}; renderTime(); save();
-    }
-  } else if (a === 'del') {
+  } else if (a === 'temps') { showTemps(); } else if (a === 'del') {
     if (await ask({title: 'Supprimer « ' + cur.nom + ' » ?', text: 'Le compteur, les notes et les photos de ce projet seront effacés pour de bon.', buttons: [{label: 'Supprimer', value: true, cls: 'danger'}, cancelBtn]})) {
       await S.deleteProjet(cur.id); localStorage.setItem(MODIF, Date.now()); toast('Projet supprimé'); showList();
     }

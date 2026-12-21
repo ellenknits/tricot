@@ -7,7 +7,9 @@
  *
  * Forme d'un projet :
  * { id, nom, rangs, motif:{rep,total,parMotif,ligne}, notes:[{id,t,rang,texte}],
- *   temps:{total,depuis}, cree, maj,
+ *   temps:{total,depuis,journal:[{id,debut,fin,ms,manuel}]}, cree, maj,
+ *   temps.journal = chaque séance de chrono ou ajustement à la main (ms négatif = temps retiré) ;
+ *   temps.total = somme du journal (gardé pour les anciennes versions et les sauvegardes).
  *   ravelry:{url,id,user,permalink, modele,laines[],aiguilles,taille,statut,photo,maj} }
  *   ravelry.id = id du projet sur Ravelry quand il a été importé ou relié par l'API (ravelry.js).
  * Forme d'une photo : { id, projet, t, blob }
@@ -21,6 +23,10 @@ function normalize(p) {
   p.motif = Object.assign({rep: 1, total: 0, parMotif: 0, ligne: 1}, p.motif);
   p.notes = p.notes || [];
   p.temps = Object.assign({total: 0, depuis: null}, p.temps);
+  if (!Array.isArray(p.temps.journal)) {
+    /* Projet d'avant le journal : son temps devient une première entrée. */
+    p.temps.journal = p.temps.total > 0 ? [{id: 'avant', debut: p.cree || Date.now(), fin: null, ms: p.temps.total, manuel: true, avant: true}] : [];
+  }
   p.ravelry = Object.assign({url: '', id: null, user: '', permalink: '', modele: '', laines: [], aiguilles: '', taille: '', statut: '', photo: '', maj: null}, p.ravelry);
   p.rangs = p.rangs || 0;
   return p;
