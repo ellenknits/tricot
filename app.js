@@ -95,27 +95,112 @@ async function fillThumbs(projets) {
 const save = () => S.saveProjet(cur);
 
 /* ---------- Liste des projets ---------- */
+/* ---------- Navigation : onglets du bas (Projets / Profil) et vue projet ---------- */
+let vue = 'liste';
+function montrer(v) {
+  vue = v;
+  $('list-view').hidden = v !== 'liste'; $('profil-view').hidden = v !== 'profil'; $('proj-view').hidden = v !== 'projet';
+  $('tabbar').hidden = v === 'projet';
+  $('navProjets').classList.toggle('on', v === 'liste'); $('navProfil').classList.toggle('on', v === 'profil');
+  if (v === 'liste') { $('navProjets').setAttribute('aria-current', 'page'); $('navProfil').removeAttribute('aria-current'); }
+  else if (v === 'profil') { $('navProfil').setAttribute('aria-current', 'page'); $('navProjets').removeAttribute('aria-current'); }
+  if (v !== 'projet') { $('back').hidden = $('menu').hidden = true; $('top').className = 'home'; }
+  else masquerRappel();
+}
+$('navProjets').onclick = () => { if (vue === 'liste') window.scrollTo({top: 0, behavior: 'smooth'}); else showList(); };
+$('navProfil').onclick = () => { if (vue === 'profil') window.scrollTo({top: 0, behavior: 'smooth'}); else showProfil(); };
+
 async function showList() {
-  cur = null; stopTick();
+  cur = null; stopTick(); fermerSwipe();
   const projets = await S.listProjets();
   projets.sort((a, b) => (b.maj || 0) - (a.maj || 0));
   $('title').textContent = 'Mes tricots';
   $('top').className = 'home';
   const total = projets.reduce((a, p) => a + elapsed(p), 0);
   $('sub').textContent = projets.length ? `${projets.length} projet${projets.length > 1 ? 's' : ''} · ${fmtDur(total)} de tricot au total` : 'Compte tes rangs, note tes avancées';
-  $('back').hidden = $('menu').hidden = true;
-  $('proj-view').hidden = true; $('list-view').hidden = false;
+  montrer('liste');
   $('empty').hidden = projets.length > 0;
   thumbs.forEach(u => URL.revokeObjectURL(u)); thumbs = [];
-  $('projects').innerHTML = projets.map(p => { const m = p.motif; return `<li><button class="pcard" data-id="${esc(p.id)}">
+  $('projects').innerHTML = projets.map(p => { const m = p.motif; return `<li class="swipe"><div class="actions"><button class="act ren" data-ren="${esc(p.id)}" tabindex="-1">Renommer</button><button class="act del" data-del="${esc(p.id)}" tabindex="-1">Supprimer</button></div><button class="pcard" data-id="${esc(p.id)}">
     <span class="thumb" data-ph="${esc(p.id)}"><i class="ico yarn def" aria-hidden="true"></i>${p.temps.depuis ? '<i class="live"></i>' : ''}</span>
     <span class="ct"><strong>${esc(p.nom)}</strong><span>Rang ${p.rangs}${m.parMotif ? ` · motif ${m.ligne}/${m.parMotif}` : ''}</span>
     <span>${fmtDur(elapsed(p))}${p.temps.depuis ? ' · chrono en marche' : ''}</span></span></button></li>`; }).join('');
-  fillThumbs(projets); renderRavBox(projets);
+  fillThumbs(projets);
+  $('ravImport').hidden = !(R.pret && R.connecte());
   if (location.hash) history.replaceState(null, '', location.pathname);
   window.scrollTo(0, 0);
 }
-$('projects').onclick = e => { const b = e.target.closest('button'); if (b) open(b.dataset.id); };
+$('projects').onclick = async e => {
+  const b = e.target.closest('button'); if (!b) return;
+  if (b.dataset.ren) { fermerSwipe(); return renommer(b.dataset.ren); }
+  if (b.dataset.del) { fermerSwipe(); return supprimer(b.dataset.del); }
+  if (ouvert) { fermerSwipe(); return; }   // un toucher referme la carte ouverte
+  open(b.dataset.id);
+};
+async function renommer(id) {
+  const p = await S.getProjet(id); if (!p) return;
+  const r = await ask({title: 'Renommer', fields: [{label: 'Nom du projet', value: p.nom}], buttons: [{label: 'Enregistrer', value: true, cls: 'primary'}, cancelBtn]});
+  if (r && r[0].trim()) { p.nom = r[0].trim(); await S.saveProjet(p); showList(); }
+}
+async function supprimer(id) {
+  const p = await S.getProjet(id); if (!p) return;
+  if (await ask({title: 'Supprimer « ' + p.nom + ' » ?', text: 'Le compteur, les notes et les photos de ce projet seront effacés pour de bon.', buttons: [{label: 'Supprimer', value: true, cls: 'danger'}, cancelBtn]})) {
+    await S.deleteProjet(id); localStorage.setItem(MODIF, Date.now()); toast('Projet supprimé'); showList();
+  }
+}
+
+/* ---------- Gestes : glisser une carte vers la gauche (Renommer / Supprimer),
+ *            glisser depuis le bord gauche de l'écran pour revenir aux projets ---------- */
+const LARGE_ACTIONS = 200;
+let ouvert = null;   // carte projet ouverte (actions visibles)
+function fermerSwipe() { if (ouvert) { ouvert.style.transform = ''; ouvert.closest('.swipe').classList.remove('ouvert'); ouvert = null; } }
+const avalerClic = el => el.addEventListener('click', ev => { ev.stopPropagation(); ev.preventDefault(); }, {once: true, capture: true});
+(() => {
+  let g = null;   // geste en cours
+  document.addEventListener('touchstart', e => {
+    g = null;
+    if (e.touches.length !== 1 || !$('dlg').hidden || !$('viewer').hidden) return;
+    const t = e.touches[0], carte = e.target.closest('.swipe .pcard');
+    if (ouvert && !e.target.closest('.swipe.ouvert')) fermerSwipe();
+    g = {x: t.clientX, y: t.clientY, dx: 0, sens: null, carte, bord: t.clientX < 30 && vue === 'projet', base: carte && carte === ouvert ? -LARGE_ACTIONS : 0};
+  }, {passive: true});
+  document.addEventListener('touchmove', e => {
+    if (!g) return;
+    const t = e.touches[0], dx = t.clientX - g.x, dy = t.clientY - g.y;
+    if (!g.sens) { if (Math.abs(dx) < 10 && Math.abs(dy) < 10) return; g.sens = Math.abs(dx) > Math.abs(dy) ? 'h' : 'v'; }
+    if (g.sens !== 'h') return;
+    g.dx = dx;
+    if (g.bord) {   // la page suit le doigt
+      e.preventDefault();
+      const pv = $('proj-view'); pv.style.transition = 'none'; pv.style.transform = `translateX(${Math.max(0, dx)}px)`;
+    } else if (g.carte) {
+      e.preventDefault();
+      const x = Math.min(0, Math.max(-LARGE_ACTIONS - 40, g.base + dx));
+      g.carte.style.transition = 'none'; g.carte.style.transform = `translateX(${x}px)`;
+    }
+  }, {passive: false});
+  document.addEventListener('touchend', () => {
+    if (!g || g.sens !== 'h') { g = null; return; }
+    const {dx, carte, bord, base} = g; g = null;
+    if (bord) {
+      const pv = $('proj-view'); pv.style.transition = '';
+      if (dx > 90) { pv.style.transform = `translateX(100%)`; setTimeout(() => { pv.style.transform = ''; showList(); }, 160); }
+      else pv.style.transform = '';
+      return;
+    }
+    if (!carte) return;
+    carte.style.transition = '';
+    avalerClic(carte);
+    if (base + dx < -70) {
+      if (ouvert && ouvert !== carte) fermerSwipe();
+      carte.style.transform = `translateX(${-LARGE_ACTIONS}px)`; carte.closest('.swipe').classList.add('ouvert'); ouvert = carte;
+    } else {
+      carte.style.transform = ''; carte.closest('.swipe').classList.remove('ouvert');
+      if (ouvert === carte) ouvert = null;
+    }
+  });
+})();
+$('ravImport').onclick = () => ravImporter();
 $('new').onclick = async () => {
   const r = await ask({title: 'Nouveau projet', fields: [{label: 'Nom du projet', placeholder: 'ex. Pull torsadé'}],
     buttons: [{label: 'Créer', value: true, cls: 'primary'}, cancelBtn]});
@@ -130,9 +215,9 @@ async function open(id) {
   if (!p) return showList();
   cur = p;
   $('title').textContent = p.nom;
+  montrer('projet');
   $('top').className = 'top'; $('sub').textContent = '';
   $('back').hidden = $('menu').hidden = false;
-  $('list-view').hidden = true; $('proj-view').hidden = false;
   history.replaceState(null, '', '#p-' + id);
   render(); renderRavelry(); renderInfos(); renderNotes(); await loadPhotos(); tab(false); startTick();
   window.scrollTo(0, 0); keepAwake();
@@ -154,12 +239,12 @@ $('rowPlus').onclick = () => {
   const p = cur, m = p.motif; p.rangs++;
   if (m.parMotif) { m.ligne++; if (m.ligne > m.parMotif) { m.ligne = 1; m.rep++; toast('Motif terminé, répétition ' + m.rep); } }
   if (m.total && m.rep > m.total) toast('Toutes les répétitions sont faites !');
-  render(); save();
+  render(); save(); compter('r', 1);
   const r = $('rows'); r.classList.remove('bump'); void r.offsetWidth; r.classList.add('bump');
 };
 $('rowMinus').onclick = () => {
   const p = cur, m = p.motif; if (p.rangs <= 0) return;
-  p.rangs--;
+  p.rangs--; compter('r', -1);
   if (m.parMotif) { m.ligne--; if (m.ligne < 1) { if (m.rep > 1) { m.rep--; m.ligne = m.parMotif; } else m.ligne = 1; } }
   render(); save();
 };
@@ -229,19 +314,42 @@ async function editRavelry() {
   renderRavelry(); save(); toast(url ? 'Lien Ravelry enregistré' : 'Lien Ravelry enlevé');
 }
 
-/* Encadré Ravelry de l'accueil */
-function renderRavBox(projets) {
-  $('ravBox').hidden = !R.pret;
-  const on = R.connecte();
-  const n = projets ? projets.filter(p => p.ravelry.id).length : 0;
-  $('ravTxt').textContent = on
-    ? `Compte Ravelry : ${R.pseudo()}.` + (n ? ` ${n} projet${n > 1 ? 's' : ''} importé${n > 1 ? 's' : ''}.` : ' Importe un projet pour retrouver son modèle, sa laine et ses aiguilles ici.')
-    : 'Connecte ton compte Ravelry pour importer tes projets (modèle, laine, aiguilles, photo).';
-  $('ravBtn').textContent = on ? 'Importer un projet Ravelry' : 'Se connecter avec Ravelry';
+/* Carte Ravelry du profil (les chiffres sont gardés sur le téléphone pour le hors ligne) */
+const RAVPROFIL = 'tricot-ravelry-profil';
+const lireProfil = () => { try { return JSON.parse(localStorage.getItem(RAVPROFIL)) || null; } catch (e) { return null; } };
+function avatar(el, photo, defaut) {
+  el.innerHTML = photo ? `<img src="${esc(photo)}" alt="">` : defaut;
+  const img = el.querySelector('img'); if (img) img.onerror = () => { el.innerHTML = defaut; };
+}
+function renderRavCard(projets) {
+  $('ravCard').hidden = !R.pret;
+  const on = R.connecte(), pr = on ? lireProfil() : null;
+  $('ravNom').textContent = on ? R.pseudo() : 'Pas encore connectée';
+  $('ravSous').textContent = on ? (pr && pr.nom ? pr.nom + (pr.lieu ? ' · ' + pr.lieu : '') : 'Membre de Ravelry') : 'Connecte ton compte pour importer tes projets (modèle, laine, aiguilles, photo).';
+  $('ravChiffres').hidden = !on;
+  $('ravNbProj').textContent = pr && pr.projets != null ? pr.projets : '–';
+  $('ravNbAmis').textContent = pr && pr.amis != null ? pr.amis : '–';
+  if (projets) $('ravNbAppli').textContent = projets.filter(p => p.ravelry.id).length;
+  const photo = on && pr && pr.photo;
+  avatar($('ravAvatar'), photo, '<i class="ico yarn" aria-hidden="true"></i>');
+  avatar(document.querySelector('.navav'), photo, '<i class="ico profil"></i>');
+  $('ravBtn').hidden = on;
+  $('ravProfil').hidden = !on; if (on) $('ravProfil').href = 'https://www.ravelry.com/people/' + encodeURIComponent(R.pseudo());
   $('ravOut').hidden = !on;
 }
+/* Rafraîchit les infos du compte Ravelry au plus une fois par heure. */
+async function majProfilRavelry(force) {
+  if (!R.pret || !R.connecte() || navigator.onLine === false) return;
+  const pr = lireProfil();
+  if (!force && pr && Date.now() - pr.t < 3600000) return;
+  try {
+    const info = await R.profil();
+    localStorage.setItem(RAVPROFIL, JSON.stringify(Object.assign(info, {t: Date.now()})));
+    renderRavCard(vue === 'profil' ? await S.listProjets() : null);
+  } catch (e) {}
+}
 function ravErreur(e) {
-  if (e.code === 'cle') { renderRavBox(); return toast(e.message || 'Reconnecte-toi à Ravelry'); }
+  if (e.code === 'cle') { renderRavCard(null); return toast(e.message || 'Reconnecte-toi à Ravelry'); }
   toast(e.message || 'Ravelry ne répond pas');
 }
 async function ravConnecter() {
@@ -303,7 +411,7 @@ async function ravMaj() {
 $('ravBtn').onclick = () => R.connecte() ? ravImporter() : ravConnecter();
 $('ravOut').onclick = async () => {
   if (await ask({title: 'Se déconnecter de Ravelry ?', text: 'Les projets déjà importés restent dans l\'appli.', buttons: [{label: 'Se déconnecter', value: true, cls: 'danger'}, cancelBtn]})) {
-    R.oublier(); renderRavBox(await S.listProjets()); toast('Ravelry déconnecté');
+    R.oublier(); localStorage.removeItem(RAVPROFIL); renderRavCard(await S.listProjets()); $('sub').textContent = 'Tes stats et tes sauvegardes'; toast('Ravelry déconnecté');
   }
 };
 
@@ -334,7 +442,7 @@ $('menu').onclick = async () => {
     }
   } else if (a === 'del') {
     if (await ask({title: 'Supprimer « ' + cur.nom + ' » ?', text: 'Le compteur, les notes et les photos de ce projet seront effacés pour de bon.', buttons: [{label: 'Supprimer', value: true, cls: 'danger'}, cancelBtn]})) {
-      await S.deleteProjet(cur.id); toast('Projet supprimé'); showList();
+      await S.deleteProjet(cur.id); localStorage.setItem(MODIF, Date.now()); toast('Projet supprimé'); showList();
     }
   }
 };
@@ -439,44 +547,182 @@ $('viewerClose').onclick = () => { $('viewer').hidden = true; viewing = null; };
 $('viewerDel').onclick = async () => {
   if (!viewing) return;
   if (await ask({title: 'Supprimer cette photo ?', buttons: [{label: 'Supprimer', value: true, cls: 'danger'}, cancelBtn]})) {
-    await S.deletePhoto(viewing.id); $('viewer').hidden = true; viewing = null; await loadPhotos();
+    await S.deletePhoto(viewing.id); localStorage.setItem(MODIF, Date.now()); $('viewer').hidden = true; viewing = null; await loadPhotos();
   }
 };
 
-/* ---------- Sauvegarde / restauration (fichier) ---------- */
-$('backup').onclick = async () => {
-  const a = await ask({title: 'Tes données', text: 'Tout est rangé sur ce téléphone. Fais une sauvegarde de temps en temps (dans Fichiers ou iCloud Drive) pour ne rien perdre.',
-    buttons: [{label: 'Créer une sauvegarde', value: 'exp', cls: 'primary'}, {label: 'Restaurer une sauvegarde', value: 'imp'}, cancelBtn]});
-  if (a === 'exp') {
-    toast('Préparation…');
-    const data = await S.exportAll();
-    const d = new Date(), name = `tricot-${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}.json`;
-    const file = new File([JSON.stringify(data)], name, {type: 'application/json'});
-    try {
-      if (navigator.canShare && navigator.canShare({files: [file]})) { await navigator.share({files: [file], title: name}); return; }
-    } catch (e) { if (e.name === 'AbortError') return; }
-    const u = URL.createObjectURL(file), l = document.createElement('a');
-    l.href = u; l.download = name; document.body.append(l); l.click(); l.remove(); setTimeout(() => URL.revokeObjectURL(u), 60000);
-  } else if (a === 'imp') {
-    const inp = document.createElement('input'); inp.type = 'file'; inp.accept = '.json,application/json';
-    inp.onchange = async () => {
-      const f = inp.files[0]; if (!f) return;
-      try {
-        const data = JSON.parse(await f.text());
-        if (data.app !== 'tricot') throw 0;
-        if (!await ask({title: 'Restaurer ?', text: `${data.projets.length} projet(s) seront ajoutés ou remplacés. Les autres projets restent.`, buttons: [{label: 'Restaurer', value: true, cls: 'primary'}, cancelBtn]})) return;
-        await S.importAll(data); S.persist(); toast('Sauvegarde restaurée'); showList();
-      } catch (e) { toast('Ce fichier n\'est pas une sauvegarde valide'); }
-    };
-    inp.click();
+/* ---------- Stats de tricot (sur ce téléphone, localStorage "tricot-stats") ----------
+ * { jours: { "2026-12-21": { o: visites, r: rangs ajoutés } }, vu: dernière visite } */
+const STATS = 'tricot-stats', SAUVE = 'tricot-sauvegarde', MODIF = 'tricot-modif', RAPPEL = 'tricot-rappel';
+const lireStats = () => { try { return Object.assign({jours: {}, vu: 0}, JSON.parse(localStorage.getItem(STATS))); } catch (e) { return {jours: {}, vu: 0}; } };
+const jourCle = d => { d = new Date(d); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
+function compter(cle, n) {
+  const st = lireStats(), j = jourCle(Date.now()), d = st.jours[j] || (st.jours[j] = {o: 0, r: 0});
+  d[cle] = Math.max(0, (d[cle] || 0) + n);
+  localStorage.setItem(STATS, JSON.stringify(st));
+}
+/* Une visite = l'appli ouverte ou revenue au premier plan après 30 min d'absence. */
+function noterVisite() {
+  const st = lireStats();
+  if (Date.now() - st.vu < 30 * 60000) { st.vu = Date.now(); localStorage.setItem(STATS, JSON.stringify(st)); return; }
+  st.vu = Date.now(); localStorage.setItem(STATS, JSON.stringify(st)); compter('o', 1);
+}
+document.addEventListener('visibilitychange', () => {
+  if (document.visibilityState === 'visible') { noterVisite(); if (vue === 'profil') renderStats(); }
+  else { const st = lireStats(); st.vu = Date.now(); localStorage.setItem(STATS, JSON.stringify(st)); }
+});
+function serie(jours) {
+  let n = 0; const d = new Date(); d.setHours(12);
+  if (!jours[jourCle(d)]) d.setDate(d.getDate() - 1);   // la série tient encore si on n'est pas venu aujourd'hui
+  while (jours[jourCle(d)]) { n++; d.setDate(d.getDate() - 1); }
+  return n;
+}
+function record(jours) {
+  const cles = Object.keys(jours).sort(); let best = 0, n = 0, prev = null;
+  for (const k of cles) {
+    const t = new Date(k + 'T12:00').getTime();
+    n = prev && Math.round((t - prev) / 86400000) === 1 ? n + 1 : 1; prev = t; best = Math.max(best, n);
   }
+  return best;
+}
+async function renderStats(projets) {
+  projets = projets || await S.listProjets();
+  const st = lireStats(), J = st.jours, auj = J[jourCle(Date.now())] || {o: 0, r: 0};
+  const n = serie(J), best = record(J);
+  $('serie').textContent = n;
+  $('serieLbl').textContent = n > 1 ? 'jours de suite' : 'jour de suite';
+  $('serieTxt').textContent = !n ? 'Ouvre l\'appli demain pour lancer ta série.'
+    : !J[jourCle(Date.now())] ? 'Ouvre ton carnet aujourd\'hui pour garder ta série !'
+    : n >= best && n > 1 ? 'Ton record ! Continue demain.'
+    : best > n ? `Ton record : ${best} jours. Encore ${best - n + 1} pour le battre.` : 'Reviens demain pour la faire grandir.';
+  const jl = ['D', 'L', 'M', 'M', 'J', 'V', 'S'], d = new Date(); d.setHours(12); d.setDate(d.getDate() - 6);
+  const sem = [];
+  for (let i = 0; i < 7; i++) { const k = jourCle(d), v = J[k]; sem.push({l: jl[d.getDay()], on: !!v, r: v ? v.r : 0, auj: i === 6}); d.setDate(d.getDate() + 1); }
+  const max = Math.max(1, ...sem.map(x => x.r));
+  $('semaine').innerHTML = sem.map(x => `<li class="${x.on ? 'on' : ''}${x.auj ? ' auj' : ''}"><span class="barre"><i style="height:${Math.round(x.r / max * 100)}%"></i></span><span class="pt"></span><small>${x.l}</small>${x.r ? `<em>${x.r}</em>` : ''}</li>`).join('');
+  $('stRangsJour').textContent = auj.r;
+  $('stVisites').textContent = auj.o;
+  $('stRangs').textContent = projets.reduce((a, p) => a + p.rangs, 0);
+  $('stTemps').textContent = fmtDur(projets.reduce((a, p) => a + elapsed(p), 0));
+  $('stProjets').textContent = projets.length;
+  $('stJours').textContent = Object.keys(J).length;
+}
+
+/* ---------- Écran Profil ---------- */
+async function showProfil() {
+  cur = null; stopTick(); fermerSwipe(); masquerRappel();
+  montrer('profil');
+  $('title').textContent = 'Mon profil';
+  $('sub').textContent = R.connecte() ? R.pseudo() + ' sur Ravelry' : 'Tes stats et tes sauvegardes';
+  history.replaceState(null, '', '#profil');
+  const projets = await S.listProjets();
+  renderRavCard(projets); renderStats(projets); renderSave(projets);
+  window.scrollTo(0, 0);
+  majProfilRavelry();
+}
+
+/* ---------- Sauvegarde : iCloud Drive sur iPhone/Mac, Google Drive sur Android, sinon fichier ---------- */
+const appareil = (() => {
+  const ua = navigator.userAgent;
+  if (/iPhone|iPad|iPod/.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1)) return 'ios';
+  if (/Macintosh/.test(ua)) return 'mac';
+  if (/Android/.test(ua)) return 'android';
+  return 'autre';
+})();
+const NUAGE = {ios: 'iCloud Drive', mac: 'iCloud Drive', android: 'Google Drive', autre: ''}[appareil];
+const lireSauve = () => { try { return JSON.parse(localStorage.getItem(SAUVE)) || null; } catch (e) { return null; } };
+const ilYa = t => {
+  const j = Math.floor((new Date().setHours(0, 0, 0, 0) - new Date(t).setHours(0, 0, 0, 0)) / 86400000);
+  return j <= 0 ? 'aujourd\'hui à ' + fmtHeure(t) : j === 1 ? 'hier à ' + fmtHeure(t) : `il y a ${j} jours (${new Date(t).toLocaleDateString('fr-FR', {day: 'numeric', month: 'long'})})`;
+};
+async function etatSauvegarde(projets) {
+  projets = projets || await S.listProjets();
+  const sv = lireSauve(), modif = Math.max(+localStorage.getItem(MODIF) || 0, ...projets.map(p => p.maj || 0));
+  const rien = !projets.length;
+  return {sv, rien, aJour: rien || (sv && modif <= sv.t), jours: sv ? (Date.now() - sv.t) / 86400000 : Infinity};
+}
+async function renderSave(projets) {
+  const e = await etatSauvegarde(projets);
+  $('saveEtat').className = 'etat ' + (e.aJour ? 'ok' : 'todo');
+  $('saveTitre').textContent = e.rien ? 'Rien à sauvegarder pour l\'instant' : e.aJour ? 'Tout est à jour' : e.sv ? 'Des nouveautés à sauvegarder' : 'Jamais sauvegardé';
+  $('saveDate').textContent = e.sv ? 'Dernière sauvegarde ' + ilYa(e.sv.t) + (e.sv.ou ? ' · ' + e.sv.ou : '') : 'Pas encore de sauvegarde sur ce téléphone';
+  $('saveCloud').textContent = NUAGE ? 'Sauvegarder dans ' + NUAGE : 'Télécharger une sauvegarde';
+  $('saveCloud').className = 'big ' + (e.aJour && !e.rien ? 'ghost' : 'primary') + (NUAGE ? ' nuage' : '');
+  $('saveFichier').hidden = !NUAGE;
+}
+async function sauvegarder(ou) {
+  if (NUAGE && ou === 'nuage') {
+    const etapes = appareil === 'android'
+      ? 'Dans la feuille de partage, choisis « Drive », puis le dossier où ranger le fichier.'
+      : 'Dans la feuille de partage, choisis « Enregistrer dans Fichiers », puis « iCloud Drive » (un dossier « Tricot » par exemple).';
+    if (!await ask({title: 'Sauvegarder dans ' + NUAGE, text: etapes, buttons: [{label: 'Continuer', value: true, cls: 'primary'}, cancelBtn]})) return;
+  }
+  toast('Préparation…');
+  const data = await S.exportAll();
+  data.stats = lireStats();
+  const d = new Date(), name = `tricot-${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}.json`;
+  const file = new File([JSON.stringify(data)], name, {type: 'application/json'});
+  const fini = () => {
+    localStorage.setItem(SAUVE, JSON.stringify({t: Date.now(), ou: ou === 'nuage' && NUAGE ? NUAGE : 'fichier'}));
+    renderSave(); toast('Sauvegarde faite');
+  };
+  try {
+    if (navigator.canShare && navigator.canShare({files: [file]})) { await navigator.share({files: [file], title: name}); return fini(); }
+  } catch (e) { if (e.name === 'AbortError') return toast('Sauvegarde annulée'); }
+  const u = URL.createObjectURL(file), l = document.createElement('a');
+  l.href = u; l.download = name; document.body.append(l); l.click(); l.remove(); setTimeout(() => URL.revokeObjectURL(u), 60000);
+  fini();
+}
+$('saveCloud').onclick = () => sauvegarder('nuage');
+$('saveFichier').onclick = () => sauvegarder('fichier');
+$('restore').onclick = () => {
+  const inp = document.createElement('input'); inp.type = 'file'; inp.accept = '.json,application/json';
+  inp.onchange = async () => {
+    const f = inp.files[0]; if (!f) return;
+    try {
+      const data = JSON.parse(await f.text());
+      if (data.app !== 'tricot') throw 0;
+      if (!await ask({title: 'Restaurer ?', text: `${data.projets.length} projet(s) seront ajoutés ou remplacés. Les autres projets restent.`, buttons: [{label: 'Restaurer', value: true, cls: 'primary'}, cancelBtn]})) return;
+      await S.importAll(data); S.persist();
+      if (data.stats && data.stats.jours) {   // on fusionne les stats sans perdre celles de ce téléphone
+        const st = lireStats();
+        for (const [k, v] of Object.entries(data.stats.jours)) { const a = st.jours[k] || {o: 0, r: 0}; st.jours[k] = {o: Math.max(a.o, v.o || 0), r: Math.max(a.r, v.r || 0)}; }
+        localStorage.setItem(STATS, JSON.stringify(st));
+      }
+      localStorage.setItem(SAUVE, JSON.stringify({t: Date.now(), ou: 'restaurée'}));
+      toast('Sauvegarde restaurée'); showProfil();
+    } catch (e) { toast('Ce fichier n\'est pas une sauvegarde valide'); }
+  };
+  inp.click();
+};
+
+/* ---------- Rappel hebdomadaire : un bandeau qui mène à la carte Sauvegarde ----------
+ * Pas de vraie notification (il faudrait un serveur) : le rappel s'affiche à l'ouverture de l'appli,
+ * au plus une fois tous les 3 jours, quand la dernière sauvegarde a plus de 7 jours et qu'il y a du nouveau. */
+async function peutRappeler() {
+  if (vue === 'projet') return;
+  const e = await etatSauvegarde();
+  if (e.aJour || e.jours < 7) return;
+  if (!e.sv) { const plusVieux = Math.min(...(await S.listProjets()).map(p => p.cree || Date.now())); if (Date.now() - plusVieux < 2 * 86400000) return; }
+  if (Date.now() - (+localStorage.getItem(RAPPEL) || 0) < 3 * 86400000) return;
+  localStorage.setItem(RAPPEL, Date.now());
+  $('rappelTxt').textContent = e.sv ? `Ta dernière sauvegarde date ${ilYa(e.sv.t).replace(/^il y a/, 'd\'il y a')}. On en fait une ?` : 'Tu n\'as encore jamais sauvegardé tes projets. On en fait une ?';
+  $('rappel').hidden = false; requestAnimationFrame(() => $('rappel').classList.add('on'));
+}
+function masquerRappel() { $('rappel').classList.remove('on'); $('rappel').hidden = true; }
+$('rappelNon').onclick = masquerRappel;
+$('rappelOui').onclick = async () => {
+  masquerRappel(); await showProfil();
+  const c = $('saveCard'); c.scrollIntoView({behavior: 'smooth', block: 'center'});
+  c.classList.remove('flash'); void c.offsetWidth; c.classList.add('flash');
 };
 
 /* ---------- Démarrage ---------- */
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
 const h = location.hash.match(/^#p-(.+)$/);
+noterVisite();
 /* Retour de la page d'autorisation Ravelry (?code=…) */
-R.finirConnexion().then(u => { if (u) { toast('Compte Ravelry connecté : ' + u); showList(); } }, e => { toast(e.message); showList(); });
-(h ? open(h[1]) : showList()).catch(() => { $('empty').hidden = false; $('empty').textContent = 'Le stockage de ce navigateur est indisponible (navigation privée ?).'; });
+R.finirConnexion().then(u => { if (u) { toast('Compte Ravelry connecté : ' + u); showProfil().then(() => majProfilRavelry(true)); } }, e => { toast(e.message); showList(); });
+(h ? open(h[1]) : location.hash === '#profil' ? showProfil() : showList()).then(() => setTimeout(peutRappeler, 1500)).catch(() => { $('empty').hidden = false; $('empty').textContent = 'Le stockage de ce navigateur est indisponible (navigation privée ?).'; });
 keepAwake();
 }

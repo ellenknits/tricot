@@ -121,6 +121,26 @@ window.Ravelry = {
     const r = await appel(`/projects/${encodeURIComponent(u)}/${encodeURIComponent(id)}.json`);
     return infos(r.project, u);
   },
+  /* Mon compte : pseudo, photo, nom, nombre de projets et d'amis (chaque morceau est facultatif). */
+  async profil() {
+    const u = lire().user;
+    const [moi, perso, projets, amis] = await Promise.all([
+      appel('/current_user.json'),
+      appel(`/people/${encodeURIComponent(u)}.json`).catch(() => null),
+      appel(`/projects/${encodeURIComponent(u)}/list.json`).catch(() => null),
+      appel(`/people/${encodeURIComponent(u)}/friends/list.json`).catch(() => null),
+    ]);
+    const m = Object.assign({}, perso && perso.user, moi.user);
+    const nbAmis = amis ? (Array.isArray(amis.friendships) ? amis.friendships.length : Array.isArray(amis.friends) ? amis.friends.length : null) : null;
+    return {
+      user: m.username || u,
+      photo: m.large_photo_url || m.photo_url || m.small_photo_url || '',
+      nom: m.first_name || '',
+      lieu: m.location || '',
+      projets: projets && Array.isArray(projets.projects) ? (projets.paginator && projets.paginator.results) || projets.projects.length : null,
+      amis: nbAmis,
+    };
+  },
   /* Télécharge une photo ; null si elle ne peut pas être récupérée. */
   async photo(url) {
     if (!url) return null;
