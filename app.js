@@ -143,7 +143,7 @@ function montrer(v) {
   $('navProjets').classList.toggle('on', v === 'liste'); $('navProfil').classList.toggle('on', v === 'profil');
   if (v === 'liste') { $('navProjets').setAttribute('aria-current', 'page'); $('navProfil').removeAttribute('aria-current'); }
   else if (v === 'profil') { $('navProfil').setAttribute('aria-current', 'page'); $('navProjets').removeAttribute('aria-current'); }
-  if (v !== 'projet') { $('back').hidden = $('menu').hidden = true; $('top').className = 'home'; }
+  if (v !== 'projet') { $('back').hidden = $('menu').hidden = true; $('top').className = v === 'liste' ? 'home liste' : 'home'; }
   else masquerRappel();
 }
 $('navProjets').onclick = () => { if (vue === 'liste') window.scrollTo({top: 0, behavior: 'smooth'}); else showList(); };

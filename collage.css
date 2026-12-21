@@ -242,3 +242,19 @@ textarea,.sheet input[type=text],.sheet input[type=number],.sheet input[type=url
   .pcard:has(.thumb img)::before,#notes li::before{background:rgba(226,206,164,.92);box-shadow:inset 0 0 0 1px rgba(46,34,32,.12)}
   #notes li:nth-child(2n)::before,#projects li:nth-child(2n) .pcard::before{background:rgba(255,248,170,.95)}
 }
+
+/* ---------- Retours 21/12 au soir ---------- */
+/* Accueil : un carnet dans le bandeau ; la pelote reste pour le profil */
+header.liste .yarn{--img:url(icons/doodle/carnet.svg)}
+@media (prefers-color-scheme:dark){header.liste .yarn{--img:url(icons/doodle/carnet-creme.svg)}}
+/* Titres un peu plus bas, loin du flou iOS sous l'heure */
+header.home{padding-top:calc(var(--safe-t) + 26px)}
+header.top{padding-top:calc(var(--safe-t) + 14px)}
+/* Souligné en vagues plus épais */
+:root{--vague:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 8'%3E%3Cpath d='M0 4c5-5 5-5 10 0s5 5 10 0 5-5 10 0 5 5 10 0' fill='none' stroke='%23000' stroke-width='3.6' stroke-linecap='round'/%3E%3C/svg%3E")}
+.soul{height:12px}
+.link{text-decoration-thickness:2.5px}
+@media not (prefers-color-scheme:dark){
+  /* Accroche de l'écran vide (« Compte tes rangs, note tes avancées ») : brique, lisible sur le pêche */
+  header p:not(:has(.stat)){color:var(--terracotta);font-weight:600}
+}
