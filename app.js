@@ -453,7 +453,7 @@ function avatar(el, photo, defaut) {
 function renderRavCard(projets) {
   $('ravCard').hidden = !R.pret;
   const on = R.connecte(), pr = on ? lireProfil() : null;
-  $('ravNom').textContent = on ? R.pseudo() : 'Pas encore connectée';
+  $('ravNom').textContent = on ? R.pseudo() : 'Pas encore connecté·e';
   $('ravSous').textContent = on ? (pr && pr.nom ? pr.nom + (pr.lieu ? ' · ' + pr.lieu : '') : 'Membre de Ravelry') : 'Connecte ton compte pour importer tes projets (modèle, laine, aiguilles, photo).';
   $('ravChiffres').hidden = !on;
   $('ravNbProj').textContent = pr && pr.projets != null ? pr.projets : '–';

@@ -42,7 +42,7 @@ function garder(t, user) {
 }
 async function jeton() {
   const v = lire();
-  if (!v) throw erreur('Pas connecté à Ravelry', 'cle');
+  if (!v) throw erreur('Pas connecté·e à Ravelry', 'cle');
   if (v.acces && Date.now() < v.expire) return v.acces;
   if (!v.renouv) { localStorage.removeItem(KEY); throw erreur('Reconnecte-toi à Ravelry', 'cle'); }
   try { return garder(await worker('/refresh', {refresh_token: v.renouv})).acces; }
