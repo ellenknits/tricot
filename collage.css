@@ -225,29 +225,19 @@ textarea,.sheet input[type=text],.sheet input[type=number],.sheet input[type=url
   .serie{background:var(--band) var(--grille)}
 }
 
-/* ---------- Essais de palettes (Coolors, 21/12) : une classe sur <html> = une palette.
-   Sans classe, on garde la palette v6. Chaque bloc ne change que des variables + 2-3 détails. ---------- */
+/* ---------- Palette de Camille (21/12), et rien d'autre : coolors fcaa67-b0413e-ffffc7-548687-473335 ---------- */
 @media not (prefers-color-scheme:dark){
-  /* A « Potager d'automne » : coolors f4f1de-e07a5f-3d405b-81b29a-f2cc8f */
-  html.pal-a{--papier:#f9f7ec;--creme:#f4f1de;--band:#ebe5c9;--terracotta:#cf6448;--vert:#81b29a;--jaune:#f2cc8f;--violet:#b9d4c4;
-    --chocolat:#3a2a22;--trait:#3d3530;--ombre:3px 3px 0 rgba(61,53,48,.9)}
-  html.pal-a .bar i{background:repeating-linear-gradient(-45deg,#cf6448 0 6px,#e07a5f 6px 12px)}
-
-  /* B « Atelier mercerie » : coolors fbf3e4-f7dcc7-b83a24-e3a72f-2e2220 */
-  html.pal-b{--papier:#fbf3e4;--creme:#f7dcc7;--band:#f3d9bf;--terracotta:#b83a24;--vert:#f7dcc7;--jaune:#e3a72f;--violet:#efc58a;
-    --chocolat:#2e2220;--trait:#2e2220;--ombre:3px 3px 0 rgba(46,34,32,.9);--card:#fffaf2}
-  html.pal-b .bar i{background:repeating-linear-gradient(-45deg,#b83a24 0 6px,#cf5a3f 6px 12px)}
-
-  /* C « Pelotes en vrac » : coolors f3e6cf-62652f-d1b0cb-c49bb8-e8b6b2-e9a06f-b6bf45-34452e-f1b98f-d2a04a */
-  html.pal-c{--papier:#faf4e8;--creme:#f3e6cf;--band:#f0dfc2;--terracotta:#c9693a;--vert:#c9d07a;--jaune:#f1b98f;--violet:#d1b0cb;
-    --chocolat:#34452e;--trait:#34452e;--ombre:3px 3px 0 rgba(52,69,46,.9)}
-  html.pal-c .bar i{background:repeating-linear-gradient(-45deg,#c9693a 0 6px,#e9a06f 6px 12px)}
-  html.pal-c .stat:first-child{background:#b6bf45}
-  /* D « B + Coolors de Camille » : fbf3e4-f7dcc7 (B) + fcaa67-b0413e-ffffc7-548687-473335 */
-  html.pal-d{--papier:#fffbea;--creme:#fdf6d0;--band:#f7dcc7;--terracotta:#b0413e;--vert:#a9c9c6;--jaune:#fcaa67;--violet:#f7dcc7;
-    --chocolat:#473335;--trait:#473335;--ombre:3px 3px 0 rgba(71,51,53,.9);--card:#fffef6}
-  html.pal-d .bar i{background:repeating-linear-gradient(-45deg,#b0413e 0 6px,#c95a4f 6px 12px)}
-  html.pal-d .stat:first-child{background:#ffffc7}
-  html.pal-d .tuiles div:nth-child(4){background:#548687;color:#fffbea}
+  :root{--abricot:#fcaa67;--brique:#b0413e;--beurre:#ffffc7;--canard:#548687;--prune:#473335;
+    --papier:var(--beurre);--creme:var(--beurre);--card:var(--beurre);--band:var(--abricot);--line:rgba(71,51,53,.3);
+    --terracotta:var(--brique);--vert:var(--canard);--jaune:var(--abricot);--violet:var(--abricot);--neon:var(--beurre);
+    --chocolat:var(--prune);--noisette:var(--prune);--trait:var(--prune);--ombre:3px 3px 0 var(--prune)}
+  .big,.go{box-shadow:3px 3px 0 var(--prune)}
+  .rappel{box-shadow:4px 4px 0 var(--prune)}
+  .bar i{background:repeating-linear-gradient(-45deg,var(--brique) 0 6px,var(--abricot) 6px 12px)}
+  .tab.on,.etat.ok .pastille,.tuiles div:nth-child(2),.tuiles div:nth-child(4){background:var(--canard);color:var(--beurre)}
+  .tabbar .on::before{background:var(--abricot)}
+  .stat:first-child{background:var(--beurre)}
+  .serie{background:var(--beurre) var(--grille)}
+  .pcard:has(.thumb img)::before,#notes li::before{background:rgba(252,170,103,.85)}
+  #notes li:nth-child(2n)::before{background:rgba(84,134,135,.6)}
 }
-
