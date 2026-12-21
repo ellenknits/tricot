@@ -216,18 +216,31 @@ textarea,.sheet input[type=text],.sheet input[type=number],.sheet input[type=url
 .semaine .barre{border-radius:var(--r);overflow:hidden}
 .ravlist button,.pcard,.pcard2,.box,.swipe,.big,.go,.plus,.tabs,.addcard,textarea{border-radius:var(--r)}
 
-/* ---------- v7 (essai) : palette sable / menthe / corail, inspirée de la référence Dribbble ---------- */
+/* ---------- v8 : texture « grille de diagramme » (choix de Camille, 21/12) ---------- */
+:root{
+  --grille:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='50' height='50' viewBox='0 0 50 50'%3E%3Cpath d='M10 0v50M20 0v50M30 0v50M40 0v50M0 10h50M0 20h50M0 30h50M0 40h50' stroke='%233a2318' stroke-opacity='.05' stroke-width='1'/%3E%3Cpath d='M.5 0v50M0 .5h50' stroke='%233a2318' stroke-opacity='.1' stroke-width='1'/%3E%3C/svg%3E");
+}
 @media not (prefers-color-scheme:dark){
-  :root{--corail:#ec8672;--menthe:#93d3b1;--sable:#ddd0a6;--band:var(--sable);--vert:var(--menthe)}
-  .plus{background:var(--corail);color:var(--chocolat)}
-  .primary,.big.primary,.rbtns .primary{background:var(--corail);color:var(--chocolat)}
-  .go.on{background:var(--corail);color:var(--chocolat)}
-  .big.danger{color:#b44530;border-color:var(--corail);box-shadow:3px 3px 0 var(--corail)}
-  .plusrond{background-color:var(--corail)}
-  .plusrond{background-image:url(icons/doodle/plus.svg)}
-  .bar i{background:repeating-linear-gradient(-45deg,var(--corail) 0 6px,#f3a493 6px 12px)}
-  .semaine .barre i,.semaine li.on .pt{background:var(--corail);border-color:var(--corail)}
-  .counter .brin{background:var(--corail)}
-  .etat.todo .pastille{background:var(--corail);color:var(--chocolat)}
-  .soul{color:var(--chocolat)}
+  header.home{background-image:var(--grille)}
+  .serie{background:var(--band) var(--grille)}
+}
+
+/* ---------- Essais de palettes (Coolors, 21/12) : une classe sur <html> = une palette.
+   Sans classe, on garde la palette v6. Chaque bloc ne change que des variables + 2-3 détails. ---------- */
+@media not (prefers-color-scheme:dark){
+  /* A « Potager d'automne » : coolors f4f1de-e07a5f-3d405b-81b29a-f2cc8f */
+  html.pal-a{--papier:#f9f7ec;--creme:#f4f1de;--band:#ebe5c9;--terracotta:#cf6448;--vert:#81b29a;--jaune:#f2cc8f;--violet:#b9d4c4;
+    --chocolat:#3a2a22;--trait:#3d3530;--ombre:3px 3px 0 rgba(61,53,48,.9)}
+  html.pal-a .bar i{background:repeating-linear-gradient(-45deg,#cf6448 0 6px,#e07a5f 6px 12px)}
+
+  /* B « Atelier mercerie » : coolors fbf3e4-f7dcc7-b83a24-e3a72f-2e2220 */
+  html.pal-b{--papier:#fbf3e4;--creme:#f7dcc7;--band:#f3d9bf;--terracotta:#b83a24;--vert:#f7dcc7;--jaune:#e3a72f;--violet:#efc58a;
+    --chocolat:#2e2220;--trait:#2e2220;--ombre:3px 3px 0 rgba(46,34,32,.9);--card:#fffaf2}
+  html.pal-b .bar i{background:repeating-linear-gradient(-45deg,#b83a24 0 6px,#cf5a3f 6px 12px)}
+
+  /* C « Pelotes en vrac » : coolors f3e6cf-62652f-d1b0cb-c49bb8-e8b6b2-e9a06f-b6bf45-34452e-f1b98f-d2a04a */
+  html.pal-c{--papier:#faf4e8;--creme:#f3e6cf;--band:#f0dfc2;--terracotta:#c9693a;--vert:#c9d07a;--jaune:#f1b98f;--violet:#d1b0cb;
+    --chocolat:#34452e;--trait:#34452e;--ombre:3px 3px 0 rgba(52,69,46,.9)}
+  html.pal-c .bar i{background:repeating-linear-gradient(-45deg,#c9693a 0 6px,#e9a06f 6px 12px)}
+  html.pal-c .stat:first-child{background:#b6bf45}
 }
