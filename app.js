@@ -645,7 +645,7 @@ async function showProfil() {
   montrer('profil');
   $('title').textContent = 'Mon profil';
   const n = serie(lireStats().jours);
-  $('sub').innerHTML = `<span class="stat"><b>${n}</b> jour${n > 1 ? 's' : ''} de suite</span>` + (R.connecte() ? `<span class="stat"><b>${esc(R.pseudo())}</b></span>` : '');
+  $('sub').innerHTML = `<span class="stat"><b>${n}</b> jour${n > 1 ? 's' : ''} de suite</span>`;
   history.replaceState(null, '', '#profil');
   const projets = await S.listProjets();
   renderRavCard(projets); renderStats(projets); renderSave(projets);
