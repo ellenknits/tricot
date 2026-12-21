@@ -202,3 +202,16 @@ textarea,.sheet input[type=text],.sheet input[type=number],.sheet input[type=url
   .serie{background:#efe2c4 var(--jersey)}
   .tuiles div:nth-child(1),.tuiles div:nth-child(5){background:var(--creme)}
 }
+
+/* ---------- v6 : un seul rayon (6 px) partout, comme les boutons ; texture au jersey affinée ---------- */
+:root{--r:6px;
+  /* Jersey fin : chaque maille en V faite de deux boucles courbes, plus légère et plus élégante */
+  --jersey:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='12' viewBox='0 0 14 12'%3E%3Cpath d='M3.2 1.5c.4 3.4 1.8 6.4 3.8 9M10.8 1.5c-.4 3.4-1.8 6.4-3.8 9' fill='none' stroke='%233a2318' stroke-opacity='.08' stroke-width='1.1' stroke-linecap='round'/%3E%3C/svg%3E");
+}
+.stat,.tab,.tab.on,#notes li,.chiffres,.tuiles div,.etat,#toast,.thumb,#photos button,.mh h2,.kicker,.swipe .actions,.plusrond{border-radius:var(--r)}
+.plusrond{border-radius:50%}
+.thumb{overflow:hidden}
+.bar{border-radius:var(--r);overflow:hidden}
+.bar i{border-radius:0}
+.semaine .barre{border-radius:var(--r);overflow:hidden}
+.ravlist button,.pcard,.pcard2,.box,.swipe,.big,.go,.plus,.tabs,.addcard,textarea{border-radius:var(--r)}
