@@ -188,7 +188,7 @@ pre.journal{white-space:pre-wrap;overflow-wrap:anywhere;font:14px/1.5 ui-monospa
 /* ---------- Glisser une carte : Renommer / Supprimer ---------- */
 .swipe{position:relative;border-radius:8px;overflow:hidden}
 .swipe .pcard{position:relative;z-index:1;transition:transform .22s ease;will-change:transform}
-.swipe .actions{position:absolute;inset:0 0 0 auto;width:200px;display:flex}
+.swipe .actions{position:absolute;inset:1px 1px 1px auto;width:200px;display:flex;border-radius:0 8px 8px 0;overflow:hidden}
 .act{flex:1;font-size:16px;font-weight:700;color:var(--creme)}
 .act.ren{background:var(--noisette)}
 .act.del{background:var(--acc)}
