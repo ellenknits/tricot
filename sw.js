@@ -1,10 +1,20 @@
-const V = 'tricot-v7';
+const V = 'tricot-v8';
 const FILES = ['./', 'index.html', 'app.css', 'app.js', 'store.js', 'ravelry.js', 'manifest.webmanifest', 'apple-touch-icon.png', 'icon-192.png', 'icon-512.png', 'fonts/playfair.woff2', 'fonts/playfair-italique.woff2', 'fonts/dmsans.woff2',
   'icons/pelote.png', 'icons/soulignement.png', 'icons/brin.png', 'icons/marqueur.png', 'icons/tasse.png', 'icons/tasse-vapeur.png', 'icons/aiguilles.png'];
+const IMG = 'tricot-images';   // photos Ravelry (autre site) : gardées pour le hors ligne
 self.addEventListener('install', e => { e.waitUntil(caches.open(V).then(c => c.addAll(FILES)).then(() => self.skipWaiting())); });
-self.addEventListener('activate', e => { e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== V).map(k => caches.delete(k)))).then(() => self.clients.claim())); });
+self.addEventListener('activate', e => { e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== V && k !== IMG).map(k => caches.delete(k)))).then(() => self.clients.claim())); });
 self.addEventListener('fetch', e => {
   if (e.request.method !== 'GET') return;
+  const url = new URL(e.request.url);
+  if (url.origin !== location.origin && e.request.destination === 'image') {
+    // Cache d'abord : la photo s'affiche tout de suite et même sans réseau
+    e.respondWith(caches.open(IMG).then(c => c.match(e.request).then(r => r || fetch(e.request).then(n => {
+      if (n.ok || n.type === 'opaque') c.put(e.request, n.clone());
+      return n;
+    }))));
+    return;
+  }
   // Réseau d'abord (pour recevoir les mises à jour), cache si hors ligne
   const net = Promise.race([fetch(e.request), new Promise((_, rej) => setTimeout(rej, 4000))]);
   e.respondWith(net.then(r => {

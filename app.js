@@ -65,15 +65,30 @@ let cur = null;      // projet ouvert
 let urls = [];       // URLs d'images à libérer
 let photoList = [];
 let thumbs = [];     // URLs des couvertures de la liste
+let ravCherche = new Set();   // projets Ravelry déjà interrogés pour leur photo pendant cette visite
 async function fillThumbs(projets) {
   for (const p of projets) {
     try {
-      const ph = (await S.listPhotos(p.id)).sort((a, b) => a.t - b.t)[0];
       const el = document.querySelector(`[data-ph="${CSS.escape(p.id)}"]`);
-      if (!el || cur || (!ph && !p.ravelry.photo)) continue;
-      let u = p.ravelry.photo;   // photo Ravelry en ligne si aucune photo n'est sur le téléphone
+      if (!el || cur) continue;
+      const ph = (await S.listPhotos(p.id)).sort((a, b) => a.t - b.t)[0];
+      let u = '';
       if (ph) { u = URL.createObjectURL(ph.blob); thumbs.push(u); }
-      const img = new Image(), def = el.querySelector('.def'); img.alt = ''; img.onerror = () => img.replaceWith(def); img.src = u; def.replaceWith(img);
+      else {
+        /* Projet relié à Ravelry sans photo connue : on va la chercher une fois (si connecté et en ligne). */
+        if (!p.ravelry.photo && p.ravelry.id && R.pret && R.connecte() && navigator.onLine !== false && !ravCherche.has(p.id)) {
+          ravCherche.add(p.id);
+          const info = await R.projet(p.ravelry.id).catch(() => null);
+          if (info && info.photo) { const frais = await S.getProjet(p.id); if (frais) { frais.ravelry.photo = info.photo; await S.saveProjet(frais); } p.ravelry.photo = info.photo; }
+        }
+        u = p.ravelry.photo;   // photo Ravelry (gardée en cache par sw.js pour le hors ligne)
+      }
+      if (!u || cur || !el.isConnected) continue;
+      const img = new Image(), def = el.querySelector('.def');
+      img.alt = ''; img.decoding = 'async';
+      img.onerror = () => img.replaceWith(def);
+      img.onload = () => def.replaceWith(img);
+      img.src = u;
     } catch (e) {}
   }
 }
