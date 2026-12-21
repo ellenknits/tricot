@@ -215,3 +215,19 @@ textarea,.sheet input[type=text],.sheet input[type=number],.sheet input[type=url
 .bar i{border-radius:0}
 .semaine .barre{border-radius:var(--r);overflow:hidden}
 .ravlist button,.pcard,.pcard2,.box,.swipe,.big,.go,.plus,.tabs,.addcard,textarea{border-radius:var(--r)}
+
+/* ---------- v7 (essai) : palette sable / menthe / corail, inspirée de la référence Dribbble ---------- */
+@media not (prefers-color-scheme:dark){
+  :root{--corail:#ec8672;--menthe:#93d3b1;--sable:#ddd0a6;--band:var(--sable);--vert:var(--menthe)}
+  .plus{background:var(--corail);color:var(--chocolat)}
+  .primary,.big.primary,.rbtns .primary{background:var(--corail);color:var(--chocolat)}
+  .go.on{background:var(--corail);color:var(--chocolat)}
+  .big.danger{color:#b44530;border-color:var(--corail);box-shadow:3px 3px 0 var(--corail)}
+  .plusrond{background-color:var(--corail)}
+  .plusrond{background-image:url(icons/doodle/plus.svg)}
+  .bar i{background:repeating-linear-gradient(-45deg,var(--corail) 0 6px,#f3a493 6px 12px)}
+  .semaine .barre i,.semaine li.on .pt{background:var(--corail);border-color:var(--corail)}
+  .counter .brin{background:var(--corail)}
+  .etat.todo .pastille{background:var(--corail);color:var(--chocolat)}
+  .soul{color:var(--chocolat)}
+}
