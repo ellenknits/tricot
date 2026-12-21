@@ -225,13 +225,14 @@ textarea,.sheet input[type=text],.sheet input[type=number],.sheet input[type=url
   .serie{background:var(--band) var(--grille)}
 }
 
-/* ---------- Palette B « Atelier mercerie » (choix de Camille, 21/12) : coolors fbf3e4-f7dcc7-b83a24-e3a72f-2e2220 ---------- */
+/* ---------- Palette B « Atelier mercerie » (choix de Camille, 21/12) : coolors fbf3e4-f7dcc7-b83a24-e3a72f-2e2220, + jaune pâle de la D (crème #fdf6d0, étiquette #ffffc7) ---------- */
 @media not (prefers-color-scheme:dark){
-  :root{--papier:#fbf3e4;--creme:#f7dcc7;--band:#f3d9bf;--terracotta:#b83a24;--vert:#f7dcc7;--jaune:#e3a72f;--violet:#efc58a;
+  :root{--papier:#fbf3e4;--creme:#fdf6d0;--beurre:#ffffc7;--band:#f3d9bf;--terracotta:#b83a24;--vert:#f7dcc7;--jaune:#e3a72f;--violet:#efc58a;
     --chocolat:#2e2220;--trait:#2e2220;--ombre:3px 3px 0 rgba(46,34,32,.9);--card:#fffaf2}
   .big,.go{box-shadow:3px 3px 0 rgba(46,34,32,.9)}
   .rappel{box-shadow:4px 4px 0 rgba(46,34,32,.9)}
   .bar i{background:repeating-linear-gradient(-45deg,#b83a24 0 6px,#cf5a3f 6px 12px)}
+  .stat:first-child{background:var(--beurre)}
   .pcard:has(.thumb img)::before,#notes li::before{background:rgba(227,167,47,.7)}
   #notes li:nth-child(2n)::before{background:rgba(247,220,199,.95)}
 }
