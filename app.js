@@ -16,9 +16,11 @@ function ask({title = '', text = '', html = '', fields = [], buttons = [{label: 
     $('dlgBody').innerHTML = (title ? `<h2>${esc(title)}</h2>` : '') + (text ? `<p>${esc(text)}</p>` : '') + html +
       fields.map((f, i) => `<label for="f${i}">${esc(f.label)}</label><input id="f${i}" type="${f.type || 'text'}" ${f.type === 'number' ? 'inputmode="numeric" min="0"' : ''} value="${esc(f.value ?? '')}" placeholder="${esc(f.placeholder || '')}" autocomplete="off" autocapitalize="${f.type === 'url' ? 'off' : 'sentences'}">`).join('');
     $('dlgBtns').innerHTML = buttons.map((b, i) => `<button class="big ${b.cls || ''}" data-i="${i}">${esc(b.label)}</button>`).join('');
-    $('dlg').hidden = false;
+    $('dlg').hidden = false; bloquerPage(true);
+    const sh = $('dlg').firstElementChild; sh.scrollTop = 0; sh.style.transform = '';
     const first = $('f0'); if (first) setTimeout(() => { first.focus(); first.select && first.select(); }, 50);
-    const done = v => { $('dlg').hidden = true; $('dlgBtns').onclick = $('dlgBody').onclick = null; $('dlg').onkeydown = null; res(v); };
+    const done = v => { $('dlg').hidden = true; bloquerPage(false); fermerDlg = null; $('dlgBtns').onclick = $('dlgBody').onclick = null; $('dlg').onkeydown = null; res(v); };
+    fermerDlg = () => done(null);
     /* Un élément data-pick dans le contenu choisit sa valeur (listes à toucher). */
     $('dlgBody').onclick = e => { const b = e.target.closest('[data-pick]'); if (b) done(b.dataset.pick); };
     const vals = () => fields.map((f, i) => $('f' + i).value);
@@ -28,9 +30,45 @@ function ask({title = '', text = '', html = '', fields = [], buttons = [{label: 
       if (bt.act) return bt.act();
       done(bt.value === false || bt.value == null ? null : (fields.length ? vals() : bt.value));
     };
-    $('dlg').onkeydown = e => { if (e.key === 'Enter' && fields.length) { e.preventDefault(); done(vals()); } };
+    $('dlg').onkeydown = e => {
+      if (e.key === 'Escape') done(null);
+      else if (e.key === 'Enter' && fields.length) { e.preventDefault(); done(vals()); }
+    };
   });
 }
+/* Feuille du bas façon iOS : la page dessous ne bouge plus, on ferme avec la croix,
+ * en touchant le fond, ou en tirant la feuille vers le bas (depuis la poignée ou quand elle est en haut). */
+let fermerDlg = null, pageY = 0;
+function bloquerPage(on) {
+  const b = document.body;
+  if (on && b.style.position !== 'fixed') { pageY = window.scrollY; Object.assign(b.style, {position: 'fixed', top: -pageY + 'px', left: '0', right: '0'}); }
+  else if (!on && b.style.position === 'fixed') { Object.assign(b.style, {position: '', top: '', left: '', right: ''}); window.scrollTo(0, pageY); }
+}
+$('dlgX').onclick = () => fermerDlg && fermerDlg();
+$('dlg').addEventListener('click', e => { if (e.target === $('dlg') && fermerDlg) fermerDlg(); });
+(() => {
+  const sh = $('dlg').firstElementChild; let g = null;
+  sh.addEventListener('touchstart', e => {
+    const t = e.touches[0];
+    g = {y: t.clientY, dy: 0, poignee: !!e.target.closest('.poignee'), haut: sh.scrollTop <= 0, tire: false};
+  }, {passive: true});
+  sh.addEventListener('touchmove', e => {
+    if (!g) return;
+    const dy = e.touches[0].clientY - g.y;
+    if (!g.tire) { if (dy > 8 && (g.poignee || (g.haut && sh.scrollTop <= 0))) g.tire = true; else if (Math.abs(dy) > 8) { g = null; return; } else return; }
+    e.preventDefault(); g.dy = Math.max(0, dy);
+    sh.style.transition = 'none'; sh.style.transform = `translateY(${g.dy}px)`;
+  }, {passive: false});
+  sh.addEventListener('touchend', () => {
+    if (!g || !g.tire) { g = null; return; }
+    const ferme = g.dy > 110; g = null;
+    sh.style.transition = '';
+    if (ferme && fermerDlg) { sh.style.transform = 'translateY(100%)'; setTimeout(() => fermerDlg && fermerDlg(), 180); }
+    else sh.style.transform = '';
+  });
+  /* Le fond ne défile jamais : seul le contenu de la feuille bouge */
+  $('dlg').addEventListener('touchmove', e => { if (!e.target.closest('.sheet')) e.preventDefault(); }, {passive: false});
+})();
 const cancelBtn = {label: 'Annuler', value: false};
 const fmtTime = ms => { const s = Math.floor(ms / 1000); return `${Math.floor(s / 3600)}:${String(Math.floor(s / 60) % 60).padStart(2, '0')}:${String(s % 60).padStart(2, '0')}`; };
 const fmtDur = ms => { const m = Math.round(ms / 60000), h = Math.floor(m / 60); return h ? `${h} h ${String(m % 60).padStart(2, '0')}` : `${m} min`; };
@@ -377,11 +415,25 @@ function ravErreur(e) {
 }
 async function ravConnecter() {
   if (navigator.onLine === false) return toast('Il faut du réseau pour se connecter à Ravelry');
-  if (!await ask({title: 'Se connecter avec Ravelry', text: 'Tu vas passer sur le site de Ravelry pour autoriser l\'appli, puis revenir ici. La connexion reste sur ce téléphone.',
+  if (!await ask({title: 'Se connecter avec Ravelry', text: 'Tu vas passer sur le site de Ravelry pour autoriser ton carnet de tricot, puis revenir ici. La connexion reste sur ce téléphone.',
     buttons: [{label: 'Continuer vers Ravelry', value: true, cls: 'primary'}, cancelBtn]})) return;
   try { await R.connecter(); } catch (e) { ravErreur(e); }
 }
 /* Liste de mes projets Ravelry à toucher ; renvoie l'id choisi ou null. */
+/* Statut et date de début d'un projet Ravelry, en français */
+function statutRav(nom) {
+  if (!nom) return null;
+  const k = nom.toLowerCase();
+  if (k.includes('progress')) return {t: 'En cours', c: 'encours'};
+  if (k.includes('finish')) return {t: 'Terminé', c: 'fini'};
+  if (k.includes('hibernat')) return {t: 'En pause', c: 'pause'};
+  if (k.includes('frog')) return {t: 'Détricoté', c: 'pause'};
+  return {t: nom, c: 'pause'};
+}
+function dateRav(d) {
+  const m = String(d || '').match(/^(\d{4})[\/-](\d{1,2})[\/-](\d{1,2})/);
+  return m ? new Date(+m[1], +m[2] - 1, +m[3]).toLocaleDateString('fr-FR', {day: 'numeric', month: 'short', year: 'numeric'}) : '';
+}
 async function ravChoisir(titre) {
   toast('Chargement de tes projets Ravelry…');
   let liste;
@@ -390,10 +442,13 @@ async function ravChoisir(titre) {
   const deja = new Set((await S.listProjets()).map(p => String(p.ravelry.id)));
   const html = `<ul class="ravlist">${liste.map(p => {
     const ph = p.first_photo && (p.first_photo.square_url || p.first_photo.small_url);
-    const sous = [p.pattern_name, p.status_name].filter(Boolean).join(' · ');
+    const st = statutRav(p.status_name), debut = dateRav(p.started);
     return `<li><button data-pick="${esc(p.id)}"><span class="thumb">${ph ? `<img src="${esc(ph)}" alt="" loading="lazy">` : '<i class="ico yarn def" aria-hidden="true"></i>'}</span>
-      <span class="ct"><strong>${esc(p.name)}</strong>${sous ? `<span>${esc(sous)}</span>` : ''}${deja.has(String(p.id)) ? '<span class="deja">déjà dans l\'appli</span>' : ''}</span></button></li>`;
+      <span class="ct"><strong>${esc(p.name)}</strong>
+      <span class="meta">${st ? `<span class="pill ${st.c}">${esc(st.t)}</span>` : ''}${debut ? `<span>Commencé le ${esc(debut)}</span>` : ''}</span>
+      ${deja.has(String(p.id)) ? '<span class="deja">✓ Déjà dans ton carnet</span>' : ''}</span></button></li>`;
   }).join('')}</ul>`;
+  $('toast').classList.remove('on');
   const id = await ask({title: titre, html, buttons: [cancelBtn]});
   return id || null;
 }
@@ -434,7 +489,7 @@ async function ravMaj() {
 }
 $('ravBtn').onclick = () => R.connecte() ? ravImporter() : ravConnecter();
 $('ravOut').onclick = async () => {
-  if (await ask({title: 'Se déconnecter de Ravelry ?', text: 'Les projets déjà importés restent dans l\'appli.', buttons: [{label: 'Se déconnecter', value: true, cls: 'danger'}, cancelBtn]})) {
+  if (await ask({title: 'Se déconnecter de Ravelry ?', text: 'Les projets déjà importés restent dans ton carnet de tricot.', buttons: [{label: 'Se déconnecter', value: true, cls: 'danger'}, cancelBtn]})) {
     R.oublier(); localStorage.removeItem(RAVPROFIL); renderRavCard(await S.listProjets()); toast('Ravelry déconnecté'); showProfil();
   }
 };
@@ -622,7 +677,7 @@ async function renderStats(projets) {
   const n = serie(J), best = record(J);
   $('serie').textContent = n;
   $('serieLbl').textContent = n > 1 ? 'jours de suite' : 'jour de suite';
-  $('serieTxt').textContent = !n ? 'Ouvre l\'appli demain pour lancer ta série.'
+  $('serieTxt').textContent = !n ? 'Ouvre ton carnet demain pour lancer ta série.'
     : !J[jourCle(Date.now())] ? 'Ouvre ton carnet aujourd\'hui pour garder ta série !'
     : n >= best && n > 1 ? 'Ton record ! Continue demain.'
     : best > n ? `Ton record : ${best} jours. Encore ${best - n + 1} pour le battre.` : 'Reviens demain pour la faire grandir.';
