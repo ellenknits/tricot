@@ -156,3 +156,36 @@ textarea,.sheet input[type=text],.sheet input[type=number],.sheet input[type=url
 #toast{border:2px solid var(--chocolat);border-radius:4px;box-shadow:3px 3px 0 var(--chocolat)}
 
 @media (prefers-reduced-motion:reduce){.big:active,.go:active{transform:none}}
+
+/* ---------- v3 « douceur » (mode clair) : moins de grands aplats chocolat, traits et ombres plus légers.
+   Le chocolat reste l'encre du texte (lisibilité) ; les grandes surfaces passent en crème et en pastels. ---------- */
+@media not (prefers-color-scheme:dark){
+  :root{--band:var(--creme);--trait:#4a3124;--ombre:3px 3px 0 rgba(74,49,36,.9)}
+  header{color:var(--chocolat)}
+  header.home{padding-bottom:34px}
+  header .hdrbtn{color:var(--chocolat)}
+  header.top{border-bottom:2px solid var(--trait)}
+  header .yarn{--img:url(icons/doodle/pelote.svg)}
+  header.home .wrap::after{background-image:url(icons/doodle/bouton.svg)}
+  .soul{color:var(--terracotta)}
+  .stat{background:var(--papier);box-shadow:2px 2px 0 rgba(74,49,36,.85)}
+  .stat:first-child{background:var(--neon)}
+  .pcard,.pcard2,.ravlist button,.box,.thumb,.tabs,#notes li,#photos button,.chiffres,.tuiles div,.etat,.sheet,textarea{border-width:1.75px}
+  .swipe,.pcard2,.box{box-shadow:var(--ombre)}
+  .big,.go{border-width:1.75px;box-shadow:3px 3px 0 rgba(74,49,36,.9)}
+  /* Boutons principaux : bleu poudré au lieu du chocolat */
+  .primary,.big.primary{background:var(--bleu);color:var(--chocolat)}
+  .go{background:var(--jaune);color:var(--chocolat)}
+  .go.on{background:var(--terracotta);color:var(--creme)}
+  .plus{border-width:2px;box-shadow:5px 5px 0 rgba(74,49,36,.9)}
+  /* Série de jours : jaune au lieu du bloc chocolat */
+  .serie{background:var(--jaune);color:var(--chocolat);border-width:1.75px}
+  .flamme b,.flamme small{color:var(--chocolat)}
+  .tuiles div:nth-child(1){background:var(--creme)}
+  /* Rappel de sauvegarde : carte crème */
+  .rappel{background:var(--card);color:var(--chocolat);border:1.75px solid var(--trait);box-shadow:4px 4px 0 rgba(74,49,36,.9)}
+  .rappel .marqueur{--img:url(icons/doodle/nuage.svg)}
+  .rbtns .primary{background:var(--bleu);color:var(--chocolat);border:1.75px solid var(--trait)}
+  .rbtns button:not(.primary){color:var(--terracotta)}
+  #toast{background:var(--card);color:var(--chocolat)}
+}
