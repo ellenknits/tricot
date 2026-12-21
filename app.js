@@ -115,10 +115,12 @@ async function showList() {
   cur = null; stopTick(); fermerSwipe();
   const projets = await S.listProjets();
   projets.sort((a, b) => (b.maj || 0) - (a.maj || 0));
-  $('title').textContent = 'Mes tricots';
+  $('title').textContent = 'Carnet de tricot';
   $('top').className = 'home';
   const total = projets.reduce((a, p) => a + elapsed(p), 0);
-  $('sub').textContent = projets.length ? `${projets.length} projet${projets.length > 1 ? 's' : ''} · ${fmtDur(total)} de tricot au total` : 'Compte tes rangs, note tes avancées';
+  $('sub').innerHTML = projets.length
+    ? `<span class="stat"><b>${projets.length}</b> projet${projets.length > 1 ? 's' : ''}</span><span class="stat"><b>${fmtDur(total)}</b> de tricot</span>`
+    : 'Compte tes rangs, note tes avancées';
   montrer('liste');
   $('empty').hidden = projets.length > 0;
   thumbs.forEach(u => URL.revokeObjectURL(u)); thumbs = [];
@@ -433,7 +435,7 @@ async function ravMaj() {
 $('ravBtn').onclick = () => R.connecte() ? ravImporter() : ravConnecter();
 $('ravOut').onclick = async () => {
   if (await ask({title: 'Se déconnecter de Ravelry ?', text: 'Les projets déjà importés restent dans l\'appli.', buttons: [{label: 'Se déconnecter', value: true, cls: 'danger'}, cancelBtn]})) {
-    R.oublier(); localStorage.removeItem(RAVPROFIL); renderRavCard(await S.listProjets()); $('sub').textContent = 'Tes stats et tes sauvegardes'; toast('Ravelry déconnecté');
+    R.oublier(); localStorage.removeItem(RAVPROFIL); renderRavCard(await S.listProjets()); toast('Ravelry déconnecté'); showProfil();
   }
 };
 
@@ -642,7 +644,8 @@ async function showProfil() {
   cur = null; stopTick(); fermerSwipe(); masquerRappel();
   montrer('profil');
   $('title').textContent = 'Mon profil';
-  $('sub').textContent = R.connecte() ? R.pseudo() + ' sur Ravelry' : 'Tes stats et tes sauvegardes';
+  const n = serie(lireStats().jours);
+  $('sub').innerHTML = `<span class="stat"><b>${n}</b> jour${n > 1 ? 's' : ''} de suite</span>` + (R.connecte() ? `<span class="stat"><b>${esc(R.pseudo())}</b></span>` : '');
   history.replaceState(null, '', '#profil');
   const projets = await S.listProjets();
   renderRavCard(projets); renderStats(projets); renderSave(projets);
