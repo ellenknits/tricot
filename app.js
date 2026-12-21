@@ -86,7 +86,8 @@ async function fillThumbs(projets) {
       if (!u || cur || !el.isConnected) continue;
       const img = new Image(), def = el.querySelector('.def');
       img.alt = ''; img.decoding = 'async';
-      img.onerror = () => img.replaceWith(def);
+      /* Photo du téléphone illisible : on essaie la photo Ravelry, sinon la pelote. */
+      img.onerror = () => { if (ph && p.ravelry.photo && img.src !== p.ravelry.photo) img.src = p.ravelry.photo; else if (img.isConnected) img.replaceWith(def); };
       img.onload = () => def.replaceWith(img);
       img.src = u;
     } catch (e) {}
@@ -404,7 +405,8 @@ async function ravRemplir(p, info, avecNotes) {
   }
   if (info.photo && info.photo !== ancien && !(await S.listPhotos(p.id)).length) {
     const b = await R.photo(info.photo);
-    if (b) await S.addPhoto(p.id, b);
+    const ok = b && await shrink(b, true);   // on ne garde que ce qui s'ouvre vraiment comme une image
+    if (ok) await S.addPhoto(p.id, ok);
   }
   await S.saveProjet(p);
 }
@@ -533,9 +535,12 @@ async function loadPhotos() {
   urls.forEach(u => URL.revokeObjectURL(u)); urls = [];
   photoList = await S.listPhotos(cur.id);
   $('photos').innerHTML = photoList.map((ph, i) => { const u = URL.createObjectURL(ph.blob); urls.push(u); return `<button data-i="${i}" aria-label="Voir la photo"><img src="${u}" alt=""></button>`; }).join('');
+  /* Une photo qui ne s'ouvre pas reste visible (et supprimable) sous forme de case « Photo illisible ». */
+  $('photos').querySelectorAll('img').forEach(im => { im.onerror = () => { im.parentNode.classList.add('casse'); im.replaceWith(Object.assign(document.createElement('span'), {textContent: 'Photo illisible'})); }; });
   $('noPhotos').hidden = photoList.length > 0;
 }
-function shrink(file) {
+/* Réduit une image ; avec strict, renvoie null si ce n'est pas une image lisible. */
+function shrink(file, strict) {
   return new Promise(res => {
     const img = new Image(), u = URL.createObjectURL(file);
     img.onload = () => {
@@ -546,7 +551,7 @@ function shrink(file) {
       URL.revokeObjectURL(u);
       c.toBlob(b => res(b || file), 'image/jpeg', 0.82);
     };
-    img.onerror = () => { URL.revokeObjectURL(u); res(file); };
+    img.onerror = () => { URL.revokeObjectURL(u); res(strict ? null : file); };
     img.src = u;
   });
 }
@@ -561,14 +566,18 @@ let viewing = null;
 $('photos').onclick = e => {
   const b = e.target.closest('button'); if (!b) return;
   viewing = photoList[+b.dataset.i];
-  $('viewerImg').src = b.querySelector('img').src; $('viewer').hidden = false;
+  const im = b.querySelector('img');
+  $('viewerImg').hidden = !im; $('viewerImg').src = im ? im.src : '';
+  $('viewerMsg').hidden = !!im;
+  $('viewer').hidden = false;
 };
 $('viewerClose').onclick = () => { $('viewer').hidden = true; viewing = null; };
 $('viewerDel').onclick = async () => {
   if (!viewing) return;
-  if (await ask({title: 'Supprimer cette photo ?', buttons: [{label: 'Supprimer', value: true, cls: 'danger'}, cancelBtn]})) {
-    await S.deletePhoto(viewing.id); localStorage.setItem(MODIF, Date.now()); $('viewer').hidden = true; viewing = null; await loadPhotos();
-  }
+  if (!await ask({title: 'Supprimer cette photo ?', text: 'Elle sera effacée de ce téléphone.', buttons: [{label: 'Supprimer', value: true, cls: 'danger'}, cancelBtn]})) return;
+  try {
+    await S.deletePhoto(viewing.id); localStorage.setItem(MODIF, Date.now()); $('viewer').hidden = true; viewing = null; await loadPhotos(); toast('Photo supprimée');
+  } catch (e) { toast('La photo n\'a pas pu être supprimée'); }
 };
 
 /* ---------- Stats de tricot (sur ce téléphone, localStorage "tricot-stats") ----------
