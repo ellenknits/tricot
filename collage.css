@@ -225,19 +225,17 @@ textarea,.sheet input[type=text],.sheet input[type=number],.sheet input[type=url
   .serie{background:var(--band) var(--grille)}
 }
 
-/* ---------- Palette de Camille (21/12), et rien d'autre : coolors fcaa67-b0413e-ffffc7-548687-473335 ---------- */
+/* ---------- Palette D (choix de Camille, 21/12) : ivoire + pêche + coolors fcaa67-b0413e-ffffc7-548687-473335 ---------- */
 @media not (prefers-color-scheme:dark){
-  :root{--abricot:#fcaa67;--brique:#b0413e;--beurre:#ffffc7;--canard:#548687;--prune:#473335;
-    --papier:var(--beurre);--creme:var(--beurre);--card:var(--beurre);--band:var(--abricot);--line:rgba(71,51,53,.3);
-    --terracotta:var(--brique);--vert:var(--canard);--jaune:var(--abricot);--violet:var(--abricot);--neon:var(--beurre);
-    --chocolat:var(--prune);--noisette:var(--prune);--trait:var(--prune);--ombre:3px 3px 0 var(--prune)}
-  .big,.go{box-shadow:3px 3px 0 var(--prune)}
-  .rappel{box-shadow:4px 4px 0 var(--prune)}
-  .bar i{background:repeating-linear-gradient(-45deg,var(--brique) 0 6px,var(--abricot) 6px 12px)}
-  .tab.on,.etat.ok .pastille,.tuiles div:nth-child(2),.tuiles div:nth-child(4){background:var(--canard);color:var(--beurre)}
-  .tabbar .on::before{background:var(--abricot)}
+  :root{--abricot:#fcaa67;--brique:#b0413e;--beurre:#ffffc7;--canard:#548687;--prune:#473335;--peche:#f7dcc7;
+    --papier:#fffbea;--creme:#fdf6d0;--card:#fffef6;--band:var(--peche);
+    --terracotta:var(--brique);--vert:#a9c9c6;--jaune:var(--abricot);--violet:var(--peche);--neon:var(--beurre);
+    --chocolat:var(--prune);--trait:var(--prune);--ombre:3px 3px 0 rgba(71,51,53,.9)}
+  .big,.go{box-shadow:3px 3px 0 rgba(71,51,53,.9)}
+  .rappel{box-shadow:4px 4px 0 rgba(71,51,53,.9)}
+  .bar i{background:repeating-linear-gradient(-45deg,var(--brique) 0 6px,#c95a4f 6px 12px)}
   .stat:first-child{background:var(--beurre)}
-  .serie{background:var(--beurre) var(--grille)}
-  .pcard:has(.thumb img)::before,#notes li::before{background:rgba(252,170,103,.85)}
-  #notes li:nth-child(2n)::before{background:rgba(84,134,135,.6)}
+  .tuiles div:nth-child(4){background:var(--canard);color:var(--papier)}
+  .pcard:has(.thumb img)::before,#notes li::before{background:rgba(252,170,103,.8)}
+  #notes li:nth-child(2n)::before{background:rgba(169,201,198,.85)}
 }
