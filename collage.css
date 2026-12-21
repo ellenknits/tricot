@@ -1,139 +1,158 @@
-/* Piste « collage + néo-brutalisme » (tendances 11 et 12 de Figma 2026), posée par-dessus app.css.
-   Même charte Ellen Knits ; en plus : le vert chartreuse néon (#e4ff97), des traits épais et des ombres franches,
-   du scotch, des étiquettes collées un peu de travers et des griffonnages faits à la main. */
+/* Charte « Carnet de tricot » (v2) : collage + néo-brutalisme, posée par-dessus app.css.
+   Typo : Fraunces (titres, chiffres) + Space Grotesk (texte). Icônes doodle dans icons/doodle/ (trait + aplat décalé).
+   Couleurs : chocolat, papier, terracotta ; néon par petites touches ; bleu, jaune, violet pour adoucir. */
+@font-face{font-family:"Fraunces";font-style:normal;font-weight:100 900;font-display:swap;src:url(fonts/fraunces.woff2) format("woff2")}
+@font-face{font-family:"Fraunces";font-style:italic;font-weight:100 900;font-display:swap;src:url(fonts/fraunces-italique.woff2) format("woff2")}
+@font-face{font-family:"Space Grotesk";font-style:normal;font-weight:300 700;font-display:swap;src:url(fonts/spacegrotesk.woff2) format("woff2")}
 :root{
-  --neon:#e4ff97;
+  --titre:"Fraunces",Georgia,serif;--texte:"Space Grotesk",-apple-system,system-ui,sans-serif;
+  --neon:#e4ff97;--bleu:#b5cdf2;--jaune:#ffd75e;--violet:#c9b2f2;
   --trait:light-dark(var(--chocolat),var(--creme));
   --ombre:4px 4px 0 var(--trait);
-  --scotch:light-dark(rgba(228,255,151,.88),rgba(228,255,151,.7));
-  /* Griffonnages (recolorés par mask, comme les dessins d'Ellen) */
-  --g-eclat:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 60 60' fill='none' stroke='%23000' stroke-width='3.2' stroke-linecap='round'%3E%3Cpath d='M30 5q1.6 6 .6 13M29 43q-.4 6 .8 12M5 31q6-1.2 13-.4M43 29q6 .8 12-.6M12 11q5 3.6 9.4 8.6M39.5 40q4 4.2 8.6 7.6M47.6 11.5q-4.4 4-7.8 9M20.6 39.6q-3.8 4.6-8.4 7.6'/%3E%3C/svg%3E");
-  --g-etoile:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 60 60' fill='none' stroke='%23000' stroke-width='2.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M29 6.5 36.4 23l18.4 1.2-14.2 11.6 5 18.6L29.6 44 13.2 54.6l5.6-18.4L4.4 24.6l18.8-.8L30.4 4'/%3E%3C/svg%3E");
-  --g-spirale:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 60 60' fill='none' stroke='%23000' stroke-width='2.8' stroke-linecap='round'%3E%3Cpath d='M31 30c3-2 6.4 1 4.2 4.2-2.4 3.6-9.2 2.6-10-2.4-1-6.6 8-10.6 14-6.8 7 4.6 4.2 16-4 18.2-10 2.8-19-5-17-14.4 2.2-11 15.4-16 24.6-10.2 6 3.8 8.6 10.4 7.4 16'/%3E%3C/svg%3E");
-  --g-fleche:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 60 40' fill='none' stroke='%23000' stroke-width='2.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 32C14 14 32 7 52 14M42 5.6l11 8.2-9.6 8'/%3E%3C/svg%3E");
-  --g-cercle:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 120 60' preserveAspectRatio='none' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round'%3E%3Cpath d='M24 12C48 3 104 4 113 24c9 21-46 33-82 29C5 50 0 30 16 19 32 8 70 5 92 8'/%3E%3C/svg%3E");
-  --g-coeur:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 60 60' fill='none' stroke='%23000' stroke-width='2.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M30 50C11 37 3.6 23 13 14.4c7.6-6.8 16 .4 17 7.8 1.4-8 11-15.4 18.4-8 8.6 9.4-2.6 22.4-18.6 36.6'/%3E%3C/svg%3E");
+  --vague:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 8'%3E%3Cpath d='M0 4c5-5 5-5 10 0s5 5 10 0 5-5 10 0 5 5 10 0' fill='none' stroke='%23000' stroke-width='2.4' stroke-linecap='round'/%3E%3C/svg%3E");
   --dechire:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 120 14' preserveAspectRatio='none'%3E%3Cpath d='M-2 14V5h2l5 3 6-6 4 5 7-4 5 6 6-5 3 3 8-6 5 7 6-3 4 4 7-6 5 5 6-2 3 4 8-5 4 6 7-4 5 3 6-5 2 2h10V14z'/%3E%3C/svg%3E");
 }
-.gri{display:block;position:absolute;pointer-events:none;background:currentColor;-webkit-mask:var(--m) center/contain no-repeat;mask:var(--m) center/contain no-repeat}
+/* Titres et chiffres en Fraunces bien « doux », texte en Space Grotesk */
+h1,h2,.ct strong,.num span,.clock,.mnum,.tj-tot span,.flamme b,.chiffres b,.tuiles b,.rhead strong,.etat strong,.empty h2,.sheet h2{font-variation-settings:"SOFT" 100,"WONK" 0}
 
-/* ---------- En-tête : papier déchiré, étiquettes collées, griffonnages néon ---------- */
+/* ---------- Icônes doodle : trait chocolat + aplat de couleur décalé ---------- */
+.ico.yarn,.ico.profil,.ico.aiguilles,.ico.marqueur,.ico.brin,.timer .tasse{-webkit-mask:none;mask:none;background:var(--img) center/contain no-repeat}
+.yarn{--img:url(icons/doodle/pelote.svg)}
+.profil{--img:url(icons/doodle/profil.svg)}
+.aiguilles{--img:url(icons/doodle/aiguilles.svg)}
+.marqueur{--img:url(icons/doodle/marqueur.svg)}
+.brin{--img:url(icons/doodle/brin.svg)}
+.timer .tasse{--img:url(icons/doodle/tasse.svg)}
+.timer:has(.go.on) .tasse{--img:url(icons/doodle/tasse-vapeur.svg)}
+header .yarn{--img:url(icons/doodle/pelote-creme.svg)}
+.rappel .marqueur{--img:url(icons/doodle/nuage-creme.svg)}
+.savecard h2 .marqueur{--img:url(icons/doodle/nuage.svg)}
+@media (prefers-color-scheme:dark){
+  .yarn{--img:url(icons/doodle/pelote-creme.svg)}.profil{--img:url(icons/doodle/profil-creme.svg)}.aiguilles{--img:url(icons/doodle/aiguilles-creme.svg)}
+  .marqueur{--img:url(icons/doodle/marqueur-creme.svg)}.savecard h2 .marqueur{--img:url(icons/doodle/nuage-creme.svg)}.brin{--img:url(icons/doodle/brin-creme.svg)}
+  .timer .tasse{--img:url(icons/doodle/tasse-creme.svg)}.timer:has(.go.on) .tasse{--img:url(icons/doodle/tasse-vapeur-creme.svg)}
+}
+
+/* ---------- En-tête : papier déchiré, étiquettes collées ---------- */
 header{position:relative}
 header.home{padding-bottom:36px}
 header.home::after{content:"";position:absolute;left:0;right:0;bottom:-1px;height:14px;background:var(--bg);
   -webkit-mask:var(--dechire) 0 100%/160px 14px repeat-x;mask:var(--dechire) 0 100%/160px 14px repeat-x;pointer-events:none}
-.soul{color:var(--neon)}
-header .yarn{color:var(--neon);position:relative}
+header.home h1{font-weight:800;letter-spacing:-.02em}
+/* Souligné en vagues (comme « Régler ») à la place du trait */
+.soul{color:var(--neon);-webkit-mask:var(--vague) 0 50%/30px 8px repeat-x;mask:var(--vague) 0 50%/30px 8px repeat-x;width:150px;height:10px;margin:10px 0 0 2px}
+header .yarn{width:88px;height:88px}
 header.home .wrap{position:relative}
-header.home .wrap::before,header.home .wrap::after{content:"";position:absolute;pointer-events:none;background:var(--neon)}
-header.home .wrap::before{width:34px;height:34px;right:96px;top:-6px;-webkit-mask:var(--g-eclat) center/contain no-repeat;mask:var(--g-eclat) center/contain no-repeat;transform:rotate(12deg)}
-header.home .wrap::after{width:30px;height:30px;right:10px;bottom:-6px;-webkit-mask:var(--g-etoile) center/contain no-repeat;mask:var(--g-etoile) center/contain no-repeat;transform:rotate(-14deg);background:var(--terracotta)}
+header.home .wrap::after{content:"";position:absolute;right:12px;bottom:-6px;width:32px;height:32px;background:url(icons/doodle/bouton-creme.svg) center/contain no-repeat;transform:rotate(-18deg);pointer-events:none}
 header p{gap:10px;margin-top:16px}
-.stat{background:var(--neon);color:var(--chocolat);border:2px solid var(--chocolat);border-radius:3px;padding:7px 10px;box-shadow:3px 3px 0 rgba(0,0,0,.35);
-  font-weight:600;transform:rotate(-2deg)}
-.stat:nth-child(2n){transform:rotate(1.6deg);background:var(--creme)}
-.stat:nth-child(3n){transform:rotate(-.8deg)}
-.stat b{color:var(--chocolat)}
-header.top{border-bottom:3px solid var(--neon)}
+.stat{background:var(--creme);color:var(--chocolat);border:2px solid var(--chocolat);border-radius:3px;padding:7px 10px;box-shadow:3px 3px 0 rgba(0,0,0,.35);font-weight:600;transform:rotate(1.4deg)}
+.stat:first-child{background:var(--neon);transform:rotate(-2deg)}
+.stat b{color:var(--chocolat);font-family:var(--titre);font-weight:800;font-size:19px}
+header.top h1{font-weight:800}
 
-/* ---------- Cartes : traits épais, ombre franche (néo-brutalisme) ---------- */
+/* ---------- Cartes : traits épais, ombre franche ---------- */
 #projects{gap:16px}
 .swipe{border-radius:6px;box-shadow:var(--ombre);overflow:hidden}
 .pcard,.pcard2,.ravlist button{border:2px solid var(--trait);border-radius:6px}
 .pcard{position:relative;padding:12px;min-height:98px}
 .pcard2{box-shadow:var(--ombre)}
 .ravlist button{box-shadow:3px 3px 0 var(--trait)}
-/* Vignette : photo collée de travers, bord papier, bout de scotch */
-.thumb{border:2px solid var(--trait);transform:rotate(-2.5deg);background:var(--creme)}
-#projects li:nth-child(2n) .thumb{transform:rotate(2deg)}
-.pcard:has(.thumb img)::before{content:"";position:absolute;z-index:2;top:3px;left:28px;width:42px;height:15px;background:var(--scotch);transform:rotate(-9deg);
+.ct strong{font-weight:700;letter-spacing:-.01em}
+/* Vignette : photo collée de travers et scotch néon ; sans photo, une pelote sur un aplat de couleur */
+.thumb{border:2px solid var(--trait);transform:rotate(-2.5deg);background:var(--bleu)}
+#projects li:nth-child(3n+2) .thumb{transform:rotate(2deg);background:var(--jaune)}
+#projects li:nth-child(3n) .thumb{background:var(--violet)}
+.thumb .def{opacity:1;width:50px;height:50px}
+.pcard:has(.thumb img)::before{content:"";position:absolute;z-index:2;top:3px;left:28px;width:42px;height:15px;background:rgba(228,255,151,.9);transform:rotate(-9deg);
   clip-path:polygon(0 8%,6% 0,12% 10%,18% 0,82% 4%,88% 0,94% 12%,100% 2%,100% 92%,94% 100%,88% 90%,82% 100%,18% 96%,12% 100%,6% 88%,0 98%)}
-#projects li:nth-child(2n) .pcard:has(.thumb img)::before{left:auto;left:44px;transform:rotate(7deg)}
-.ct strong{letter-spacing:-.01em}
+#projects li:nth-child(2n) .pcard:has(.thumb img)::before{left:44px;transform:rotate(7deg)}
 .live{border-color:var(--chocolat);width:14px;height:14px}
 
-/* Nouveau projet : étiquette néon au lieu du carré terracotta */
 .addcard{border:2px dashed var(--trait);border-radius:6px;min-height:98px}
-.plusrond{background:var(--neon);color:var(--chocolat);border:2px solid var(--chocolat);border-radius:50%;width:64px;height:64px;margin:0 4px;box-shadow:3px 3px 0 var(--chocolat);transform:rotate(-6deg)}
-.addcard.rav .plusrond{background:var(--card);color:var(--terracotta)}
+.plusrond{background:var(--terracotta) url(icons/doodle/plus-creme.svg) center/34px no-repeat;color:transparent;border:2px solid var(--chocolat);border-radius:50%;width:64px;height:64px;margin:0 4px;box-shadow:3px 3px 0 var(--chocolat);transform:rotate(-6deg)}
+.addcard.rav .plusrond{background:var(--card);color:inherit}
 
-/* ---------- Boutons ---------- */
+/* ---------- Boutons : bloc plein, ombre chocolat ---------- */
 .big{border-radius:6px;border:2px solid var(--trait);box-shadow:3px 3px 0 var(--trait);transition:transform .08s,box-shadow .08s}
 .big:active{transform:translate(3px,3px);box-shadow:0 0 0 var(--trait)}
 .box .big.ghost,.backup .big.ghost,.sheet .big:not(.primary):not(.danger),.ravcard a.big{box-shadow:3px 3px 0 var(--trait)}
-.big.primary,.box .big.primary{box-shadow:3px 3px 0 var(--terracotta)}
-.big.primary:active{box-shadow:0 0 0 var(--terracotta)}
-.plus{border:2.5px solid var(--chocolat);border-radius:6px;box-shadow:6px 6px 0 var(--chocolat);position:relative;overflow:visible}
+.plus{border:2.5px solid var(--chocolat);border-radius:6px;box-shadow:6px 6px 0 var(--chocolat)}
 .plus:active{transform:translate(5px,5px);box-shadow:1px 1px 0 var(--chocolat)}
 .go{border:2px solid var(--trait);border-radius:6px;box-shadow:3px 3px 0 var(--trait)}
-.go.on{box-shadow:3px 3px 0 var(--chocolat)}
 .go:active{transform:translate(3px,3px);box-shadow:none}
 .link{text-decoration:underline wavy;text-decoration-thickness:1.5px;text-underline-offset:5px}
 
-/* ---------- Compteur : le chiffre sur une tache néon, griffonnage autour ---------- */
-.counter{position:relative}
-.num{position:relative;isolation:isolate}
-.num span{position:relative;padding:0 18px}
-.num span::before{content:"";position:absolute;z-index:-1;inset:14% -6% 4% -6%;background:var(--neon);border-radius:46% 54% 40% 60%/58% 44% 56% 42%;transform:rotate(-4deg)}
-.num span::after{content:"";position:absolute;z-index:-1;inset:4% -14% -4% -14%;background:var(--terracotta);-webkit-mask:var(--g-cercle) center/100% 100% no-repeat;mask:var(--g-cercle) center/100% 100% no-repeat;opacity:.85}
-@media (prefers-color-scheme:dark){.num span{color:var(--chocolat)}.num span::after{background:var(--neon)}}
-.counter::before{content:"";position:absolute;top:22px;right:6px;width:36px;height:36px;background:var(--terracotta);-webkit-mask:var(--g-eclat) center/contain no-repeat;mask:var(--g-eclat) center/contain no-repeat}
-.counter::after{content:"";position:absolute;top:110px;left:4px;width:30px;height:30px;background:var(--terracotta);-webkit-mask:var(--g-spirale) center/contain no-repeat;mask:var(--g-spirale) center/contain no-repeat;transform:rotate(-20deg)}
+/* ---------- Compteur : le chiffre seul, souligné d'un brin ---------- */
+.num span{font-weight:600;letter-spacing:-.03em;font-variation-settings:"SOFT" 100,"WONK" 1}
+.num small{font-weight:500}
+.counter .brin{width:46%;height:12px;opacity:1;background:var(--terracotta);-webkit-mask:var(--vague) center/32px 12px repeat-x;mask:var(--vague) center/32px 12px repeat-x}
+.clock{font-size:clamp(26px,7.4vw,33px)}
+.timer small{white-space:nowrap}
 
-/* ---------- Encadrés motif, chrono, infos ---------- */
-.box{border:2px solid var(--trait);border-radius:6px;box-shadow:var(--ombre);margin-top:20px}
+/* ---------- Encadrés ---------- */
+.box{border:2px solid var(--trait);border-radius:6px;box-shadow:var(--ombre);margin-top:20px;background:var(--card)}
 .mh h2{background:var(--neon);color:var(--chocolat);padding:2px 10px 2px 6px;border:2px solid var(--chocolat);transform:rotate(-1.5deg);font-size:19px}
-.mh h2 .ico{color:var(--chocolat)}
+.mh .ico{width:28px;height:28px}
+.mnum{font-weight:500}
 .bar{height:12px;border:2px solid var(--trait);background:var(--card)}
 .bar i{background:repeating-linear-gradient(-45deg,var(--terracotta) 0 6px,#d25a45 6px 12px)}
+.timer .tasse{width:50px;height:50px}
 
-/* ---------- Onglets, notes ---------- */
+/* ---------- Onglets, notes, photos ---------- */
 .tabs{border:2px solid var(--trait);border-radius:6px;padding:4px;background:var(--card)}
 .tab{border-radius:3px}
-.tab.on{background:var(--neon);color:var(--chocolat);box-shadow:none;border:2px solid var(--chocolat)}
+.tab.on{background:var(--bleu);color:var(--chocolat);box-shadow:none;border:2px solid var(--chocolat)}
 textarea,.sheet input[type=text],.sheet input[type=number],.sheet input[type=url],.sheet input[type=date]{border:2px solid var(--trait);border-radius:6px}
 #notes{gap:18px;margin-top:24px}
-#notes li{position:relative;border:2px solid var(--trait);border-left-width:2px;border-radius:2px;box-shadow:3px 3px 0 var(--trait);padding:14px 12px 10px}
+#notes li{position:relative;border:2px solid var(--trait);border-radius:2px;box-shadow:3px 3px 0 var(--trait);padding:14px 12px 10px}
 #notes li:nth-child(2n){transform:rotate(.6deg)}
 #notes li:nth-child(2n+1){transform:rotate(-.5deg)}
-#notes li::before{content:"";position:absolute;top:-9px;left:50%;width:64px;height:16px;margin-left:-32px;background:var(--scotch);transform:rotate(-3deg);
+#notes li::before{content:"";position:absolute;top:-9px;left:50%;width:64px;height:16px;margin-left:-32px;background:rgba(228,255,151,.9);transform:rotate(-3deg);
   clip-path:polygon(0 6%,5% 0,10% 10%,15% 0,85% 4%,90% 0,95% 12%,100% 2%,100% 94%,95% 100%,90% 88%,85% 100%,15% 96%,10% 100%,5% 90%,0 100%)}
+#notes li:nth-child(2n)::before{background:rgba(181,205,242,.92);transform:rotate(4deg)}
 #photos{gap:12px}
 #photos button{border:2px solid var(--trait);box-shadow:3px 3px 0 var(--trait)}
 #photos button:nth-child(3n+1){transform:rotate(-1.5deg)}
 #photos button:nth-child(3n+2){transform:rotate(1deg)}
 
-/* ---------- Feuilles du bas ---------- */
 .sheet{border:2px solid var(--trait);border-bottom:0;border-radius:10px 10px 0 0}
 .x{border:2px solid var(--trait);color:var(--ink)}
 
-/* ---------- Barre du bas : l'onglet actif sur une étiquette néon ---------- */
+/* ---------- Barre du bas : l'onglet actif sur une étiquette ---------- */
 .tabbar{border-top:2px solid var(--trait)}
-.tabbar button{position:relative}
+.tabbar button{position:relative;isolation:isolate}
 .tabbar .on{color:var(--chocolat)}
 .tabbar .on::before{content:"";position:absolute;z-index:-1;inset:4px 18%;background:var(--neon);border:2px solid var(--chocolat);border-radius:6px;transform:rotate(-2deg);box-shadow:2px 2px 0 var(--chocolat)}
-.tabbar button{isolation:isolate}
+.navav .ico{width:30px;height:30px}
 
 /* ---------- Profil ---------- */
-.avatar{box-shadow:0 0 0 3px var(--card),0 0 0 5.5px var(--trait)}
-.kicker{background:var(--neon);color:var(--chocolat);justify-self:start;padding:0 6px;font-style:italic;transform:rotate(-1.5deg)}
+.avatar{box-shadow:0 0 0 3px var(--card),0 0 0 5.5px var(--trait);background:var(--violet)}
+.kicker{background:var(--neon);color:var(--chocolat);justify-self:start;padding:0 6px;transform:rotate(-1.5deg)}
+.pcard2 h2{font-weight:800}
+.pcard2 h2 .ico{width:32px;height:32px}
 .chiffres,.tuiles div,.etat{border:2px solid var(--trait);border-radius:4px}
 .tuiles{gap:10px}
-.tuiles div{box-shadow:2px 2px 0 var(--trait)}
-.tuiles div:nth-child(2n){background:var(--neon);color:var(--chocolat)}
-.tuiles div:nth-child(2n) small{color:var(--chocolat)}
+.tuiles div{box-shadow:2px 2px 0 var(--trait);color:var(--chocolat)}
+.tuiles div small{color:var(--chocolat)}
+.tuiles div:nth-child(1){background:var(--jaune)}
+.tuiles div:nth-child(2){background:var(--bleu)}
+.tuiles div:nth-child(3){background:var(--violet)}
+.tuiles div:nth-child(4){background:var(--neon)}
+.tuiles div:nth-child(5){background:var(--creme)}
+.tuiles div:nth-child(6){background:var(--bleu)}
 .serie{position:relative;border-radius:6px;border:2px solid var(--chocolat)}
-.flamme b{color:var(--neon)}
-.flamme small{color:var(--neon)}
-.serie::after{content:"";position:absolute;right:10px;top:-14px;width:34px;height:34px;background:var(--terracotta);-webkit-mask:var(--g-coeur) center/contain no-repeat;mask:var(--g-coeur) center/contain no-repeat;transform:rotate(10deg)}
+.serie::after{content:"";position:absolute;right:12px;top:-16px;width:36px;height:36px;background:url(icons/doodle/bouton.svg) center/contain no-repeat;transform:rotate(14deg)}
+.flamme b{color:var(--jaune)}
+.flamme small{color:var(--jaune)}
 .semaine .barre{border:2px solid var(--trait);width:16px}
-.pcard2 h2 .ico{color:var(--terracotta)}
+.semaine .barre i{background:var(--terracotta)}
 .etat.ok .pastille{background:var(--neon);color:var(--chocolat);border:2px solid var(--chocolat)}
+.etat.todo .pastille{border:2px solid var(--chocolat)}
+.etat{background:var(--card)}
 
 /* ---------- Rappel, toast ---------- */
-.rappel{border:2px solid var(--creme);border-radius:6px;box-shadow:5px 5px 0 var(--neon)}
-.rappel .ico{color:var(--neon)}
-.rbtns button:not(.primary){color:var(--neon)}
-#toast{border:2px solid var(--neon);border-radius:4px;box-shadow:3px 3px 0 var(--terracotta)}
+.rappel{border:2px solid var(--creme);border-radius:6px;box-shadow:5px 5px 0 var(--chocolat)}
+.rbtns button:not(.primary){color:var(--jaune)}
+#toast{border:2px solid var(--chocolat);border-radius:4px;box-shadow:3px 3px 0 var(--chocolat)}
 
 @media (prefers-reduced-motion:reduce){.big:active,.go:active{transform:none}}
