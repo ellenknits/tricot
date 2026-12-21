@@ -209,6 +209,31 @@ async function lacher(ok) {
   try { const r = await navigator.serviceWorker.getRegistration(); if (r) await Promise.race([r.update(), new Promise(z => setTimeout(z, 1500))]); } catch (e) {}
   location.reload();
 }
+/* Retour aux projets en glissant vers la droite n'importe où sur la page d'un projet :
+ * la page suit le doigt (freinée), une bulle « ‹ Projets » sort du bord et devient brique quand on peut lâcher. */
+const SEUIL_RETOUR = 80;
+function bulleRetour() {
+  let b = $('retour');
+  if (!b) { b = document.createElement('div'); b.id = 'retour'; b.setAttribute('aria-hidden', 'true'); b.innerHTML = '<span>‹</span> Projets'; document.body.appendChild(b); }
+  return b;
+}
+function retourSuit(dx) {
+  const p = Math.min(1, dx / SEUIL_RETOUR), b = bulleRetour(), x = Math.min(dx, 160) * .45;
+  for (const el of [$('proj-view'), $('top')]) { el.style.transition = 'none'; el.style.transform = `translateX(${x}px)`; el.style.opacity = 1 - p * .25; }
+  b.style.transition = 'none'; b.style.opacity = p; b.style.transform = `translate(${-110 + p * 126}px, -50%) scale(${.8 + p * .2})`;
+  b.classList.toggle('pret', dx > SEUIL_RETOUR);
+}
+function retourLache(ok) {
+  const b = bulleRetour(), els = [$('proj-view'), $('top')];
+  b.style.transition = ''; els.forEach(el => { el.style.transition = 'transform .18s ease-in, opacity .18s'; });
+  if (!ok) { els.forEach(el => { el.style.transform = ''; el.style.opacity = ''; }); b.style.opacity = 0; b.style.transform = 'translate(-110px, -50%)'; return; }
+  els.forEach(el => { el.style.transform = 'translateX(60%)'; el.style.opacity = 0; });
+  setTimeout(() => {
+    els.forEach(el => { el.style.transition = 'none'; el.style.transform = ''; el.style.opacity = ''; });
+    b.style.opacity = 0; b.style.transform = 'translate(-110px, -50%)'; b.classList.remove('pret');
+    showList().then(() => { const lv = $('list-view'); lv.classList.remove('entre'); void lv.offsetWidth; lv.classList.add('entre'); });
+  }, 180);
+}
 let ouvert = null;   // carte projet ouverte (actions visibles)
 function fermerSwipe() { if (ouvert) { ouvert.style.transform = ''; ouvert.closest('.swipe').classList.remove('ouvert'); ouvert = null; } }
 const avalerClic = el => el.addEventListener('click', ev => { ev.stopPropagation(); ev.preventDefault(); }, {once: true, capture: true});
@@ -219,7 +244,7 @@ const avalerClic = el => el.addEventListener('click', ev => { ev.stopPropagation
     if (e.touches.length !== 1 || !$('dlg').hidden || !$('viewer').hidden) return;
     const t = e.touches[0], carte = e.target.closest('.swipe .pcard');
     if (ouvert && !e.target.closest('.swipe.ouvert')) fermerSwipe();
-    g = {x: t.clientX, y: t.clientY, dx: 0, dy: 0, sens: null, haut: window.scrollY <= 0, carte, bord: t.clientX < 30 && vue === 'projet', base: carte && carte === ouvert ? -LARGE_ACTIONS : 0};
+    g = {x: t.clientX, y: t.clientY, dx: 0, dy: 0, sens: null, haut: window.scrollY <= 0, carte, bord: vue === 'projet' && !e.target.closest('textarea,input,#photos,#notes'), cible: e.target, base: carte && carte === ouvert ? -LARGE_ACTIONS : 0};
   }, {passive: true});
   document.addEventListener('touchmove', e => {
     if (!g) return;
@@ -230,9 +255,9 @@ const avalerClic = el => el.addEventListener('click', ev => { ev.stopPropagation
       e.preventDefault(); g.dy = dy; tirer(dy); return;
     }
     g.dx = dx;
-    if (g.bord) {   // la page suit le doigt
-      e.preventDefault();
-      const pv = $('proj-view'); pv.style.transition = 'none'; pv.style.transform = `translateX(${Math.max(0, dx)}px)`;
+    if (g.bord && dx > 0) {   // retour : la page glisse un peu, une bulle « ‹ Projets » sort du bord gauche
+      e.preventDefault(); retourSuit(dx);
+    } else if (g.bord) { g.dx = 0;
     } else if (g.carte) {
       e.preventDefault();
       const x = Math.min(0, Math.max(-LARGE_ACTIONS - 40, g.base + dx));
@@ -242,13 +267,8 @@ const avalerClic = el => el.addEventListener('click', ev => { ev.stopPropagation
   document.addEventListener('touchend', () => {
     if (g && g.sens === 'v' && g.dy) { const ok = g.dy > SEUIL_TIRER; g = null; return lacher(ok); }
     if (!g || g.sens !== 'h') { g = null; return; }
-    const {dx, carte, bord, base} = g; g = null;
-    if (bord) {
-      const pv = $('proj-view'); pv.style.transition = '';
-      if (dx > 90) { pv.style.transform = `translateX(100%)`; setTimeout(() => { pv.style.transform = ''; showList(); }, 160); }
-      else pv.style.transform = '';
-      return;
-    }
+    const {dx, carte, bord, base, cible} = g; g = null;
+    if (bord) { if (dx > 0) { avalerClic(cible); retourLache(dx > SEUIL_RETOUR); } return; }
     if (!carte) return;
     carte.style.transition = '';
     avalerClic(carte);

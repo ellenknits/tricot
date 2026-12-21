@@ -165,7 +165,7 @@ textarea,.sheet input[type=text],.sheet input[type=number],.sheet input[type=url
   header.home{padding-bottom:34px}
   header .hdrbtn{color:var(--chocolat)}
   header.top{border-bottom:2px solid var(--trait)}
-  header .yarn{--img:url(icons/doodle/pelote.svg)}
+  header .yarn{--img:url(icons/doodle/pelote-bleu.svg)}
   header.home .wrap::after{background-image:url(icons/doodle/bouton.svg)}
   .soul{color:var(--terracotta)}
   .stat{background:var(--papier);box-shadow:2px 2px 0 rgba(74,49,36,.85)}
@@ -227,7 +227,7 @@ textarea,.sheet input[type=text],.sheet input[type=number],.sheet input[type=url
 
 /* ---------- Palette B « Atelier mercerie » (choix de Camille, 21/12) : coolors fbf3e4-f7dcc7-b83a24-e3a72f-2e2220, + jaune pâle de la D (crème #fdf6d0, étiquette #ffffc7) ---------- */
 @media not (prefers-color-scheme:dark){
-  :root{--papier:#fbf3e4;--creme:#fdf6d0;--beurre:#ffffc7;--band:#f3d9bf;--terracotta:#b83a24;--vert:#f7dcc7;--jaune:#e3a72f;--violet:#efc58a;--canard:#548687;
+  :root{--papier:#fbf3e4;--creme:#fdf6d0;--beurre:#ffffc7;--band:#f3d9bf;--terracotta:#b83a24;--vert:#f7dcc7;--jaune:#fcaa67;--violet:#efc58a;--canard:#548687;
     --chocolat:#2e2220;--trait:#2e2220;--ombre:3px 3px 0 rgba(46,34,32,.9);--card:#fffaf2}
   .big,.go{box-shadow:3px 3px 0 rgba(46,34,32,.9)}
   .rappel{box-shadow:4px 4px 0 rgba(46,34,32,.9)}
@@ -258,3 +258,13 @@ header.top{padding-top:calc(var(--safe-t) + 14px)}
   /* Accroche de l'écran vide (« Compte tes rangs, note tes avancées ») : brique, lisible sur le pêche */
   header p:not(:has(.stat)){color:var(--terracotta);font-weight:600}
 }
+
+/* Retour en glissant : bulle « ‹ Projets » qui sort du bord gauche, liste qui revient de la gauche */
+#retour{position:fixed;left:0;top:50%;z-index:30;transform:translate(-110px,-50%);opacity:0;pointer-events:none;
+  padding:10px 16px 10px 12px;border:2px solid var(--trait);border-radius:var(--r);background:var(--card);color:var(--chocolat);
+  font:700 18px/1 var(--texte);box-shadow:3px 3px 0 var(--trait);transition:transform .2s,opacity .2s,background .12s,color .12s}
+#retour span{font-size:22px;margin-right:4px}
+#retour.pret{background:var(--terracotta);color:var(--papier)}
+@keyframes entreGauche{from{transform:translateX(-28%);opacity:.3}to{transform:none;opacity:1}}
+#list-view.entre{animation:entreGauche .22s ease-out}
+@media (prefers-reduced-motion:reduce){#list-view.entre{animation:none}}
