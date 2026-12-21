@@ -12,7 +12,9 @@
   --safe-t:env(safe-area-inset-top);--safe-b:env(safe-area-inset-bottom);
 }
 *{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
-html,body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.5 var(--texte);overflow-x:clip}
+html{background:var(--band)}
+html,body{margin:0;color:var(--ink);font:17px/1.5 var(--texte);overflow-x:clip}
+body{background:var(--bg);min-height:100vh;min-height:100dvh}
 body{-webkit-user-select:none;user-select:none}
 h1,h2,p{margin:0}
 textarea,input{-webkit-user-select:text;user-select:text}
@@ -26,7 +28,9 @@ button{font:inherit;color:inherit;border:0;background:none;cursor:pointer;touch-
 
 /* ---------- Bandeau ---------- */
 /* Bande pleine sous l'heure et la batterie : sans elle, iOS floute ce qui défile sous la barre d'état */
-body::before{content:"";position:fixed;top:0;left:0;right:0;height:var(--safe-t);background:var(--band);z-index:4;pointer-events:none}
+/* Safari (iOS 26) colore la barre d'état avec le fond d'un élément fixe collé en haut : cette bande est toujours là (au moins 2 px),
+ * et dans l'appli de l'écran d'accueil elle remplit toute la zone sous l'heure. */
+body::before{content:"";position:fixed;top:0;left:0;right:0;height:max(var(--safe-t),2px);background:var(--band);z-index:4;pointer-events:none}
 header{background:var(--band);color:var(--creme);padding-top:calc(var(--safe-t) + 16px)}
 header .wrap{max-width:720px;margin:0 auto;padding:0 16px;display:flex;align-items:center;gap:12px}
 header .ttl{flex:1}
