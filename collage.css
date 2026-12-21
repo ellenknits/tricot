@@ -243,4 +243,11 @@ textarea,.sheet input[type=text],.sheet input[type=number],.sheet input[type=url
     --chocolat:#34452e;--trait:#34452e;--ombre:3px 3px 0 rgba(52,69,46,.9)}
   html.pal-c .bar i{background:repeating-linear-gradient(-45deg,#c9693a 0 6px,#e9a06f 6px 12px)}
   html.pal-c .stat:first-child{background:#b6bf45}
+  /* D « B + Coolors de Camille » : fbf3e4-f7dcc7 (B) + fcaa67-b0413e-ffffc7-548687-473335 */
+  html.pal-d{--papier:#fffbea;--creme:#fdf6d0;--band:#f7dcc7;--terracotta:#b0413e;--vert:#a9c9c6;--jaune:#fcaa67;--violet:#f7dcc7;
+    --chocolat:#473335;--trait:#473335;--ombre:3px 3px 0 rgba(71,51,53,.9);--card:#fffef6}
+  html.pal-d .bar i{background:repeating-linear-gradient(-45deg,#b0413e 0 6px,#c95a4f 6px 12px)}
+  html.pal-d .stat:first-child{background:#ffffc7}
+  html.pal-d .tuiles div:nth-child(4){background:#548687;color:#fffbea}
 }
+
