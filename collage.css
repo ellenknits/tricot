@@ -191,3 +191,14 @@ textarea,.sheet input[type=text],.sheet input[type=number],.sheet input[type=url
   .rbtns button:not(.primary){color:var(--terracotta)}
   #toast{background:var(--card);color:var(--chocolat)}
 }
+
+/* ---------- v5 : jaune réservé aux petits éléments (chrono, « Motif ») ; zones texturées au point jersey ---------- */
+:root{
+  /* Mailles en V du jersey, en tuile de 16 × 14 px, trait chocolat très léger */
+  --jersey:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='14' viewBox='0 0 16 14'%3E%3Cpath d='M2 2.5l3 8 3-8M8 2.5l3 8 3-8' fill='none' stroke='%233a2318' stroke-opacity='.09' stroke-width='1.4' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+}
+@media not (prefers-color-scheme:dark){
+  header.home{background-image:var(--jersey)}
+  .serie{background:#efe2c4 var(--jersey)}
+  .tuiles div:nth-child(1),.tuiles div:nth-child(5){background:var(--creme)}
+}
