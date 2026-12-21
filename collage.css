@@ -233,6 +233,7 @@ textarea,.sheet input[type=text],.sheet input[type=number],.sheet input[type=url
   .rappel{box-shadow:4px 4px 0 rgba(46,34,32,.9)}
   .bar i{background:repeating-linear-gradient(-45deg,#b83a24 0 6px,#cf5a3f 6px 12px)}
   .stat:first-child{background:var(--beurre)}
-  .pcard:has(.thumb img)::before,#notes li::before{background:rgba(227,167,47,.7)}
-  #notes li:nth-child(2n)::before{background:rgba(247,220,199,.95)}
+  /* Scotch : beige kraft et jaune pâle (pas de pêche) */
+  .pcard:has(.thumb img)::before,#notes li::before{background:rgba(226,206,164,.92);box-shadow:inset 0 0 0 1px rgba(46,34,32,.12)}
+  #notes li:nth-child(2n)::before,#projects li:nth-child(2n) .pcard::before{background:rgba(255,248,170,.95)}
 }
