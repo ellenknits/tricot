@@ -72,12 +72,12 @@ async function jeton() {
   if (!v) throw erreur('Pas connecté·e à Ravelry', 'cle');
   return v.acces && Date.now() < v.expire ? v.acces : renouveler();
 }
-async function appel(path, encore = true) {
+async function appel(path, encore = true, corps) {
   const t = await jeton();
   let r;
-  try { r = await fetch(API + path, {headers: {Authorization: 'Bearer ' + t}, cache: 'no-store'}); }
+  try { r = await fetch(API + path, corps ? {method: 'POST', headers: {Authorization: 'Bearer ' + t, 'Content-Type': 'application/json'}, body: JSON.stringify(corps)} : {headers: {Authorization: 'Bearer ' + t}, cache: 'no-store'}); }
   catch (e) { throw erreur(navigator.onLine === false ? 'Pas de réseau' : 'Ravelry ne répond pas', 'reseau'); }
-  if (r.status === 401 && encore) { const v = lire(); if (v && v.acces === t) { v.expire = 0; ecrire(v); } return appel(path, false); }
+  if (r.status === 401 && encore) { const v = lire(); if (v && v.acces === t) { v.expire = 0; ecrire(v); } return appel(path, false, corps); }
   if (r.status === 401) throw erreur('Reconnecte-toi à Ravelry', 'cle');
   if (!r.ok) throw erreur('Erreur Ravelry ' + r.status, 'http');
   return r.json();
@@ -101,6 +101,14 @@ function infos(rp, user) {
     photo: photo ? (photo.medium2_url || photo.medium_url || photo.small2_url || '') : '',
     maj: Date.now(),
   };
+}
+
+const petite = p => p ? (p.small2_url || p.small_url || p.medium_url || p.square_url || '') : '';
+/* Ce qu'une fiche du stash dit de la laine (liste ou fiche complète). */
+function laineRav(x) {
+  const y = x.yarn || {}, k = (x.packs || [])[0] || {};
+  return {nom: y.name || x.name || 'Laine', marque: y.yarn_company_name || '', couleur: x.colorway_name || k.colorway_name || k.colorway || '',
+    famille: x.color_family_name || k.color_family_name || '', photo: petite((x.photos && x.photos[0]) || x.first_photo || y.first_photo || (y.photos && y.photos[0]))};
 }
 
 window.Ravelry = {
@@ -169,6 +177,51 @@ window.Ravelry = {
       projets: projets && Array.isArray(projets.projects) ? (projets.paginator && projets.paginator.results) || projets.projects.length : null,
       amis: nbAmis,
     };
+  },
+  /* ---------- Stash ---------- */
+  /* Les laines encore en stock (les fiches « utilisée », « vendue »… sont laissées de côté), en petit format. */
+  async stash() {
+    const u = encodeURIComponent(lire().user), tout = [];
+    for (let p = 1, fin = 1; p <= fin && p <= 30; p++) {
+      const r = await appel(`/people/${u}/stash/list.json?page_size=100&page=${p}`);
+      tout.push(...(r.stash || [])); fin = (r.paginator && (r.paginator.last_page || r.paginator.page_count)) || 1;
+    }
+    return tout.filter(x => !x.stash_status || !x.stash_status.id || x.stash_status.id === 1).map(x => ({id: x.id, ...laineRav(x)}));
+  },
+  /* Une fiche complète, avec les pelotes et le poids. */
+  async laine(id) {
+    const r = await appel(`/people/${encodeURIComponent(lire().user)}/stash/${encodeURIComponent(id)}.json`), x = r.stash;
+    const packs = (x.packs || []).filter(k => k.primary_pack_id == null), y = x.yarn || {};
+    const somme = f => packs.reduce((a, k) => a + (+f(k) || 0), 0);
+    const pelotes = somme(k => k.skeins), parPelote = +(packs[0] || {}).grams_per_skein || +y.grams || null;
+    return {...laineRav(x), pelotes: pelotes || null, parPelote, grammes: Math.round(somme(k => +k.total_grams || (+k.skeins || 0) * (+k.grams_per_skein || +y.grams || 0))) || null,
+      bain: x.dye_lot || (packs[0] || {}).dye_lot || '', notes: (x.notes || '').trim(), ravelry: {id: x.id, yarn: y.id || null}};
+  },
+  async chercherLaines(q) {
+    const r = await appel('/yarns/search.json?' + new URLSearchParams({query: q, page_size: 20}));
+    return (r.yarns || []).map(y => ({id: y.id, nom: y.name || '', marque: y.yarn_company_name || '', grammes: +y.grams || null, photo: petite(y.first_photo)}));
+  },
+  /* Noms des couleurs connues d'une laine, les plus présentes dans les stashs d'abord. */
+  async couleurs(yarn) {
+    const r = await appel(`/yarns/${encodeURIComponent(yarn)}.json?include=colorways`);
+    const c = (r.colorways || (r.yarn && r.yarn.colorways) || []).slice().sort((a, b) => (b.stashes_count || 0) - (a.stashes_count || 0));
+    return [...new Set(c.map(x => { const n = (x.name || '').trim(), k = String(x.code || '').trim(); return k && !n.includes(k) ? (k + ' ' + n).trim() : n; }).filter(Boolean))];
+  },
+  /* Crée la fiche dans le stash Ravelry et renvoie son numéro. */
+  async ajouterLaine(l, famille) {
+    const corps = {yarn_id: l.ravelry.yarn, stash_status_id: 1};
+    if (l.couleur) corps.colorway_name = l.couleur;
+    if (l.bain) corps.dye_lot = l.bain;
+    /* Pelote entamée : on envoie 1,6 pelote de 25 g plutôt que 2 pelotes de 20 g. */
+    if (l.grammes && l.parPelote) { corps.skeins = Math.round(l.grammes / l.parPelote * 100) / 100; corps.grams_per_skein = l.parPelote; }
+    else if (l.pelotes) { corps.skeins = l.pelotes; if (l.grammes) corps.grams_per_skein = Math.round(l.grammes / l.pelotes * 10) / 10; }
+    if (famille) {
+      const f = await appel('/color_families.json').then(r => (r.color_families || []).find(x => x.name === famille), () => null);
+      if (f) corps.color_family_id = f.id;
+    }
+    const r = await appel(`/people/${encodeURIComponent(lire().user)}/stash/create.json`, true, corps);
+    if (!r.stash || !r.stash.id) throw erreur('Réponse de Ravelry inattendue', 'http');
+    return r.stash.id;
   },
   /* Télécharge une photo ; null si elle ne peut pas être récupérée. */
   async photo(url) {

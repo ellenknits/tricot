@@ -19,6 +19,7 @@
 <link rel="preload" href="fonts/playfair-italique.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="app.css">
 <link rel="stylesheet" href="collage.css">
+<link rel="stylesheet" href="laines.css">
 </head>
 <body>
 <header id="top" class="home">
@@ -37,6 +38,19 @@
     <button id="new" class="addcard"><span class="plusrond" aria-hidden="true">+</span><span class="ct"><strong>Nouveau projet</strong></span></button>
     <button id="ravImport" class="addcard rav" hidden><span class="plusrond" aria-hidden="true"><i class="ico yarn"></i></span><span class="ct"><strong>Importer de Ravelry</strong></span></button>
   </section>
+</main>
+
+<main id="laines-view" hidden>
+  <section class="resume" aria-label="Mon stash">
+    <h2>Mon stash</h2>
+    <p id="stashVide" class="hint" hidden>Ajoute tes pelotes pour savoir ce que tu as, et combien ça pèse.</p>
+    <button id="stashStats" class="voirstats" hidden></button>
+    <div id="stashRav" class="rzone" hidden><span class="rpast" aria-hidden="true">R</span><p id="stashRavTxt" role="status"></p><button id="stashImport" class="link" hidden></button></div>
+  </section>
+  <div class="outils"><input id="lCherche" type="search" placeholder="Chercher une laine" aria-label="Chercher dans mes laines" autocomplete="off" autocorrect="off"><button id="lAjouter">+ Ajouter</button></div>
+  <div id="lFiltres" class="filtres" role="group" aria-label="Filtrer par couleur"></div>
+  <div id="lRanger" class="ranger"><span id="lCompte" aria-live="polite"></span><label>Ranger par <select id="lTri"><option value="famille">couleur</option><option value="marque">marque</option><option value="poids">poids</option><option value="recent">ajout récent</option></select></label></div>
+  <div id="stock"></div>
 </main>
 
 <main id="profil-view" hidden>
@@ -75,7 +89,7 @@
   <section id="saveCard" class="pcard2 savecard" aria-label="Sauvegarde">
     <h2><i class="ico marqueur" aria-hidden="true"></i>Sauvegarde</h2>
     <div id="saveEtat" class="etat"><span class="pastille" aria-hidden="true"></span><div><strong id="saveTitre"></strong><span id="saveDate"></span></div></div>
-    <p class="hint">Tes projets et tes photos restent sur ce téléphone. Une sauvegarde par semaine, et rien ne se perd.</p>
+    <p class="hint">Tes projets, tes laines et tes photos restent sur ce téléphone. Une sauvegarde par semaine, et rien ne se perd.</p>
     <button id="saveCloud" class="big primary"></button>
     <button id="saveFichier" class="big ghost">Enregistrer un fichier ailleurs</button>
     <button id="restore" class="link">Restaurer une sauvegarde</button>
@@ -156,7 +170,8 @@
 </div>
 
 <nav id="tabbar" class="tabbar" aria-label="Navigation">
-  <button id="navProjets" class="on" aria-current="page"><i class="ico yarn" aria-hidden="true"></i><span>Projets</span></button>
+  <button id="navProjets" class="on" aria-current="page"><i class="ico carnetico" aria-hidden="true"></i><span>Projets</span></button>
+  <button id="navLaines"><i class="ico yarn" aria-hidden="true"></i><span>Laines</span></button>
   <button id="navProfil"><i class="ico profil" aria-hidden="true"></i><span>Profil</span></button>
 </nav>
 
@@ -170,6 +185,7 @@
 <div id="toast" role="status"></div>
 <script src="store.js"></script>
 <script src="ravelry.js"></script>
+<script src="laines.js"></script>
 <script src="app.js"></script>
 </body>
 </html>
