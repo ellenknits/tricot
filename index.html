@@ -107,7 +107,7 @@
   </section>
 
   <section class="box motif" aria-label="Compteur de motif">
-    <div class="mh"><h2><i class="ico marqueur" aria-hidden="true"></i>Motif</h2><button id="motifSet" class="link">Régler</button></div>
+    <div class="mh"><h2><i class="ico motifico" aria-hidden="true"></i>Motif</h2><button id="motifSet" class="link">Régler</button></div>
     <div id="motif" class="mnum" aria-live="polite">Répétition 1</div>
     <div id="motifBar" class="bar" hidden><i></i></div>
     <div id="motifHint" class="hint"></div>
@@ -117,18 +117,22 @@
     </div>
   </section>
 
-  <section class="box timer" aria-label="Chronomètre">
-    <i class="ico tasse" aria-hidden="true"></i>
-    <button id="timeOpen" class="tt" aria-label="Voir le détail du temps passé">
-      <span id="time" class="clock">0:00:00</span>
-      <small>temps passé <span class="voir">›</span></small>
-    </button>
+  <section class="box timer" aria-label="Temps passé">
+    <div class="mh"><h2><i class="ico tasse" aria-hidden="true"></i>Temps passé</h2><button id="timeOpen" class="link">Gérer le temps</button></div>
+    <span id="time" class="clock">0:00:00</span>
     <button id="timeBtn" class="go">Démarrer</button>
   </section>
 
-  <a id="ravLink" class="ravlink" target="_blank" rel="noopener" hidden></a>
-  <section id="ravInfos" class="box infos" aria-label="Infos Ravelry" hidden></section>
+  <section id="patron" class="partie" aria-labelledby="patronT" hidden>
+    <h2 id="patronT">Détails du patron</h2>
+    <div class="box infos">
+      <div id="ravInfos"></div>
+      <a id="ravLink" class="ravlink" target="_blank" rel="noopener" hidden></a>
+    </div>
+  </section>
 
+  <section class="partie" aria-labelledby="journalT">
+  <h2 id="journalT">Journal de tricot</h2>
   <nav class="tabs" role="tablist">
     <button id="tabNotes" class="tab on" role="tab">Notes</button>
     <button id="tabPhotos" class="tab" role="tab">Photos</button>
@@ -139,7 +143,7 @@
       <textarea id="noteText" rows="2" placeholder="Écris une note (ex. diminution au rang 42)"></textarea>
       <button class="big primary" type="submit">Ajouter la note</button>
     </form>
-    <button id="journalBtn" class="big ghost journalbtn" hidden>Voir le journal de tricot</button>
+    <button id="journalBtn" class="big ghost journalbtn" hidden>Tout relire et copier</button>
     <ul id="notes"></ul>
   </section>
 
@@ -149,6 +153,7 @@
     </label>
     <div id="photos"></div>
     <p id="noPhotos" class="hint" hidden>Pas encore de photo.</p>
+  </section>
   </section>
 </main>
 

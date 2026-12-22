@@ -479,14 +479,18 @@ const R = window.Ravelry;
 function renderRavelry() {
   const r = cur.ravelry, a = $('ravLink');
   a.hidden = !r.url;
-  if (r.url) { a.href = r.url; a.textContent = 'Voir sur Ravelry' + (r.permalink ? ' · ' + r.permalink.replace(/-/g, ' ') : '') + ' ↗'; }
+  if (r.url) { a.href = r.url; a.textContent = 'Voir sur Ravelry ↗'; }
+  montrerPatron();
 }
 function renderInfos() {
   const r = cur.ravelry;
   const lignes = [['Modèle', r.modele], ['Laine', (r.laines || []).join(' · ')], ['Aiguilles', r.aiguilles], ['Taille', r.taille], ['Statut', r.statut]].filter(l => l[1]);
   $('ravInfos').hidden = !lignes.length;
   $('ravInfos').innerHTML = '<dl>' + lignes.map(([k, v]) => `<dt>${esc(k)}</dt><dd>${esc(v)}</dd>`).join('') + '</dl>';
+  montrerPatron();
 }
+/* La section « Détails du patron » n'existe que s'il y a quelque chose à y lire. */
+function montrerPatron() { $('patron').hidden = $('ravInfos').hidden && $('ravLink').hidden; }
 async function editRavelry() {
   const r = await ask({title: 'Lien Ravelry',
     text: 'Colle l\'adresse de ce projet sur Ravelry (ex. https://www.ravelry.com/projects/ton-pseudo/pull-torsade). Laisse vide pour enlever le lien.',
@@ -806,9 +810,9 @@ async function renderStats(projets) {
     : best > n ? `Ton record : ${best} ${mot(best, 'jour')}. Encore ${best - n + 1} pour le battre.` : 'Reviens demain pour la faire grandir.';
   const jl = ['D', 'L', 'M', 'M', 'J', 'V', 'S'], d = new Date(); d.setHours(12); d.setDate(d.getDate() - 6);
   const sem = [];
-  for (let i = 0; i < 7; i++) { const k = jourCle(d), v = J[k]; sem.push({l: jl[d.getDay()], on: !!v, r: v ? v.r : 0, auj: i === 6}); d.setDate(d.getDate() + 1); }
-  const max = Math.max(1, ...sem.map(x => x.r));
-  $('semaine').innerHTML = sem.map(x => `<li class="${x.on ? 'on' : ''}${x.auj ? ' auj' : ''}"><span class="barre"><i style="height:${Math.round(x.r / max * 100)}%"></i></span><span class="pt"></span><small>${x.l}</small>${x.r ? `<em>${x.r}</em>` : ''}</li>`).join('');
+  for (let i = 0; i < 7; i++) { const k = jourCle(d), v = J[k]; sem.push({l: jl[d.getDay()], on: !!v, auj: i === 6}); d.setDate(d.getDate() + 1); }
+  /* Un jour où le carnet a été ouvert = une pelote ; sinon, un rond vide. */
+  $('semaine').innerHTML = sem.map(x => `<li class="${x.on ? 'on' : ''}${x.auj ? ' auj' : ''}"><span class="jour" role="img" aria-label="${x.on ? 'Jour compté' : 'Jour sans carnet'}">${x.on ? '<i class="ico yarn"></i>' : ''}</span><small>${x.l}</small></li>`).join('');
   chiffre('stRangsJour', auj.r, 'rang', ' aujourd\'hui');
   chiffre('stVisites', auj.o, 'visite', ' aujourd\'hui');
   chiffre('stRangs', projets.reduce((a, p) => a + p.rangs, 0), 'rang', ' en tout');
