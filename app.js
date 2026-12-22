@@ -43,6 +43,15 @@ function ask({title = '', text = '', html = '', fields = [], buttons = [{label: 
 /* Feuille du bas façon iOS : la page dessous ne bouge plus, on ferme avec la croix,
  * en touchant le fond, ou en tirant la feuille vers le bas (depuis la poignée ou quand elle est en haut). */
 let fermerDlg = null, pageY = 0;
+/* Feuille au contenu libre (espace Laines) : les boutons sont dans le contenu. */
+function feuille(html) {
+  $('dlgBody').innerHTML = html; $('dlgBtns').innerHTML = '';
+  $('dlgBody').onclick = $('dlgBtns').onclick = null; $('dlg').onkeydown = e => { if (e.key === 'Escape') fermerFeuille(); };
+  $('dlg').hidden = false; bloquerPage(true);
+  const sh = $('dlg').firstElementChild; sh.scrollTop = 0; sh.style.transform = '';
+  fermerDlg = fermerFeuille;
+}
+function fermerFeuille() { $('dlg').hidden = true; $('dlgBody').innerHTML = ''; $('dlg').onkeydown = null; fermerDlg = null; bloquerPage(false); }
 function bloquerPage(on) {
   const b = document.body;
   if (on && b.style.position !== 'fixed') { pageY = window.scrollY; Object.assign(b.style, {position: 'fixed', top: -pageY + 'px', left: '0', right: '0'}); }
@@ -138,19 +147,21 @@ async function fillThumbs(projets) {
 const save = () => S.saveProjet(cur);
 
 /* ---------- Liste des projets ---------- */
-/* ---------- Navigation : onglets du bas (Projets / Profil) et vue projet ---------- */
+/* ---------- Navigation : onglets du bas (Projets / Laines / Profil) et vue projet ---------- */
 let vue = 'liste';
 function montrer(v) {
   vue = v;
-  $('list-view').hidden = v !== 'liste'; $('profil-view').hidden = v !== 'profil'; $('proj-view').hidden = v !== 'projet';
+  $('list-view').hidden = v !== 'liste'; $('laines-view').hidden = v !== 'laines'; $('profil-view').hidden = v !== 'profil'; $('proj-view').hidden = v !== 'projet';
   $('tabbar').hidden = v === 'projet';
-  $('navProjets').classList.toggle('on', v === 'liste'); $('navProfil').classList.toggle('on', v === 'profil');
-  if (v === 'liste') { $('navProjets').setAttribute('aria-current', 'page'); $('navProfil').removeAttribute('aria-current'); }
-  else if (v === 'profil') { $('navProfil').setAttribute('aria-current', 'page'); $('navProjets').removeAttribute('aria-current'); }
+  for (const [id, x] of [['navProjets', 'liste'], ['navLaines', 'laines'], ['navProfil', 'profil']]) {
+    $(id).classList.toggle('on', v === x);
+    if (v === x) $(id).setAttribute('aria-current', 'page'); else $(id).removeAttribute('aria-current');
+  }
   if (v !== 'projet') { $('back').hidden = $('menu').hidden = true; $('top').className = v === 'liste' ? 'home liste' : 'home'; }
   else masquerRappel();
 }
 $('navProjets').onclick = () => { if (vue === 'liste') window.scrollTo({top: 0, behavior: 'smooth'}); else showList(); };
+$('navLaines').onclick = () => { if (vue === 'laines') window.scrollTo({top: 0, behavior: 'smooth'}); else showLaines(); };
 $('navProfil').onclick = () => { if (vue === 'profil') window.scrollTo({top: 0, behavior: 'smooth'}); else showProfil(); };
 
 async function showList() {
@@ -235,7 +246,7 @@ async function lacher(ok) {
     if (r) await Promise.race([r.update(), new Promise(z => setTimeout(z, 1500))]);
     if (nouvelle || !r || r.installing || r.waiting) return location.reload();
   } catch (e) {}   // hors ligne : on réaffiche ce qui est sur le téléphone
-  await (vue === 'projet' ? open(cur.id) : vue === 'profil' ? showProfil() : showList());
+  await (vue === 'projet' ? open(cur.id) : vue === 'profil' ? showProfil() : vue === 'laines' ? showLaines(true) : showList());
   el.classList.remove('tourne', 'pret'); el.style.transform = '';
   setTimeout(() => { el.hidden = true; }, 250);
 }
@@ -605,8 +616,8 @@ async function ravMaj() {
 }
 $('ravBtn').onclick = () => R.connecte() ? ravImporter() : ravConnecter();
 $('ravOut').onclick = async () => {
-  if (await ask({title: 'Se déconnecter de Ravelry ?', text: 'Les projets déjà importés restent dans ton carnet de tricot.', buttons: [{label: 'Se déconnecter', value: true, cls: 'danger'}, cancelBtn]})) {
-    R.oublier(); localStorage.removeItem(RAVPROFIL); renderRavCard(await S.listProjets()); toast('Ravelry déconnecté'); showProfil();
+  if (await ask({title: 'Se déconnecter de Ravelry ?', text: 'Les projets et les laines déjà importés restent dans ton carnet de tricot.', buttons: [{label: 'Se déconnecter', value: true, cls: 'danger'}, cancelBtn]})) {
+    R.oublier(); localStorage.removeItem(RAVPROFIL); ecranLaines.oublierRavelry(); renderRavCard(await S.listProjets()); toast('Ravelry déconnecté'); showProfil();
   }
 };
 
@@ -709,11 +720,11 @@ async function loadPhotos() {
   $('noPhotos').hidden = photoList.length > 0;
 }
 /* Réduit une image ; avec strict, renvoie null si ce n'est pas une image lisible. */
-function shrink(file, strict) {
+function shrink(file, strict, max = 1600) {
   return new Promise(res => {
     const img = new Image(), u = URL.createObjectURL(file);
     img.onload = () => {
-      const max = 1600, k = Math.min(1, max / Math.max(img.naturalWidth, img.naturalHeight));
+      const k = Math.min(1, max / Math.max(img.naturalWidth, img.naturalHeight));
       const c = document.createElement('canvas');
       c.width = Math.round(img.naturalWidth * k); c.height = Math.round(img.naturalHeight * k);
       c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
@@ -806,6 +817,19 @@ async function renderStats(projets) {
   chiffre('stJours', Object.keys(J).length, 'jour', ' de tricot');
 }
 
+/* ---------- Écran Laines (laines.js) ---------- */
+const ecranLaines = window.creerLaines({$, esc, mot, toast, ask, cancelBtn, feuille, fermerFeuille, reduire: shrink, connecter: ravConnecter, ravErreur,
+  noterModif: () => localStorage.setItem(MODIF, Date.now()), visible: () => vue === 'laines'});
+async function showLaines(force) {
+  cur = null; stopTick(); fermerSwipe(); masquerRappel();
+  montrer('laines');
+  $('title').textContent = 'Laines';
+  $('sub').textContent = 'Tout ton stock, bien rangé';
+  history.replaceState(null, '', '#laines');
+  window.scrollTo(0, 0);
+  await ecranLaines.afficher(force === true);
+}
+
 /* ---------- Écran Profil ---------- */
 async function showProfil() {
   cur = null; stopTick(); fermerSwipe(); masquerRappel();
@@ -836,8 +860,9 @@ const ilYa = t => {
 };
 async function etatSauvegarde(projets) {
   projets = projets || await S.listProjets();
-  const sv = lireSauve(), modif = Math.max(+localStorage.getItem(MODIF) || 0, ...projets.map(p => p.maj || 0));
-  const rien = !projets.length;
+  const tout = [...projets, ...await S.listLaines()];
+  const sv = lireSauve(), modif = Math.max(+localStorage.getItem(MODIF) || 0, ...tout.map(p => p.maj || 0));
+  const rien = !tout.length;
   return {sv, rien, aJour: rien || (sv && modif <= sv.t), jours: sv ? (Date.now() - sv.t) / 86400000 : Infinity};
 }
 async function renderSave(projets) {
@@ -881,7 +906,7 @@ $('restore').onclick = () => {
     try {
       const data = JSON.parse(await f.text());
       if (data.app !== 'tricot') throw 0;
-      if (!await ask({title: 'Restaurer ?', text: `${data.projets.length} projet(s) seront ajoutés ou remplacés. Les autres projets restent.`, buttons: [{label: 'Restaurer', value: true, cls: 'primary'}, cancelBtn]})) return;
+      if (!await ask({title: 'Restaurer ?', text: `La sauvegarde contient ${data.projets.length} ${mot(data.projets.length, 'projet')} et ${(data.laines || []).length} ${mot((data.laines || []).length, 'laine')}. Ce qui est déjà dans ton carnet est mis à jour, le reste ne bouge pas.`, buttons: [{label: 'Restaurer', value: true, cls: 'primary'}, cancelBtn]})) return;
       await S.importAll(data); S.persist();
       if (data.stats && data.stats.jours) {   // on fusionne les stats sans perdre celles de ce téléphone
         const st = lireStats();
@@ -902,10 +927,10 @@ async function peutRappeler() {
   if (vue === 'projet') return;
   const e = await etatSauvegarde();
   if (e.aJour || e.jours < 7) return;
-  if (!e.sv) { const plusVieux = Math.min(...(await S.listProjets()).map(p => p.cree || Date.now())); if (Date.now() - plusVieux < 2 * 86400000) return; }
+  if (!e.sv) { const plusVieux = Math.min(...[...await S.listProjets(), ...await S.listLaines()].map(p => p.cree || Date.now())); if (Date.now() - plusVieux < 2 * 86400000) return; }
   if (Date.now() - (+localStorage.getItem(RAPPEL) || 0) < 3 * 86400000) return;
   localStorage.setItem(RAPPEL, Date.now());
-  $('rappelTxt').textContent = e.sv ? `Ta dernière sauvegarde date ${ilYa(e.sv.t).replace(/^il y a/, 'd\'il y a')}. Souhaites-tu en refaire une ?` : 'Tu n\'as encore jamais sauvegardé tes projets. Souhaites-tu en faire une ?';
+  $('rappelTxt').textContent = e.sv ? `Ta dernière sauvegarde date ${ilYa(e.sv.t).replace(/^il y a/, 'd\'il y a')}. Souhaites-tu en refaire une ?` : 'Tu n\'as encore jamais sauvegardé ton carnet. Souhaites-tu en faire une ?';
   $('rappel').hidden = false; requestAnimationFrame(() => $('rappel').classList.add('on'));
 }
 function masquerRappel() { $('rappel').classList.remove('on'); $('rappel').hidden = true; }
@@ -922,7 +947,7 @@ const h = location.hash.match(/^#p-(.+)$/);
 noterVisite();
 /* Retour de la page d'autorisation Ravelry (?code=…) */
 R.finirConnexion().then(u => { if (u) { toast('Compte Ravelry connecté : ' + u); showProfil().then(() => majProfilRavelry(true)); } }, e => { toast(e.message); showList(); });
-(h ? open(h[1]) : location.hash === '#profil' ? showProfil() : showList()).then(() => setTimeout(peutRappeler, 1500)).catch(() => { $('empty').hidden = false; $('empty').textContent = 'Le stockage de ce navigateur est indisponible (navigation privée ?).'; });
+(h ? open(h[1]) : location.hash === '#profil' ? showProfil() : location.hash === '#laines' ? showLaines() : showList()).then(() => setTimeout(peutRappeler, 1500)).catch(() => { $('empty').hidden = false; $('empty').textContent = 'Le stockage de ce navigateur est indisponible (navigation privée ?).'; });
 keepAwake();
 R.entretenir().then(() => { if (vue === 'profil' && !R.connecte()) renderRavCard(null); });
 }
