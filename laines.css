@@ -14,7 +14,7 @@
 .stash .chiffres>span{padding:2px 4px}
 .chiffres>span{display:grid;justify-items:center;text-align:center;padding:10px 4px}
 .chiffres>span+span{border-left:1px solid var(--line)}
-.stash .chiffres b,#dlg .chiffres b{font-size:var(--l-chiffre)}
+.stash .chiffres b,:is(#dlg,.fantome) .chiffres b{font-size:var(--l-chiffre)}
 .stash .chiffres b{font-size:22px}
 .stash .chiffres small{margin-top:4px}
 .bande{display:flex;height:16px;border:1.25px solid var(--trait);border-radius:var(--r);overflow:hidden}
@@ -54,7 +54,7 @@
 .lvide{padding:24px 0;text-align:center;color:var(--mute)}
 
 /* ---------- Feuilles : stats, import, ajout, fiche ---------- */
-#dlg h3{font:700 17px/1.2 var(--titre);margin:20px 0 10px}
+:is(#dlg,.fantome) h3{font:700 17px/1.2 var(--titre);margin:20px 0 10px}
 .legende,.barres{list-style:none;margin:12px 0 0;padding:0;display:grid;gap:10px}
 .legende{grid-template-columns:1fr 1fr;gap:10px 18px}
 .legende li{display:flex;align-items:center;gap:8px;font-size:16px}
