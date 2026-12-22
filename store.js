@@ -1,7 +1,7 @@
 /*
  * Couche de stockage de l'appli.
  * L'interface (window.Store) est la seule chose que app.js utilise.
- * Aujourd'hui : IndexedDB sur le téléphone (base "tricot", stores "projets" et "photos").
+ * Aujourd'hui : IndexedDB sur le téléphone (base "tricot", stores "projets", "photos" et "laines").
  * Plus tard : on pourra écrire un autre adaptateur (ex. Supabase) avec les mêmes fonctions,
  * et le choisir en bas de ce fichier, sans toucher à l'interface.
  *
@@ -12,7 +12,9 @@
  *   temps.total = somme du journal (gardé pour les anciennes versions et les sauvegardes).
  *   ravelry:{url,id,user,permalink, modele,laines[],aiguilles,taille,statut,photo,maj} }
  *   ravelry.id = id du projet sur Ravelry quand il a été importé ou relié par l'API (ravelry.js).
- * Forme d'une photo : { id, projet, t, blob }
+ * Forme d'une photo : { id, projet, t, blob } (projet = id d'un projet ou d'une laine)
+ * Forme d'une laine : { id, nom, marque, couleur, famille (Bleu, Rose…), pelotes, grammes, parPelote, bain, notes,
+ *   photo (adresse Ravelry), aPhoto (photo du téléphone dans « photos »), ravelry:{id (fiche du stash), yarn (laine de la base)}, cree, maj }
  */
 (() => {
 'use strict';
@@ -35,17 +37,24 @@ function nouveauProjet(nom) {
   return normalize({id: uid(), nom, rangs: 0, cree: Date.now(), maj: Date.now()});
 }
 
+function nouvelleLaine(infos) {
+  const l = Object.assign({id: uid(), nom: '', marque: '', couleur: '', famille: '', pelotes: null, grammes: null, parPelote: null, bain: '', notes: '', photo: '', aPhoto: false, cree: Date.now(), maj: Date.now()}, infos);
+  l.ravelry = Object.assign({id: null, yarn: null}, infos && infos.ravelry);
+  return l;
+}
+
 /* ---------- Adaptateur local : IndexedDB ---------- */
 function localAdapter() {
   let dbp = null;
   const db = () => dbp || (dbp = new Promise((res, rej) => {
-    const r = indexedDB.open('tricot', 1);
+    const r = indexedDB.open('tricot', 2);   // 2 : ajout des laines, sans toucher au reste
     r.onupgradeneeded = () => {
       const d = r.result;
-      d.createObjectStore('projets', {keyPath: 'id'});
-      d.createObjectStore('photos', {keyPath: 'id'}).createIndex('projet', 'projet');
+      if (!d.objectStoreNames.contains('projets')) d.createObjectStore('projets', {keyPath: 'id'});
+      if (!d.objectStoreNames.contains('photos')) d.createObjectStore('photos', {keyPath: 'id'}).createIndex('projet', 'projet');
+      if (!d.objectStoreNames.contains('laines')) d.createObjectStore('laines', {keyPath: 'id'});
     };
-    r.onsuccess = () => res(r.result);
+    r.onsuccess = () => { r.result.onversionchange = () => { r.result.close(); dbp = null; }; res(r.result); };
     r.onerror = () => rej(r.error);
   }));
   const tx = async (store, mode, fn) => {
@@ -67,6 +76,9 @@ function localAdapter() {
     allPhotos: () => tx('photos', 'readonly', s => s.getAll()),
     savePhoto: ph => tx('photos', 'readwrite', s => s.put(ph)),
     deletePhoto: id => tx('photos', 'readwrite', s => s.delete(id)),
+    listLaines: () => tx('laines', 'readonly', s => s.getAll()),
+    saveLaine: l => tx('laines', 'readwrite', s => s.put(l)),
+    deleteLaine: id => tx('laines', 'readwrite', s => s.delete(id)),
   };
 }
 
@@ -74,13 +86,19 @@ function localAdapter() {
 function makeStore(a) {
   const toData = b => new Promise(r => { const f = new FileReader(); f.onload = () => r(f.result); f.readAsDataURL(b); });
   return {
-    nouveauProjet,
+    nouveauProjet, nouvelleLaine,
     async listProjets() { return (await a.listProjets()).map(normalize).sort((x, y) => y.maj - x.maj); },
     async getProjet(id) { const p = await a.getProjet(id); return p ? normalize(p) : null; },
     saveProjet(p) { p.maj = Date.now(); return a.saveProjet(p); },
     async deleteProjet(id) {
       for (const ph of await a.listPhotos(id)) await a.deletePhoto(ph.id);
       return a.deleteProjet(id);
+    },
+    async listLaines() { return (await a.listLaines()).map(nouvelleLaine); },
+    saveLaine(l) { l.maj = Date.now(); return a.saveLaine(l); },
+    async deleteLaine(id) {
+      for (const ph of await a.listPhotos(id)) await a.deletePhoto(ph.id);
+      return a.deleteLaine(id);
     },
     async listPhotos(pid) { return (await a.listPhotos(pid)).sort((x, y) => y.t - x.t); },
     addPhoto(pid, blob) { return a.savePhoto({id: uid(), projet: pid, t: Date.now(), blob}); },
@@ -91,12 +109,13 @@ function makeStore(a) {
     /* Sauvegarde complète en un objet JSON (format v1, lisible par importAll). */
     async exportAll() {
       const ph = await a.allPhotos();
-      return {app: 'tricot', v: 1, date: Date.now(), projets: await a.listProjets(),
+      return {app: 'tricot', v: 1, date: Date.now(), projets: await a.listProjets(), laines: await a.listLaines(),
         photos: await Promise.all(ph.map(async p => ({id: p.id, projet: p.projet, t: p.t, data: await toData(p.blob)})))};
     },
     async importAll(data) {
       if (!data || data.app !== 'tricot' || !Array.isArray(data.projets)) throw new Error('format');
       for (const p of data.projets) await a.saveProjet(normalize(p));
+      for (const l of data.laines || []) await a.saveLaine(nouvelleLaine(l));
       for (const p of data.photos || []) await a.savePhoto({id: p.id, projet: p.projet, t: p.t, blob: await (await fetch(p.data)).blob()});
     },
   };
