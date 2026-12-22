@@ -27,7 +27,7 @@ function ask({title = '', text = '', html = '', fields = [], buttons = [{label: 
     M.sensible(...$('dlgBtns').querySelectorAll('.primary'));
     $('dlg').hidden = false; bloquerPage(true);
     const sh = $('dlg').firstElementChild; sh.scrollTop = 0; sh.style.transform = '';
-    const first = $('f0'); if (first) setTimeout(() => { first.focus(); first.select && first.select(); }, 50);
+    const first = $('f0'); if (first) setTimeout(() => { first.focus(); first.select && first.select(); }, 340);   // une fois la feuille montée, sinon iOS fait défiler la page vers le champ
     const done = v => { M.sortirFeuille($('dlg')); $('dlg').hidden = true; bloquerPage(false); fermerDlg = null; $('dlgBtns').onclick = $('dlgBody').onclick = null; $('dlg').onkeydown = null; res(v); };
     fermerDlg = () => done(null);
     /* Un élément data-pick dans le contenu choisit sa valeur (listes à toucher). */
@@ -250,14 +250,12 @@ function listerProjets() {
   }).join('');
   fillThumbs(v);
 }
-$('pFiltres').onclick = e => { const b = e.target.closest('[data-statut]'); if (!b) return; pFiltre = b.dataset.statut; pDemande = $('pCherche').value = ''; listerProjets(); M.arrive($('projects'), 0, 6, 220); };
+$('pFiltres').onclick = e => { const b = e.target.closest('[data-statut]'); if (!b) return; pFiltre = b.dataset.statut; pDemande = $('pCherche').value = ''; listerProjets(); M.derouler($('projects').children); };
 $('pCherche').oninput = e => { pDemande = e.target.value; listerProjets(); };
 $('pTri').onchange = listerProjets;
 $('pAjouter').onclick = async () => {
   if (!R.pret) return $('new').onclick();
-  const choix = ask({title: 'Ajouter un projet', buttons: [{label: 'Nouveau projet', value: 'neuf', cls: 'primary'}, {label: R.connecte() ? 'Importer de Ravelry' : 'Me connecter à Ravelry', value: 'rav'}]});
-  M.deployer($('dlg'), $('pAjouter'));
-  const c = await choix;
+  const c = await ask({title: 'Ajouter un projet', buttons: [{label: 'Nouveau projet', value: 'neuf', cls: 'primary'}, {label: R.connecte() ? 'Importer de Ravelry' : 'Me connecter à Ravelry', value: 'rav'}]});
   if (c === 'neuf') $('new').onclick(); else if (c === 'rav') { if (R.connecte()) ravImporter(); else ravConnecter(); }
 };
 $('projects').onclick = async e => {

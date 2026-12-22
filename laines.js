@@ -205,7 +205,7 @@ function chercher() {
     if (neuf === ici && $('lCoul')) couleurs();
   };
   $('lMain').onclick = () => saisir($('lq').value.trim());
-  setTimeout(() => $('lq') && $('lq').focus(), 50);
+  setTimeout(() => $('lq') && $('lq').focus(), 340);
   if (cherche.q.length > 1 && !cherche.res.length) $('lq').oninput();
 }
 function saisir(nom, premiere) {
@@ -378,11 +378,11 @@ async function envoyer(l) {
 }
 
 /* ---------- Boutons de la page ---------- */
-$('stashVoir').onclick = () => { stats(); window.Mouvement.deployer($('dlg'), $('stashVoir')); };
-$('lAjouter').onclick = () => { (reprise || chercher)(); window.Mouvement.deployer($('dlg'), $('lAjouter')); };
+$('stashVoir').onclick = stats;
+$('lAjouter').onclick = () => (reprise || chercher)();
 $('lCherche').oninput = e => { demande = e.target.value; stock(); };
 $('lTri').onchange = stock;
-$('lFiltres').onclick = e => { const b = e.target.closest('[data-fam]'); if (!b) return; filtre = b.dataset.fam; $('lFiltres').querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', x === b)); stock(); window.Mouvement.arrive($('stock'), 0, 6, 220); };
+$('lFiltres').onclick = e => { const b = e.target.closest('[data-fam]'); if (!b) return; filtre = b.dataset.fam; $('lFiltres').querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', x === b)); stock(); window.Mouvement.derouler($('stock').querySelectorAll('.lgroupe,.lgrille li')); };
 $('stock').onclick = e => { const b = e.target.closest('[data-id]'); if (b) fiche(laines.find(l => l.id === b.dataset.id)); };
 
 return {afficher, oublierRavelry: () => localStorage.removeItem(CACHE)};
