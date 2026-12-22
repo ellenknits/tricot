@@ -195,7 +195,27 @@ async function supprimer(id) {
 const LARGE_ACTIONS = 200, SEUIL_TIRER = 90;
 /* Dans Safari, tirer pour rafraîchir existe déjà ; on l'ajoute pour l'appli posée sur l'écran d'accueil. */
 const AUTONOME = navigator.standalone === true || matchMedia('(display-mode: standalone)').matches || /[?&]autonome/.test(location.search);
-/* Tirer pour rafraîchir : une pelote descend sous le bandeau, tourne, puis la page se recharge (avec la dernière version). */
+/* Sur l'écran d'accueil, iOS se trompe parfois de hauteur d'écran (après un rechargement ou le clavier) :
+ * tout ce qui est collé en bas remonte. On garde la plus grande hauteur vue pour cette largeur d'écran ;
+ * s'il en manque, réafficher la page oblige iOS à la remesurer. */
+function recaler() {
+  const k = 'tricot-hauteur-' + innerWidth, max = +localStorage.getItem(k) || 0, b = document.body;
+  if (innerHeight >= max) { if (innerHeight > max) localStorage.setItem(k, innerHeight); return; }
+  if (max - innerHeight <= 4 || !$('dlg').hidden || /^(INPUT|TEXTAREA)$/.test(document.activeElement.tagName)) return;
+  const y = window.scrollY;
+  b.style.display = 'none'; void b.offsetHeight; b.style.display = '';
+  window.scrollTo(0, y);
+}
+if (AUTONOME) {
+  addEventListener('resize', recaler);
+  addEventListener('pageshow', () => setTimeout(recaler, 300));
+  document.addEventListener('focusout', () => setTimeout(recaler, 300));
+}
+/* Une nouvelle version vient d'être installée pendant que la page était ouverte. */
+let nouvelle = false;
+if ('serviceWorker' in navigator && navigator.serviceWorker.controller) navigator.serviceWorker.addEventListener('controllerchange', () => { nouvelle = true; });
+/* Tirer pour rafraîchir : une pelote descend sous le bandeau et tourne pendant que l'écran se met à jour.
+ * La page entière n'est rechargée que s'il y a une nouvelle version (c'est le rechargement qui fait remonter la barre du bas). */
 function tirer(dy) {
   const el = $('tirer'), d = Math.min(130, dy * .55);
   el.hidden = false; el.style.transition = 'none';
@@ -206,8 +226,14 @@ async function lacher(ok) {
   const el = $('tirer'); el.style.transition = '';
   if (!ok) { el.style.transform = ''; setTimeout(() => { el.hidden = true; }, 250); return; }
   el.classList.add('tourne'); el.style.transform = 'translate(-50%, 70px)';
-  try { const r = await navigator.serviceWorker.getRegistration(); if (r) await Promise.race([r.update(), new Promise(z => setTimeout(z, 1500))]); } catch (e) {}
-  location.reload();
+  try {
+    const r = await navigator.serviceWorker.getRegistration();
+    if (r) await Promise.race([r.update(), new Promise(z => setTimeout(z, 1500))]);
+    if (nouvelle || !r || r.installing || r.waiting) return location.reload();
+  } catch (e) {}   // hors ligne : on réaffiche ce qui est sur le téléphone
+  await (vue === 'projet' ? open(cur.id) : vue === 'profil' ? showProfil() : showList());
+  el.classList.remove('tourne', 'pret'); el.style.transform = '';
+  setTimeout(() => { el.hidden = true; }, 250);
 }
 /* Retour aux projets en glissant vers la droite n'importe où sur la page d'un projet :
  * la page suit le doigt (freinée), une bulle « ‹ Projets » sort du bord et devient brique quand on peut lâcher. */
@@ -466,10 +492,6 @@ async function editRavelry() {
 /* Carte Ravelry du profil (les chiffres sont gardés sur le téléphone pour le hors ligne) */
 const RAVPROFIL = 'tricot-ravelry-profil';
 const lireProfil = () => { try { return JSON.parse(localStorage.getItem(RAVPROFIL)) || null; } catch (e) { return null; } };
-function avatar(el, photo, defaut) {
-  el.innerHTML = photo ? `<img src="${esc(photo)}" alt="">` : defaut;
-  const img = el.querySelector('img'); if (img) img.onerror = () => { el.innerHTML = defaut; };
-}
 function renderRavCard(projets) {
   $('ravCard').hidden = !R.pret;
   const on = R.connecte(), pr = on ? lireProfil() : null;
@@ -480,9 +502,9 @@ function renderRavCard(projets) {
   $('ravNbProj').textContent = pr && pr.projets != null ? pr.projets : '–';
   $('ravNbAmis').textContent = pr && pr.amis != null ? pr.amis : '–';
   if (projets) $('ravNbAppli').textContent = projets.filter(p => p.ravelry.id).length;
-  const photo = on && pr && pr.photo;
-  avatar($('ravAvatar'), photo, '<i class="ico yarn" aria-hidden="true"></i>');
-  avatar(document.querySelector('.navav'), photo, '<i class="ico profil"></i>');
+  const av = $('ravAvatar'), pelote = '<i class="ico yarn" aria-hidden="true"></i>';
+  av.innerHTML = on && pr && pr.photo ? `<img src="${esc(pr.photo)}" alt="">` : pelote;
+  const img = av.querySelector('img'); if (img) img.onerror = () => { av.innerHTML = pelote; };
   $('ravBtn').hidden = on;
   $('ravProfil').hidden = !on; if (on) $('ravProfil').href = 'https://www.ravelry.com/people/' + encodeURIComponent(R.pseudo());
   $('ravOut').hidden = !on;

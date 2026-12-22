@@ -123,7 +123,6 @@ textarea,.sheet input[type=text],.sheet input[type=number],.sheet input[type=url
 .tabbar button{position:relative;isolation:isolate}
 .tabbar .on{color:var(--chocolat)}
 .tabbar .on::before{content:"";position:absolute;z-index:-1;inset:4px 18%;background:var(--violet);border:2px solid var(--chocolat);border-radius:6px;transform:rotate(-2deg);box-shadow:2px 2px 0 var(--chocolat)}
-.navav .ico{width:30px;height:30px}
 
 /* ---------- Profil ---------- */
 .avatar{box-shadow:0 0 0 3px var(--card),0 0 0 5.5px var(--trait);background:var(--violet)}

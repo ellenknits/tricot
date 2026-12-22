@@ -208,10 +208,6 @@ pre.journal{white-space:pre-wrap;overflow-wrap:anywhere;font:14px/1.5 ui-monospa
 .tabbar button{flex:1;max-width:200px;display:grid;justify-items:center;gap:2px;min-height:58px;padding:4px 0;border-radius:8px;color:var(--mute);font-size:13px;font-weight:700;letter-spacing:.02em}
 .tabbar .ico{width:30px;height:30px}
 .tabbar .on{color:light-dark(var(--terracotta),var(--chartreuse))}
-.navav{width:30px;height:30px;border-radius:50%;overflow:hidden;display:grid;place-items:center}
-.navav .ico{width:28px;height:28px}
-.navav img{width:100%;height:100%;object-fit:cover}
-.tabbar .on .navav:has(img){box-shadow:0 0 0 2px var(--bg),0 0 0 4px currentColor}
 .tabbar button:active{transform:scale(.94)}
 
 /* ---------- Nouveau projet (sous la liste) ---------- */
