@@ -61,6 +61,15 @@
 .barres .bar i{background:var(--bleu)}
 .letape{font-weight:700;font-size:var(--l-texte);color:var(--mute)}
 .lretour{display:block;min-height:var(--l-touche);padding:0 10px 0 0;font-weight:700;color:var(--ok)}
+.lhaut{display:flex;justify-content:space-between;padding-right:0}
+.lhaut #lZero{padding:0;color:var(--mute)}
+.sheet .lbascule{display:flex;align-items:center;gap:12px;justify-content:space-between;border:1.75px solid var(--trait);border-radius:var(--r);background:var(--card);padding:10px 12px;margin-bottom:18px;color:var(--ink);font-size:17px}
+.lbascule small{display:block;font-weight:400;font-size:var(--l-petit);line-height:1.35;color:var(--mute)}
+.lbascule input{-webkit-appearance:none;appearance:none;flex:none;position:relative;width:52px;height:32px;margin:0;border:1.75px solid var(--trait);border-radius:16px;background:var(--line);transition:background .15s}
+.lbascule input::after{content:"";position:absolute;top:2px;left:2px;width:24px;height:24px;border-radius:50%;background:#fffaf2;border:1.5px solid var(--trait);transition:transform .15s}
+.lbascule input:checked{background:var(--bleu)}
+.lbascule input:checked::after{transform:translateX(20px)}
+.lbascule input:disabled{opacity:.45}
 .choix{list-style:none;margin:0 0 16px;padding:0;display:grid;gap:10px}
 .choix button,.choix label{display:flex;gap:12px;align-items:center;width:100%;text-align:start;background:var(--card);border:1.25px solid var(--trait);border-radius:var(--r);padding:8px 10px;min-height:52px;color:var(--ink)}
 .sheet .choix label{font-weight:400}
