@@ -353,7 +353,7 @@ header.top h1{font-size:19px}
 .statut{display:flex;align-items:center;gap:6px;margin:12px auto -4px;min-height:32px;padding:0 10px;position:relative;font-size:13px;font-weight:600;background:light-dark(#f7dcc7,var(--card));border:var(--fin) solid var(--trait);border-radius:var(--r);box-shadow:var(--ombre-b)}
 .statut::before{content:"";position:absolute;inset:-7px -8px}
 .statut::after{content:"";width:6px;height:6px;border:solid currentColor;border-width:0 1.75px 1.75px 0;transform:translateY(-2px) rotate(45deg)}
-.sheet .btns.menu .coche{font-weight:700;justify-content:space-between}
+.sheet .btns.menu .coche{display:flex;align-items:center;font-weight:700;justify-content:space-between}
 .sheet .btns.menu .coche::after{content:"✓";color:var(--terracotta)}
 
 /* Motif : texte à gauche, −1 / +1 à droite */
