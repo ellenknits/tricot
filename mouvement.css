@@ -1,0 +1,46 @@
+/* Mouvements (mouvement.js). Chargé en dernier. Tout reste court et léger : 150 à 340 ms. */
+:root{--doux:cubic-bezier(.32,.72,0,1)}
+
+/* ---------- Sous le doigt ---------- */
+.pcard,.addcard,.filtres button,.lgrille .lphoto,.tabbar button,.hdrbtn,.x,.link{transition:scale .22s var(--doux),opacity .15s}
+.swipe .pcard{transition:transform .34s var(--doux),scale .22s var(--doux)}
+.swipe:not(.tire) .pcard:active,.addcard:active{scale:.98}
+.filtres button:active{scale:.95}
+.lgrille button:active .lphoto{scale:.96}
+.hdrbtn:active,.x:active,.link:active{opacity:.45}
+.outils button,.go{transition:transform .08s,box-shadow .08s}
+.outils button:active{transform:translate(2px,2px);box-shadow:none}
+/* Le doigt va de haut en bas : Safari. De gauche à droite : c'est nous. */
+.pcard,#proj-view{touch-action:pan-y}
+
+/* ---------- Onglets Notes / Photos : l'étiquette est à part, pour pouvoir glisser ---------- */
+.tab{isolation:isolate}
+.tab.on{background:none;border-color:transparent}
+.tab.on::before{content:"";position:absolute;z-index:-1;inset:calc(-1*var(--fin));background:var(--vert);border:var(--fin) solid var(--chocolat);border-radius:var(--r)}
+
+/* ---------- Feuille du bas et photo en grand ---------- */
+@keyframes fond{from{background-color:transparent}}
+@keyframes monte{from{transform:translateY(72px);opacity:0}}
+@keyframes zoom{from{opacity:0;scale:.96}}
+.dlg{animation:fond .24s ease-out}
+.dlg .sheet{animation:monte .34s var(--doux);transition:transform .3s var(--doux)}
+.dlg.fantome,.dlg.fantome .sheet{animation:none;pointer-events:none}
+.viewer{animation:zoom .24s var(--doux)}
+
+/* ---------- Passage entre la liste et un projet ---------- */
+#copie{position:fixed;inset:0;z-index:4;overflow:hidden;background:var(--bg);pointer-events:none}
+#copie.dessus{z-index:20}
+#copie::before{content:"";position:absolute;top:0;left:0;right:0;height:max(var(--safe-t),2px);background:var(--band);z-index:4}
+#copie .defile{position:absolute;inset:0;overflow:hidden}
+#copie .tabbar{position:absolute}
+#copie .voile{position:absolute;inset:0;z-index:9;background:#2e2220;opacity:0}
+.cadre{position:fixed;z-index:21;pointer-events:none;background:var(--card);border:var(--fin) solid var(--trait);border-radius:var(--r)}
+/* Pendant le retour, la page du projet est une feuille opaque posée sur la liste */
+body.glisse #proj-view{position:relative;z-index:6;background:var(--bg);min-height:100vh}
+body.glisse #top{z-index:7}
+body.glisse :is(#proj-view,#top){box-shadow:calc(-1*var(--fin)) 0 0 var(--trait);will-change:transform}
+
+/* ---------- Petite sensation dans la main (voir mouvement.js) ---------- */
+#tic{position:fixed;top:0;left:0;z-index:-1;margin:0;opacity:0;pointer-events:none}
+.tic{position:absolute;inset:0;z-index:3;margin:0;touch-action:inherit;cursor:pointer}
+:is(.big,.plus,.go,.lgrille button):has(>.tic){position:relative}

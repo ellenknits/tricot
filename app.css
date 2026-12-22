@@ -114,8 +114,6 @@ main{max-width:720px;margin:0 auto;padding:18px 16px calc(120px + var(--safe-b))
 .num{display:flex;align-items:baseline;justify-content:center;gap:10px}
 .num span{font:500 clamp(100px,34vw,156px)/1 var(--titre);font-variant-numeric:lining-nums tabular-nums}
 .num small{font:italic 400 28px/1 var(--titre);color:light-dark(var(--terracotta),var(--chartreuse))}
-.bump{animation:bump .25s ease}
-@keyframes bump{40%{transform:scale(1.12)}}
 .plus{display:block;width:100%;margin-top:16px;background:var(--acc);color:var(--creme);border-radius:8px;font-size:32px;font-weight:700;padding:30px 10px;
   box-shadow:0 8px 0 var(--acc-d);user-select:none;-webkit-user-select:none}
 .plus:active{transform:translateY(5px);box-shadow:0 3px 0 var(--acc-d)}

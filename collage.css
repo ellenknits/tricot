@@ -260,16 +260,6 @@ header.top{padding-top:calc(var(--safe-t) + 14px)}
   header p:not(:has(.stat)){color:var(--terracotta);font-weight:600}
 }
 
-/* Retour en glissant : bulle « ‹ Projets » qui sort du bord gauche, liste qui revient de la gauche */
-#retour{position:fixed;left:0;top:50%;z-index:30;transform:translate(-110px,-50%);opacity:0;pointer-events:none;
-  padding:10px 16px 10px 12px;border:2px solid var(--trait);border-radius:var(--r);background:var(--card);color:var(--chocolat);
-  font:700 18px/1 var(--texte);box-shadow:3px 3px 0 var(--trait);transition:transform .2s,opacity .2s,background .12s,color .12s}
-#retour span{font-size:22px;margin-right:4px}
-#retour.pret{background:var(--terracotta);color:var(--papier)}
-@keyframes entreGauche{from{transform:translateX(-28%);opacity:.3}to{transform:none;opacity:1}}
-#list-view.entre{animation:entreGauche .22s ease-out}
-@media (prefers-reduced-motion:reduce){#list-view.entre{animation:none}}
-
 /* ---------- v19 « allégée » : mêmes couleurs et mêmes dessins, tailles proches des conventions iOS ----------
    Échelle de texte : 32 (titre d'écran), 20, 17, 15, 13, 11 (barre du bas). Touches : 44 px au moins.
    Une seule grosse chose par écran ; l'ombre pleine est réservée à ce qui se touche en premier. */
@@ -484,7 +474,7 @@ body:has(#dlg:not([hidden])) #toast{top:calc(var(--safe-t) + 8px);bottom:auto}
 .lstatut .statut{font-family:var(--texte);font-style:normal;color:var(--ink)}
 #ravInfos:not([hidden]){margin-top:12px;padding-top:10px;border-top:1px solid var(--line)}
 .sheet .igroupe{display:flex;align-items:center;gap:10px;min-height:44px;margin:6px 0 0;padding-right:11px;font-size:14px;font-weight:600;color:var(--ink)}
-#dlg .igroupe h3{margin:0;flex:1}
+:is(#dlg,.fantome) .igroupe h3{margin:0;flex:1}
 .igroupe small{font:500 14px/1 var(--texte);color:var(--mute);margin-left:4px}
 .igroupe input{width:26px;height:26px;margin:0;flex:none;accent-color:#b83a24}
 .igroupe input:indeterminate{accent-color:#7a6a5e}

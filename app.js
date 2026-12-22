@@ -6,6 +6,7 @@ const mot = (n, m) => m + (Math.abs(+n) >= 2 ? 's' : '');
 /* Un chiffre et son étiquette accordée : <b id="…">3</b><small>rangs en tout</small> */
 const chiffre = (id, n, m, suite = '') => { $(id).textContent = n; $(id).nextElementSibling.textContent = mot(n, m) + suite; };
 const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const M = window.Mouvement;   // animations et petite sensation dans la main
 const S = window.Store;   // toute la lecture/écriture passe par store.js
 
 /* ---------- Petits outils d'interface ---------- */
@@ -18,6 +19,7 @@ function toast(msg, ok) {
 /* Fenêtre du bas. Un bouton avec `act` lance act() tout de suite (dans le geste) sans fermer. */
 function ask({title = '', text = '', html = '', fields = [], buttons = [{label: 'OK', value: true, cls: 'primary'}]}) {
   return new Promise(res => {
+    M.oublierFantome();
     $('dlgBody').innerHTML = (title ? `<h2>${esc(title)}</h2>` : '') + (text ? `<p>${esc(text)}</p>` : '') + html +
       fields.map((f, i) => `<label for="f${i}">${esc(f.label)}</label><input id="f${i}" type="${f.type || 'text'}" ${f.type === 'number' ? 'inputmode="numeric" min="0"' : ''} value="${esc(f.value ?? '')}" placeholder="${esc(f.placeholder || '')}" autocomplete="off" autocapitalize="${f.type === 'url' ? 'off' : 'sentences'}">`).join('');
     $('dlgBtns').classList.toggle('menu', buttons.length > 3);   // un menu : des lignes, pas une pile de gros boutons
@@ -25,7 +27,7 @@ function ask({title = '', text = '', html = '', fields = [], buttons = [{label: 
     $('dlg').hidden = false; bloquerPage(true);
     const sh = $('dlg').firstElementChild; sh.scrollTop = 0; sh.style.transform = '';
     const first = $('f0'); if (first) setTimeout(() => { first.focus(); first.select && first.select(); }, 50);
-    const done = v => { $('dlg').hidden = true; bloquerPage(false); fermerDlg = null; $('dlgBtns').onclick = $('dlgBody').onclick = null; $('dlg').onkeydown = null; res(v); };
+    const done = v => { M.sortirFeuille($('dlg')); $('dlg').hidden = true; bloquerPage(false); fermerDlg = null; $('dlgBtns').onclick = $('dlgBody').onclick = null; $('dlg').onkeydown = null; res(v); };
     fermerDlg = () => done(null);
     /* Un élément data-pick dans le contenu choisit sa valeur (listes à toucher). */
     $('dlgBody').onclick = e => { const b = e.target.closest('[data-pick]'); if (b) done(b.dataset.pick); };
@@ -42,18 +44,27 @@ function ask({title = '', text = '', html = '', fields = [], buttons = [{label: 
     };
   });
 }
+/* Vitesse du doigt en px/ms sur les 90 dernières millisecondes : un petit coup vif suffit, sans aller au bout du geste. */
+function vitesse() {
+  const pts = [];
+  return {
+    note(x) { const t = performance.now(); pts.push({x, t}); while (pts.length > 2 && t - pts[0].t > 90) pts.shift(); },
+    lire() { const a = pts[0], b = pts[pts.length - 1]; return !a || b.t === a.t || performance.now() - b.t > 90 ? 0 : (b.x - a.x) / (b.t - a.t); }
+  };
+}
 /* Feuille du bas façon iOS : la page dessous ne bouge plus, on ferme avec la croix,
  * en touchant le fond, ou en tirant la feuille vers le bas (depuis la poignée ou quand elle est en haut). */
 let fermerDlg = null, pageY = 0;
 /* Feuille au contenu libre (espace Laines) : les boutons sont dans le contenu. */
 function feuille(html) {
+  M.oublierFantome();
   $('dlgBody').innerHTML = html; $('dlgBtns').innerHTML = '';
   $('dlgBody').onclick = $('dlgBtns').onclick = null; $('dlg').onkeydown = e => { if (e.key === 'Escape') fermerFeuille(); };
   $('dlg').hidden = false; bloquerPage(true);
   const sh = $('dlg').firstElementChild; sh.scrollTop = 0; sh.style.transform = '';
   fermerDlg = fermerFeuille;
 }
-function fermerFeuille() { $('dlg').hidden = true; $('dlgBody').innerHTML = ''; $('dlg').onkeydown = null; fermerDlg = null; bloquerPage(false); }
+function fermerFeuille() { M.sortirFeuille($('dlg')); $('dlg').hidden = true; $('dlgBody').innerHTML = ''; $('dlg').onkeydown = null; fermerDlg = null; bloquerPage(false); }
 function bloquerPage(on) {
   const b = document.body;
   if (on && b.style.position !== 'fixed') { pageY = window.scrollY; Object.assign(b.style, {position: 'fixed', top: -pageY + 'px', left: '0', right: '0'}); }
@@ -65,20 +76,21 @@ $('dlg').addEventListener('click', e => { if (e.target === $('dlg') && fermerDlg
   const sh = $('dlg').firstElementChild; let g = null;
   sh.addEventListener('touchstart', e => {
     const t = e.touches[0];
-    g = {y: t.clientY, dy: 0, poignee: !!e.target.closest('.poignee'), haut: sh.scrollTop <= 0, tire: false};
+    g = {y: t.clientY, dy: 0, v: vitesse(), poignee: !!e.target.closest('.poignee'), haut: sh.scrollTop <= 0, tire: false};
+    g.v.note(0);
   }, {passive: true});
   sh.addEventListener('touchmove', e => {
     if (!g) return;
     const dy = e.touches[0].clientY - g.y;
     if (!g.tire) { if (dy > 8 && (g.poignee || (g.haut && sh.scrollTop <= 0))) g.tire = true; else if (Math.abs(dy) > 8) { g = null; return; } else return; }
-    e.preventDefault(); g.dy = Math.max(0, dy);
+    e.preventDefault(); g.dy = Math.max(0, dy); g.v.note(dy);
     sh.style.transition = 'none'; sh.style.transform = `translateY(${g.dy}px)`;
   }, {passive: false});
   sh.addEventListener('touchend', () => {
     if (!g || !g.tire) { g = null; return; }
-    const ferme = g.dy > 110; g = null;
+    const v = g.v.lire(), ferme = g.dy > 110 || (g.dy > 24 && v > .5); g = null;
     sh.style.transition = '';
-    if (ferme && fermerDlg) { sh.style.transform = 'translateY(100%)'; setTimeout(() => fermerDlg && fermerDlg(), 180); }
+    if (ferme && fermerDlg) fermerDlg();   // la copie de la feuille finit la descente
     else sh.style.transform = '';
   });
   /* Le fond ne défile jamais : seul le contenu de la feuille bouge */
@@ -117,7 +129,8 @@ document.addEventListener('click', keepAwake);
 let cur = null;      // projet ouvert
 let urls = [];       // URLs d'images à libérer
 let photoList = [];
-let thumbs = [];     // URLs des couvertures de la liste
+const vignettes = new Map();   // photo de couverture déjà montrée : id de projet -> {cle, url}, pour réafficher la liste sans clignoter
+const PELOTE = '<i class="ico yarn def" aria-hidden="true"></i>';
 let ravCherche = new Set();   // projets Ravelry déjà interrogés pour leur photo pendant cette visite
 async function fillThumbs(projets) {
   for (const p of projets) {
@@ -125,8 +138,10 @@ async function fillThumbs(projets) {
       const el = document.querySelector(`[data-ph="${CSS.escape(p.id)}"]`);
       if (!el || cur) continue;
       const ph = (await S.listPhotos(p.id)).sort((a, b) => a.t - b.t)[0];
+      const deja = vignettes.get(p.id);
+      if (ph && deja && deja.cle === ph.id) continue;
       let u = '';
-      if (ph) { u = URL.createObjectURL(ph.blob); thumbs.push(u); }
+      if (ph) u = URL.createObjectURL(ph.blob);
       else {
         /* Projet relié à Ravelry sans photo connue : on va la chercher une fois (si connecté et en ligne). */
         if (!p.ravelry.photo && p.ravelry.id && R.pret && R.connecte() && navigator.onLine !== false && !ravCherche.has(p.id)) {
@@ -136,12 +151,16 @@ async function fillThumbs(projets) {
         }
         u = p.ravelry.photo;   // photo Ravelry (gardée en cache par sw.js pour le hors ligne)
       }
-      if (!u || cur || !el.isConnected) continue;
-      const img = new Image(), def = el.querySelector('.def');
+      if (deja && deja.url === u) continue;
+      const garder = v => { if (deja && deja.url.startsWith('blob:')) URL.revokeObjectURL(deja.url); if (v) vignettes.set(p.id, v); else vignettes.delete(p.id); };
+      const pelote = () => { const i = el.querySelector('img'); if (i) i.outerHTML = PELOTE; };
+      if (!u) { garder(null); pelote(); continue; }
+      if (cur || !el.isConnected) { if (ph) URL.revokeObjectURL(u); continue; }
+      const img = new Image();
       img.alt = ''; img.decoding = 'async';
       /* Photo du téléphone illisible : on essaie la photo Ravelry, sinon la pelote. */
-      img.onerror = () => { if (ph && p.ravelry.photo && img.src !== p.ravelry.photo) img.src = p.ravelry.photo; else if (img.isConnected) img.replaceWith(def); };
-      img.onload = () => def.replaceWith(img);
+      img.onerror = () => { if (ph && p.ravelry.photo && img.src !== p.ravelry.photo) img.src = p.ravelry.photo; else { garder(null); pelote(); } };
+      img.onload = () => { garder({cle: ph ? ph.id : u, url: img.src}); const a = el.querySelector('img,.def'); if (a && a !== img) a.replaceWith(img); };
       img.src = u;
     } catch (e) {}
   }
@@ -151,16 +170,24 @@ const save = () => S.saveProjet(cur);
 /* ---------- Liste des projets ---------- */
 /* ---------- Navigation : onglets du bas (Projets / Laines / Profil) et vue projet ---------- */
 let vue = 'liste';
+const ONGLETS = {liste: 'navProjets', laines: 'navLaines', profil: 'navProfil'};
 function montrer(v) {
-  vue = v;
+  const avant = vue; vue = v;
   $('list-view').hidden = v !== 'liste'; $('laines-view').hidden = v !== 'laines'; $('profil-view').hidden = v !== 'profil'; $('proj-view').hidden = v !== 'projet';
   $('tabbar').hidden = v === 'projet';
-  for (const [id, x] of [['navProjets', 'liste'], ['navLaines', 'laines'], ['navProfil', 'profil']]) {
+  for (const [x, id] of Object.entries(ONGLETS)) {
     $(id).classList.toggle('on', v === x);
     if (v === x) $(id).setAttribute('aria-current', 'page'); else $(id).removeAttribute('aria-current');
   }
   if (v !== 'projet') { $('back').hidden = $('menu').hidden = true; $('top').className = 'home ' + v; }
   else masquerRappel();
+  if (avant !== v && ONGLETS[avant] && ONGLETS[v]) {   // d'un onglet à l'autre : l'étiquette glisse, l'écran arrive du même côté
+    const ordre = Object.keys(ONGLETS), sens = Math.sign(ordre.indexOf(v) - ordre.indexOf(avant));
+    M.etiquette($(ONGLETS[avant]), $(ONGLETS[v]));
+    M.anime($(ONGLETS[v]).querySelector('.ico'), [{scale: .8}, {scale: 1.08, offset: .5}, {scale: 1}], 340);
+    M.arrive($(v === 'liste' ? 'list-view' : v + '-view'), sens * 18);
+    M.arrive($('top').querySelector('.wrap'), sens * 8);
+  }
 }
 $('navProjets').onclick = () => { if (vue === 'liste') window.scrollTo({top: 0, behavior: 'smooth'}); else showList(); };
 $('navLaines').onclick = () => { if (vue === 'laines') window.scrollTo({top: 0, behavior: 'smooth'}); else showLaines(); };
@@ -171,21 +198,32 @@ const STATUTS = {encours: 'En cours', pause: 'En pause', fini: 'Terminé', detri
 const PLURIEL = {encours: 'En cours', pause: 'En pause', fini: 'Terminés', detricote: 'Détricotés'};
 let projetsVus = [], pFiltre = 'encours', pDemande = '';
 const plat = t => String(t || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
-async function showList() {
-  cur = null; stopTick(); fermerSwipe();
-  const projets = projetsVus = await S.listProjets(), n = projets.length;
-  $('title').textContent = 'Carnet de tricot';
-  const actifs = projets.filter(p => p.statut === 'encours').length;
-  $('sub').innerHTML = n
-    ? `<span class="stat"><b>${actifs}</b> en cours</span><span class="stat"><b>${fmtDur(projets.reduce((a, p) => a + elapsed(p), 0))}</b> de tricot</span>`
+let listeY = 0;   // hauteur de la liste au moment d'ouvrir un projet, pour la retrouver au retour
+/* `t` : le vrai bandeau, ou sa copie pendant le geste de retour. */
+function bandeauListe(t) {
+  const n = projetsVus.length, actifs = projetsVus.filter(p => p.statut === 'encours').length;
+  t.className = 'home liste';
+  t.querySelector('#back').hidden = t.querySelector('#menu').hidden = true;
+  t.querySelector('#title').textContent = 'Carnet de tricot';
+  t.querySelector('#sub').innerHTML = n
+    ? `<span class="stat"><b>${actifs}</b> en cours</span><span class="stat"><b>${fmtDur(projetsVus.reduce((a, p) => a + elapsed(p), 0))}</b> de tricot</span>`
     : 'Compte tes rangs, note tes avancées';
-  montrer('liste');
+}
+function remplirListe() {
+  const n = projetsVus.length;
   $('empty').hidden = $('newBox').hidden = n > 0;
   $('pOutils').hidden = $('pFiltres').hidden = $('pRanger').hidden = !n;
   $('ravImport').hidden = !(R.pret && R.connecte());
   listerProjets();
+}
+async function showList(y = 0) {
+  cur = null; stopTick(); fermerSwipe();
+  projetsVus = await S.listProjets();
+  bandeauListe($('top'));
+  montrer('liste');
+  remplirListe();
   if (location.hash) history.replaceState(null, '', location.pathname);
-  window.scrollTo(0, 0);
+  window.scrollTo(0, y);
 }
 function listerProjets() {
   fermerSwipe();
@@ -201,17 +239,16 @@ function listerProjets() {
   v.sort(tri === 'nom' ? (a, b) => a.nom.localeCompare(b.nom, 'fr') : tri === 'temps' ? (a, b) => elapsed(b) - elapsed(a) : (a, b) => (b.maj || 0) - (a.maj || 0));
   $('pCompte').textContent = v.length + ' ' + mot(v.length, 'projet');
   $('pVide').hidden = v.length > 0 || !projetsVus.length; $('pVide').textContent = 'Aucun projet ne correspond.';
-  thumbs.forEach(u => URL.revokeObjectURL(u)); thumbs = [];
   $('projects').innerHTML = v.map(p => {
     const m = p.motif, t = elapsed(p), encours = p.statut === 'encours';
     const infos = [encours ? '' : STATUTS[p.statut], encours || p.rangs ? 'Rang ' + p.rangs : '', encours && m.parMotif ? `motif ${m.ligne}/${m.parMotif}` : '', encours || t ? fmtDur(t) : '', p.temps.depuis ? 'chrono en marche' : ''].filter(Boolean).join(' · ');
     return `<li class="swipe"><div class="actions"><button class="act ren" data-ren="${esc(p.id)}" tabindex="-1">Renommer</button><button class="act del" data-del="${esc(p.id)}" tabindex="-1">Supprimer</button></div><button class="pcard" data-id="${esc(p.id)}">
-    <span class="thumb" data-ph="${esc(p.id)}"><i class="ico yarn def" aria-hidden="true"></i>${p.temps.depuis ? '<i class="live"></i>' : ''}</span>
-    <span class="ct"><strong>${esc(p.nom)}</strong><span>${infos}</span></span></button></li>`;
+    <span class="thumb" data-ph="${esc(p.id)}">${vignettes.has(p.id) ? `<img src="${esc(vignettes.get(p.id).url)}" alt="">` : PELOTE}${p.temps.depuis ? '<i class="live"></i>' : ''}</span>
+    <span class="ct"><strong>${esc(p.nom)}</strong><span>${infos}</span></span>${M.marque}</button></li>`;
   }).join('');
   fillThumbs(v);
 }
-$('pFiltres').onclick = e => { const b = e.target.closest('[data-statut]'); if (!b) return; pFiltre = b.dataset.statut; pDemande = $('pCherche').value = ''; listerProjets(); };
+$('pFiltres').onclick = e => { const b = e.target.closest('[data-statut]'); if (!b) return; pFiltre = b.dataset.statut; pDemande = $('pCherche').value = ''; listerProjets(); M.arrive($('projects'), 0, 6, 220); };
 $('pCherche').oninput = e => { pDemande = e.target.value; listerProjets(); };
 $('pTri').onchange = listerProjets;
 $('pAjouter').onclick = async () => {
@@ -224,7 +261,7 @@ $('projects').onclick = async e => {
   if (b.dataset.ren) { fermerSwipe(); return renommer(b.dataset.ren); }
   if (b.dataset.del) { fermerSwipe(); return supprimer(b.dataset.del); }
   if (ouvert) { fermerSwipe(); return; }   // un toucher referme la carte ouverte
-  open(b.dataset.id);
+  open(b.dataset.id, b);
 };
 async function renommer(id) {
   const p = await S.getProjet(id); if (!p) return;
@@ -283,77 +320,117 @@ async function lacher(ok) {
   el.classList.remove('tourne', 'pret'); el.style.transform = '';
   setTimeout(() => { el.hidden = true; }, 250);
 }
-/* Retour aux projets en glissant vers la droite n'importe où sur la page d'un projet :
- * la page suit le doigt (freinée), une bulle « ‹ Projets » sort du bord et devient brique quand on peut lâcher. */
-const SEUIL_RETOUR = 80;
-function bulleRetour() {
-  let b = $('retour');
-  if (!b) { b = document.createElement('div'); b.id = 'retour'; b.setAttribute('aria-hidden', 'true'); b.innerHTML = '<span>‹</span> Projets'; document.body.appendChild(b); }
-  return b;
+/* Copie de la liste (bandeau, projets, barre du bas), posée sur la page (ouverture) ou dessous (retour). */
+function copieListe(y, dessus) {
+  const t = $('top').cloneNode(true), l = $('list-view').cloneNode(true), b = $('tabbar').cloneNode(true);
+  bandeauListe(t); t.removeAttribute('style'); l.hidden = b.hidden = false;
+  b.querySelectorAll('button').forEach(x => x.classList.toggle('on', x.id === 'navProjets'));
+  for (const id of ['pCherche', 'pTri']) l.querySelector('#' + id).value = $(id).value;
+  return M.copier([t, l], b, y, dessus);
 }
-function retourSuit(dx) {
-  const p = Math.min(1, dx / SEUIL_RETOUR), b = bulleRetour(), x = Math.min(dx, 160) * .45;
-  for (const el of [$('proj-view'), $('top')]) { el.style.transition = 'none'; el.style.transform = `translateX(${x}px)`; el.style.opacity = 1 - p * .25; }
-  b.style.transition = 'none'; b.style.opacity = p; b.style.transform = `translate(${-110 + p * 126}px, -50%) scale(${.8 + p * .2})`;
-  b.classList.toggle('pret', dx > SEUIL_RETOUR);
+/* Retour aux projets en glissant vers la droite n'importe où sur la page d'un projet, ou avec la flèche :
+ * la page suit le doigt, la liste est déjà visible dessous et avance avec elle. */
+let retourX = null;   // null : pas de retour en cours
+const enPage = () => [$('proj-view'), $('top')];
+const etroit = () => innerWidth <= 720;   // sur grand écran la page ne couvre pas toute la largeur : retour simple
+function retourSuit(x) {
+  if (retourX === null) {
+    const i = projetsVus.findIndex(p => p.id === cur.id);
+    if (i < 0) projetsVus.push(cur); else projetsVus[i] = cur;
+    remplirListe(); copieListe(listeY); document.body.classList.add('glisse');
+  }
+  retourX = Math.max(0, x);
+  const p = Math.min(1, retourX / innerWidth), c = $('copie');
+  enPage().forEach(el => { el.style.transform = `translateX(${retourX}px)`; });
+  c.style.transform = `translateX(${(p - 1) * 25}%)`; c.lastElementChild.style.opacity = (1 - p) * .16;
 }
-function retourLache(ok) {
-  const b = bulleRetour(), els = [$('proj-view'), $('top')];
-  b.style.transition = ''; els.forEach(el => { el.style.transition = 'transform .18s ease-in, opacity .18s'; });
-  if (!ok) { els.forEach(el => { el.style.transform = ''; el.style.opacity = ''; }); b.style.opacity = 0; b.style.transform = 'translate(-110px, -50%)'; return; }
-  els.forEach(el => { el.style.transform = 'translateX(60%)'; el.style.opacity = 0; });
-  setTimeout(() => {
-    els.forEach(el => { el.style.transition = 'none'; el.style.transform = ''; el.style.opacity = ''; });
-    b.style.opacity = 0; b.style.transform = 'translate(-110px, -50%)'; b.classList.remove('pret');
-    showList().then(() => { const lv = $('list-view'); lv.classList.remove('entre'); void lv.offsetWidth; lv.classList.add('entre'); });
-  }, 180);
+function rangerPage() { retourX = null; document.body.classList.remove('glisse'); enPage().forEach(el => { el.style.transform = ''; }); }
+let enRetour = false;   // la page finit de glisser : on n'accepte plus de geste
+async function retourLache(ok, v = 0) {
+  const L = innerWidth, de = retourX, a = ok ? L : 0, c = $('copie'), voile = c.lastElementChild;
+  /* Plus le geste est vif, plus la fin est courte. */
+  const duree = Math.round(Math.max(160, Math.min(340, Math.abs(a - de) / Math.max(1.1, Math.abs(v)))));
+  const depart = [c.style.transform, voile.style.opacity];
+  enRetour = true;
+  try {
+    retourSuit(a);
+    await Promise.all([...enPage().map(el => M.anime(el, [{transform: `translateX(${de}px)`}, {transform: `translateX(${a}px)`}], duree)),
+      M.anime(c, [{transform: depart[0]}, {transform: c.style.transform}], duree), M.anime(voile, [{opacity: depart[1]}, {opacity: voile.style.opacity}], duree)]);
+    if (ok) await showList(listeY);
+  } finally { rangerPage(); enRetour = false; }
+  /* La vraie liste est en place sous sa copie : on laisse ses photos s'afficher avant d'enlever la copie. */
+  if (ok) await new Promise(r => setTimeout(r, 90));
+  if ($('copie') === c) M.retirerCopie();
+}
+function retour() {
+  if (enRetour) return;
+  if (M.calme() || !etroit()) return showList(listeY);
+  retourSuit(0); return retourLache(true);
 }
 let ouvert = null;   // carte projet ouverte (actions visibles)
 function fermerSwipe() { if (ouvert) { ouvert.style.transform = ''; ouvert.closest('.swipe').classList.remove('ouvert'); ouvert = null; } }
-const avalerClic = el => el.addEventListener('click', ev => { ev.stopPropagation(); ev.preventDefault(); }, {once: true, capture: true});
+/* Après un glissement, ignore le clic que le navigateur enverrait dans la foulée. Safari n'en envoie souvent aucun :
+ * on n'attend pas plus longtemps, sinon c'est le toucher suivant qui serait perdu. */
+function avalerClic(el) {
+  const non = ev => { ev.stopPropagation(); ev.preventDefault(); };
+  el.addEventListener('click', non, {once: true, capture: true});
+  setTimeout(() => el.removeEventListener('click', non, {capture: true}), 80);
+}
 (() => {
   let g = null;   // geste en cours
   document.addEventListener('touchstart', e => {
     g = null;
-    if (e.touches.length !== 1 || !$('dlg').hidden || !$('viewer').hidden) return;
+    if (e.touches.length !== 1 || enRetour || !$('dlg').hidden || !$('viewer').hidden) return;
     const t = e.touches[0], carte = e.target.closest('.swipe .pcard');
     if (ouvert && !e.target.closest('.swipe.ouvert')) fermerSwipe();
-    g = {x: t.clientX, y: t.clientY, dx: 0, dy: 0, sens: null, haut: window.scrollY <= 0, carte, bord: vue === 'projet' && !e.target.closest('textarea,input,#photos,#notes'), cible: e.target, base: carte && carte === ouvert ? -LARGE_ACTIONS : 0};
+    g = {x: t.clientX, y: t.clientY, dx: 0, dy: 0, sens: null, haut: window.scrollY <= 0, carte, v: vitesse(), bord: vue === 'projet' && etroit() && !e.target.closest('textarea,input'), cible: e.target, base: carte && carte === ouvert ? -LARGE_ACTIONS : 0};
+    g.v.note(0);
   }, {passive: true});
   document.addEventListener('touchmove', e => {
     if (!g) return;
     const t = e.touches[0], dx = t.clientX - g.x, dy = t.clientY - g.y;
-    if (!g.sens) { if (Math.abs(dx) < 10 && Math.abs(dy) < 10) return; g.sens = Math.abs(dx) > Math.abs(dy) ? 'h' : 'v'; }
+    g.v.note(dx);
+    if (!g.sens) { if (Math.abs(dx) < 8 && Math.abs(dy) < 8) return; g.sens = Math.abs(dx) > Math.abs(dy) ? 'h' : 'v'; g.x0 = dx; }
     if (g.sens === 'v') {   // tirer vers le bas en haut de page : recharger
       if (!g.haut || dy <= 0 || !AUTONOME) return;
       e.preventDefault(); g.dy = dy; tirer(dy); return;
     }
-    g.dx = dx;
-    if (g.bord && dx > 0) {   // retour : la page glisse un peu, une bulle « ‹ Projets » sort du bord gauche
-      e.preventDefault(); retourSuit(dx);
-    } else if (g.bord) { g.dx = 0;
+    g.dx = dx - g.x0;   // on compte depuis le moment où le geste est reconnu : la page ne saute pas
+    if (g.bord && (g.dx > 0 || retourX !== null)) {
+      if (e.cancelable) e.preventDefault(); retourSuit(g.dx);
     } else if (g.carte) {
-      e.preventDefault();
-      const x = Math.min(0, Math.max(-LARGE_ACTIONS - 40, g.base + dx));
+      if (e.cancelable) e.preventDefault();
+      let x = g.base + g.dx;   // au-delà des boutons, ou vers la droite, la carte résiste
+      if (x > 0) x *= .15; else if (x < -LARGE_ACTIONS) x = -LARGE_ACTIONS + (x + LARGE_ACTIONS) * .2;
+      g.carte.closest('.swipe').classList.add('tire');
       g.carte.style.transition = 'none'; g.carte.style.transform = `translateX(${x}px)`;
     }
   }, {passive: false});
-  document.addEventListener('touchend', () => {
-    if (g && g.sens === 'v' && g.dy) { const ok = g.dy > SEUIL_TIRER; g = null; return lacher(ok); }
+  const finir = annule => {
+    if (g && g.sens === 'v' && g.dy) { const ok = !annule && g.dy > SEUIL_TIRER; g = null; return lacher(ok); }
     if (!g || g.sens !== 'h') { g = null; return; }
-    const {dx, carte, bord, base, cible} = g; g = null;
-    if (bord) { if (dx > 0) { avalerClic(cible); retourLache(dx > SEUIL_RETOUR); } return; }
+    const {dx, carte, bord, base, cible} = g, v = g.v.lire(); g = null;
+    if (bord) {
+      if (retourX === null) return;
+      avalerClic(cible);
+      retourLache(!annule && (v > .35 || (v > -.2 && dx > innerWidth * .33)), v);
+      return;
+    }
     if (!carte) return;
-    carte.style.transition = '';
+    carte.style.transition = ''; carte.closest('.swipe').classList.remove('tire');
     avalerClic(carte);
-    if (base + dx < -70) {
+    /* Un petit coup vif décide ; sinon, un cinquième du chemin suffit dans un sens comme dans l'autre. */
+    const ouvre = annule ? !!base : Math.abs(v) > .2 ? v < 0 : base ? dx < LARGE_ACTIONS / 5 : dx < -LARGE_ACTIONS / 5;
+    if (ouvre) {
       if (ouvert && ouvert !== carte) fermerSwipe();
       carte.style.transform = `translateX(${-LARGE_ACTIONS}px)`; carte.closest('.swipe').classList.add('ouvert'); ouvert = carte;
     } else {
       carte.style.transform = ''; carte.closest('.swipe').classList.remove('ouvert');
       if (ouvert === carte) ouvert = null;
     }
-  });
+  };
+  document.addEventListener('touchend', () => finir(false));
+  document.addEventListener('touchcancel', () => finir(true));
 })();
 $('ravImport').onclick = () => ravImporter();
 $('new').onclick = async () => {
@@ -366,19 +443,28 @@ $('new').onclick = async () => {
 };
 
 /* ---------- Vue projet ---------- */
-async function open(id) {
+/* `carte` : la carte touchée dans la liste, qui s'agrandit jusqu'à devenir la page. */
+async function open(id, carte) {
   const p = await S.getProjet(id);
   if (!p) return showList();
+  const avant = vue;
+  if (avant !== 'projet') listeY = avant === 'liste' ? window.scrollY : 0;
+  if (!projetsVus.length) projetsVus = await S.listProjets();   // ouvert directement : la liste doit être prête pour le retour
+  const cadre = carte && carte.isConnected && etroit() && !M.calme() ? carte.getBoundingClientRect() : null;
+  if (cadre) copieListe(listeY, true);
   cur = p;
   $('title').textContent = p.nom; $('statut').textContent = STATUTS[p.statut];
   montrer('projet');
   $('top').className = 'top'; $('sub').textContent = '';
   $('back').hidden = $('menu').hidden = false;
   history.replaceState(null, '', '#p-' + id);
-  render(); renderRavelry(); renderInfos(); renderNotes(); await loadPhotos(); tab(false); startTick();
+  render(); renderRavelry(); renderInfos(); renderNotes(); tab(false); startTick();
   window.scrollTo(0, 0); keepAwake();
+  if (cadre) M.agrandir(cadre);
+  if (avant !== 'projet') M.arrive($('proj-view'), 0, 12, 340);
+  await loadPhotos();
 }
-$('back').onclick = showList;
+$('back').onclick = retour;
 
 function render() {
   const p = cur, m = p.motif;
@@ -396,16 +482,17 @@ $('rowPlus').onclick = () => {
   if (m.parMotif) { m.ligne++; if (m.ligne > m.parMotif) { m.ligne = 1; m.rep++; toast('Motif terminé, répétition ' + m.rep, true); } }
   if (m.total && m.rep > m.total) toast('Toutes les répétitions sont faites !', true);
   render(); save(); compter('r', 1);
-  const r = $('rows'); r.classList.remove('bump'); void r.offsetWidth; r.classList.add('bump');
+  M.roule($('rows'), 1);
 };
 $('rowMinus').onclick = () => {
   const p = cur, m = p.motif; if (p.rangs <= 0) return;
   p.rangs--; compter('r', -1);
   if (m.parMotif) { m.ligne--; if (m.ligne < 1) { if (m.rep > 1) { m.rep--; m.ligne = m.parMotif; } else m.ligne = 1; } }
-  render(); save();
+  render(); save(); M.roule($('rows'), -1);
 };
-$('motifPlus').onclick = () => { cur.motif.rep++; cur.motif.ligne = 1; render(); save(); };
-$('motifMinus').onclick = () => { if (cur.motif.rep > 1) { cur.motif.rep--; cur.motif.ligne = 1; render(); save(); } };
+$('motifPlus').onclick = () => { cur.motif.rep++; cur.motif.ligne = 1; render(); save(); M.roule($('motif'), 1); };
+$('motifMinus').onclick = () => { if (cur.motif.rep > 1) { cur.motif.rep--; cur.motif.ligne = 1; render(); save(); M.roule($('motif'), -1); } };
+M.sensible($('rowPlus'), $('rowMinus'), $('motifPlus'), $('motifMinus'), $('timeBtn'));
 $('motifSet').onclick = async () => {
   const m = cur.motif;
   const r = await ask({title: 'Réglages du motif',
@@ -429,7 +516,7 @@ function renderTime() {
   if (!cur) return;
   $('time').textContent = fmtTime(elapsed(cur));
   const on = !!cur.temps.depuis;
-  $('timeBtn').textContent = on ? 'Pause' : (cur.temps.total ? 'Reprendre' : 'Démarrer');
+  $('timeBtn').firstElementChild.textContent = on ? 'Pause' : (cur.temps.total ? 'Reprendre' : 'Démarrer');
   $('timeBtn').classList.toggle('on', on);
 }
 function startTick() { stopTick(); tick = setInterval(renderTime, 1000); }
@@ -737,8 +824,14 @@ function tab(photos) {
   $('tabNotes').setAttribute('aria-selected', !photos); $('tabPhotos').setAttribute('aria-selected', photos);
   $('notesPane').hidden = photos; $('photosPane').hidden = !photos;
 }
-$('tabNotes').onclick = () => tab(false);
-$('tabPhotos').onclick = () => tab(true);
+const choisirTab = photos => {
+  const avant = $('tabPhotos').classList.contains('on'); if (avant === photos) return;
+  tab(photos);
+  M.etiquette($(photos ? 'tabNotes' : 'tabPhotos'), $(photos ? 'tabPhotos' : 'tabNotes'));
+  M.arrive($(photos ? 'photosPane' : 'notesPane'), photos ? 14 : -14);
+};
+$('tabNotes').onclick = () => choisirTab(false);
+$('tabPhotos').onclick = () => choisirTab(true);
 
 /* ---------- Notes ---------- */
 function renderNotes() {
