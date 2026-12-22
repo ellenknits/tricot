@@ -233,7 +233,9 @@ textarea,.sheet input[type=text],.sheet input[type=number],.sheet input[type=url
   .bar i{background:repeating-linear-gradient(-45deg,#b83a24 0 6px,#cf5a3f 6px 12px)}
   .stat:first-child{background:var(--beurre)}
   /* Bleu canard en accent : zone Compte Ravelry et une tuile des stats */
-  .kicker,.ct .kicker{background:var(--canard);color:var(--papier)}
+  .kicker,.ct .kicker{background:var(--canard);color:#fff}
+  /* Onglet actif de la barre du bas : abricot */
+  .tabbar .on::before{background:var(--jaune)}
   .avatar{background:var(--canard)}
   .tuiles div:nth-child(4){background:var(--canard);color:#fff}
   .tuiles div:nth-child(4) b,.tuiles div:nth-child(4) small{color:#fff}
