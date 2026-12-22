@@ -50,10 +50,6 @@
     <p id="stashVide" class="hint" hidden>Ajoute tes pelotes pour savoir ce que tu as, et combien ça pèse.</p>
     <div id="stashStats" hidden></div>
   </section>
-  <section id="stashRav" class="box stashrav" aria-label="Ravelry" hidden>
-    <div class="mh"><h2><span class="rpast" aria-hidden="true">R</span>Ravelry</h2><button id="stashImport" class="link" hidden></button></div>
-    <p id="stashRavTxt" role="status"></p>
-  </section>
 
   <section class="partie" aria-labelledby="mesLaines">
   <h2 id="mesLaines">Mes laines</h2>
@@ -108,7 +104,6 @@
 </main>
 
 <main id="proj-view" hidden>
-  <button id="statut" class="statut" aria-label="Changer le statut"></button>
   <section class="counter" aria-label="Compteur de rangs">
     <div class="num"><span id="rows" aria-live="polite">0</span><small id="rowsLbl">rang</small></div>
     <div class="gestes">
@@ -135,9 +130,10 @@
     <button id="timeBtn" class="go">Démarrer</button>
   </section>
 
-  <section id="patron" class="partie" aria-labelledby="patronT" hidden>
+  <section id="patron" class="partie" aria-labelledby="patronT">
     <h2 id="patronT">Détails du patron</h2>
     <div class="box infos">
+      <div class="lstatut"><span id="statutLbl">Statut</span><button id="statut" class="statut" aria-labelledby="statutLbl statut"></button></div>
       <div id="ravInfos"></div>
       <a id="ravLink" class="ravlink" target="_blank" rel="noopener" hidden></a>
     </div>

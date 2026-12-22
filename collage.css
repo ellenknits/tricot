@@ -339,7 +339,7 @@ header.top h1{font-size:19px}
 .big.nuage::before{width:22px;height:22px;margin-right:8px}
 
 /* Compteur : le seul grand élément de l'application. « −1 » à gauche, « +1 rang » sous le pouce */
-.counter{padding:14px 0 0}
+.counter{padding:22px 0 0}
 .num{gap:8px}
 .num span{font-size:96px;line-height:.95}
 .num small{font-size:20px}
@@ -350,7 +350,7 @@ header.top h1{font-size:19px}
 .counter .brin{display:none}
 
 /* Statut du projet : une étiquette à toucher */
-.statut{display:flex;align-items:center;gap:6px;margin:12px auto -4px;min-height:32px;padding:0 10px;position:relative;font-size:13px;font-weight:600;background:light-dark(#f7dcc7,var(--card));border:var(--fin) solid var(--trait);border-radius:var(--r);box-shadow:var(--ombre-b)}
+.statut{display:flex;align-items:center;gap:6px;min-height:32px;padding:0 10px;position:relative;font-size:13px;font-weight:600;background:light-dark(#f7dcc7,var(--card));border:var(--fin) solid var(--trait);border-radius:var(--r);box-shadow:var(--ombre-b)}
 .statut::before{content:"";position:absolute;inset:-7px -8px}
 .statut::after{content:"";width:6px;height:6px;border:solid currentColor;border-width:0 1.75px 1.75px 0;transform:translateY(-2px) rotate(45deg)}
 .sheet .btns.menu .coche{display:flex;align-items:center;font-weight:700;justify-content:space-between}
@@ -434,8 +434,9 @@ textarea{font-size:16px;padding:10px 12px;margin-bottom:8px}
 .tabbar .carnetico{--ligne:url(icons/doodle/carnet-trait.svg)}.tabbar .yarn{--ligne:url(icons/doodle/pelote-trait.svg)}.tabbar .profil{--ligne:url(icons/doodle/profil-trait.svg)}
 .tabbar .on::before{inset:0 max(8px,calc(50% - 46px));border-width:var(--fin);box-shadow:var(--ombre-b)}
 /* Messages : en haut, dans le bandeau, là où il n'y a rien à lire ni à toucher */
-#toast{top:calc(var(--safe-t) + 8px);bottom:auto;transform:translate(-50%,calc(-100% - var(--safe-t) - 16px));width:max-content;max-width:calc(100vw - 24px);font-size:15px;line-height:1.3;padding:9px 14px;border-width:var(--fin);box-shadow:var(--ombre-b)}
-#toast.on{transform:translate(-50%,0)}
+#toast{top:calc(var(--safe-t) + 14px);bottom:auto;left:12px;right:12px;max-width:560px;margin:0 auto;min-height:52px;display:flex;align-items:center;gap:10px;transform:translateY(calc(-100% - var(--safe-t) - 24px));font-size:15px;line-height:1.3;text-align:start;padding:8px 14px;border-width:var(--fin);box-shadow:var(--ombre-b)}
+#toast.ok::before{content:"";flex:none;width:26px;height:26px;border-radius:50%;background:#4f7d4a url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 26 26' fill='none' stroke='%23fff' stroke-width='2.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m7.5 13.5 3.8 3.7 7.2-8'/%3E%3C/svg%3E")}
+#toast.on{transform:none}
 .rappel{bottom:calc(66px + var(--safe-b));padding:12px;border-width:var(--fin)}
 .rappel .ico{width:28px;height:28px}
 .rappel p{font-size:15px}
@@ -473,8 +474,15 @@ textarea{font-size:16px;padding:10px 12px;margin-bottom:8px}
 .pastille{width:32px;height:32px;font-size:17px}
 
 /* Import groupé */
-.igroupe{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-top:6px}
-#dlg .igroupe h3{margin:0}
+.lstatut{display:flex;align-items:center;gap:12px;font:italic 500 15px/1.35 var(--titre);color:var(--mute)}
+.lstatut .statut{font-family:var(--texte);font-style:normal;color:var(--ink)}
+#ravInfos:not([hidden]){margin-top:12px;padding-top:10px;border-top:1px solid var(--line)}
+.sheet .igroupe{display:flex;align-items:center;gap:10px;min-height:44px;margin:6px 0 0;padding-right:11px;font-size:14px;font-weight:600;color:var(--ink)}
+#dlg .igroupe h3{margin:0;flex:1}
+.igroupe small{font:500 14px/1 var(--texte);color:var(--mute);margin-left:4px}
+.igroupe input{width:26px;height:26px;margin:0;flex:none;accent-color:#b83a24}
+.igroupe input:indeterminate{accent-color:#7a6a5e}
 .ibas{position:sticky;bottom:0;background:var(--bg);padding:10px 0 4px}
 .lvide{padding:24px 0;text-align:center;color:var(--mute)}
 @media (prefers-color-scheme:dark){.ct .kicker{background:#548687;color:#fff}}
+.btns.menu:empty{display:none}

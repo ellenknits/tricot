@@ -6,18 +6,18 @@
 .photoico{--img:url(icons/doodle/photo.svg)}
 @media (prefers-color-scheme:dark){.carnetico{--img:url(icons/doodle/carnet-creme.svg)}.photoico{--img:url(icons/doodle/photo-creme.svg)}}
 
-/* ---------- Cartes « Mon stash » et « Ravelry », construites comme « Motif » et « Temps passé » ---------- */
+/* ---------- Carte « Mon stash », construite comme « Motif » et « Temps passé » ---------- */
 #laines-view .box:first-child{margin-top:0}
 .stash .mh h2{background:light-dark(#ffffc7,#ffd75e)}
-.stashrav .mh h2{background:var(--bleu);color:#fff}
-.stash .chiffres{border:0;background:none;margin-top:10px}
+.stash{padding:16px 16px 20px}
+.stash .chiffres{border:0;background:none;margin-top:18px}
 .stash .chiffres>span{padding:2px 4px}
-.stash .bande{margin-top:10px}
-.stashrav p{font-size:14px;line-height:1.4;color:var(--mute);margin-top:8px}
-.stashrav .mh .rpast{width:18px;height:18px;font-size:11px;border:0;background:#fff;color:var(--bleu)}
+.stashcoul{margin:20px 0 8px;padding-top:16px;border-top:1px solid var(--line);font-size:14px;font-weight:600}
 .chiffres>span{display:grid;justify-items:center;text-align:center;padding:10px 4px}
 .chiffres>span+span{border-left:1px solid var(--line)}
 .stash .chiffres b,#dlg .chiffres b{font-size:var(--l-chiffre)}
+.stash .chiffres b{font-size:22px}
+.stash .chiffres small{margin-top:4px}
 .bande{display:flex;height:16px;border:1.25px solid var(--trait);border-radius:var(--r);overflow:hidden}
 .rpast{display:grid;place-items:center;width:26px;height:26px;border-radius:50%;background:var(--bleu);color:#fff;border:1.25px solid var(--trait);font:700 14px/1 var(--texte)}
 
@@ -96,3 +96,5 @@
 .fichel dt{color:var(--mute)}
 .fichel dd{margin:0;font-weight:600;overflow-wrap:anywhere}
 #dlgBody>.btns .link{justify-self:center}
+#lImport{gap:8px}
+#lImport .rpast{width:22px;height:22px;font-size:12px}
