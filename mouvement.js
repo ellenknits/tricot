@@ -49,26 +49,27 @@ function sortirFeuille(dlg) {
   anime(c, [{backgroundColor: getComputedStyle(dlg).backgroundColor}, {backgroundColor: 'transparent'}], 260, {fill: 'forwards'}).then(() => { if (fantome === c) oublierFantome(); });
 }
 
-/* ---------- Copie d'un écran, posée sur ou sous la page le temps d'une transition ---------- */
+/* ---------- Copie d'un écran, posée sous la page le temps d'une transition ---------- */
 let copie = null;
 function retirerCopie() { if (copie) { copie.remove(); copie = null; } }
-function copier(elements, barre, y, dessus) {
+function copier(elements, barre, y) {
   retirerCopie();
-  const c = document.createElement('div'); c.id = 'copie'; c.className = dessus ? 'dessus' : ''; c.inert = true; c.setAttribute('aria-hidden', 'true');
+  const c = document.createElement('div'); c.id = 'copie'; c.inert = true; c.setAttribute('aria-hidden', 'true');
   const d = document.createElement('div'); d.className = 'defile'; d.append(...elements);
   const v = document.createElement('div'); v.className = 'voile';
   c.append(d, barre, v); document.body.append(c); d.scrollTop = y;
   return copie = c;
 }
-/* La carte touchée s'agrandit jusqu'à devenir la page : on perce dans la copie un trou qui part de la carte. */
-function agrandir(r) {
-  const c = copie; if (!c) return;
-  const L = innerWidth, H = innerHeight, trou = (g, h, d, b) => `polygon(evenodd,0px 0px,${L}px 0px,${L}px ${H}px,0px ${H}px,0px 0px,${g}px ${h}px,${g}px ${b}px,${d}px ${b}px,${d}px ${h}px,${g}px ${h}px)`;
-  const cadre = document.createElement('div'); cadre.className = 'cadre'; document.body.append(cadre);
-  const boite = (g, h, l, t) => ({left: g + 'px', top: h + 'px', width: l + 'px', height: t + 'px'});
-  anime(cadre, [{...boite(r.left, r.top, r.width, r.height), opacity: 1}, {...boite(0, 0, L, H), opacity: 0}], 340).then(() => cadre.remove());
-  return anime(c, [{clipPath: trou(r.left, r.top, r.right, r.bottom)}, {clipPath: trou(0, 0, L, H)}], 340, {fill: 'forwards'}).then(() => { if (copie === c) retirerCopie(); });
+/* La feuille du bas s'ouvre en grandissant depuis le bouton touché. À appeler juste après l'avoir affichée. */
+function deployer(dlg, bouton) {
+  if (calme() || dlg.hidden) return;
+  dlg.classList.add('deploie');   // coupe la montée habituelle
+  const f = dlg.firstElementChild, de = bouton.getBoundingClientRect(), a = f.getBoundingClientRect(), cadre = document.createElement('div');
+  cadre.className = 'cadre'; dlg.append(cadre);
+  const boite = r => ({left: r.left + 'px', top: r.top + 'px', width: r.width + 'px', height: r.height + 'px'});
+  anime(cadre, [boite(de), boite(a)], 320, {fill: 'forwards'});
+  anime(f, [{opacity: 0}, {opacity: 0, offset: .4}, {opacity: 1}], 320, {easing: 'linear'}).then(() => { cadre.remove(); dlg.classList.remove('deploie'); });
 }
 
-return {DOUX, calme, anime, arrive, roule, etiquette, marque, sensible, sortirFeuille, oublierFantome, copier, retirerCopie, agrandir};
+return {DOUX, calme, anime, arrive, roule, etiquette, marque, sensible, sortirFeuille, oublierFantome, copier, retirerCopie, deployer};
 })();

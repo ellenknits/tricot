@@ -24,6 +24,7 @@ function ask({title = '', text = '', html = '', fields = [], buttons = [{label: 
       fields.map((f, i) => `<label for="f${i}">${esc(f.label)}</label><input id="f${i}" type="${f.type || 'text'}" ${f.type === 'number' ? 'inputmode="numeric" min="0"' : ''} value="${esc(f.value ?? '')}" placeholder="${esc(f.placeholder || '')}" autocomplete="off" autocapitalize="${f.type === 'url' ? 'off' : 'sentences'}">`).join('');
     $('dlgBtns').classList.toggle('menu', buttons.length > 3);   // un menu : des lignes, pas une pile de gros boutons
     $('dlgBtns').innerHTML = buttons.map((b, i) => `<button class="big ${b.cls || ''}" data-i="${i}">${esc(b.label)}</button>`).join('');
+    M.sensible(...$('dlgBtns').querySelectorAll('.primary'));
     $('dlg').hidden = false; bloquerPage(true);
     const sh = $('dlg').firstElementChild; sh.scrollTop = 0; sh.style.transform = '';
     const first = $('f0'); if (first) setTimeout(() => { first.focus(); first.select && first.select(); }, 50);
@@ -60,6 +61,7 @@ function feuille(html) {
   M.oublierFantome();
   $('dlgBody').innerHTML = html; $('dlgBtns').innerHTML = '';
   $('dlgBody').onclick = $('dlgBtns').onclick = null; $('dlg').onkeydown = e => { if (e.key === 'Escape') fermerFeuille(); };
+  M.sensible(...$('dlgBody').querySelectorAll('.big.primary'));
   $('dlg').hidden = false; bloquerPage(true);
   const sh = $('dlg').firstElementChild; sh.scrollTop = 0; sh.style.transform = '';
   fermerDlg = fermerFeuille;
@@ -253,7 +255,9 @@ $('pCherche').oninput = e => { pDemande = e.target.value; listerProjets(); };
 $('pTri').onchange = listerProjets;
 $('pAjouter').onclick = async () => {
   if (!R.pret) return $('new').onclick();
-  const c = await ask({title: 'Ajouter un projet', buttons: [{label: 'Nouveau projet', value: 'neuf', cls: 'primary'}, {label: R.connecte() ? 'Importer de Ravelry' : 'Me connecter à Ravelry', value: 'rav'}]});
+  const choix = ask({title: 'Ajouter un projet', buttons: [{label: 'Nouveau projet', value: 'neuf', cls: 'primary'}, {label: R.connecte() ? 'Importer de Ravelry' : 'Me connecter à Ravelry', value: 'rav'}]});
+  M.deployer($('dlg'), $('pAjouter'));
+  const c = await choix;
   if (c === 'neuf') $('new').onclick(); else if (c === 'rav') { if (R.connecte()) ravImporter(); else ravConnecter(); }
 };
 $('projects').onclick = async e => {
@@ -261,7 +265,7 @@ $('projects').onclick = async e => {
   if (b.dataset.ren) { fermerSwipe(); return renommer(b.dataset.ren); }
   if (b.dataset.del) { fermerSwipe(); return supprimer(b.dataset.del); }
   if (ouvert) { fermerSwipe(); return; }   // un toucher referme la carte ouverte
-  open(b.dataset.id, b);
+  open(b.dataset.id);
 };
 async function renommer(id) {
   const p = await S.getProjet(id); if (!p) return;
@@ -320,13 +324,13 @@ async function lacher(ok) {
   el.classList.remove('tourne', 'pret'); el.style.transform = '';
   setTimeout(() => { el.hidden = true; }, 250);
 }
-/* Copie de la liste (bandeau, projets, barre du bas), posée sur la page (ouverture) ou dessous (retour). */
-function copieListe(y, dessus) {
+/* Copie de la liste (bandeau, projets, barre du bas), posée sous la page d'un projet. */
+function copieListe(y) {
   const t = $('top').cloneNode(true), l = $('list-view').cloneNode(true), b = $('tabbar').cloneNode(true);
   bandeauListe(t); t.removeAttribute('style'); l.hidden = b.hidden = false;
   b.querySelectorAll('button').forEach(x => x.classList.toggle('on', x.id === 'navProjets'));
   for (const id of ['pCherche', 'pTri']) l.querySelector('#' + id).value = $(id).value;
-  return M.copier([t, l], b, y, dessus);
+  return M.copier([t, l], b, y);
 }
 /* Retour aux projets en glissant vers la droite n'importe où sur la page d'un projet, ou avec la flèche :
  * la page suit le doigt, la liste est déjà visible dessous et avance avec elle. */
@@ -443,15 +447,12 @@ $('new').onclick = async () => {
 };
 
 /* ---------- Vue projet ---------- */
-/* `carte` : la carte touchée dans la liste, qui s'agrandit jusqu'à devenir la page. */
-async function open(id, carte) {
+async function open(id) {
   const p = await S.getProjet(id);
   if (!p) return showList();
   const avant = vue;
   if (avant !== 'projet') listeY = avant === 'liste' ? window.scrollY : 0;
   if (!projetsVus.length) projetsVus = await S.listProjets();   // ouvert directement : la liste doit être prête pour le retour
-  const cadre = carte && carte.isConnected && etroit() && !M.calme() ? carte.getBoundingClientRect() : null;
-  if (cadre) copieListe(listeY, true);
   cur = p;
   $('title').textContent = p.nom; $('statut').textContent = STATUTS[p.statut];
   montrer('projet');
@@ -460,8 +461,9 @@ async function open(id, carte) {
   history.replaceState(null, '', '#p-' + id);
   render(); renderRavelry(); renderInfos(); renderNotes(); tab(false); startTick();
   window.scrollTo(0, 0); keepAwake();
-  if (cadre) M.agrandir(cadre);
-  if (avant !== 'projet') M.arrive($('proj-view'), 0, 12, 340);
+  /* Depuis la liste, la page entre par la droite et la recouvre : le geste de retour, à l'envers. */
+  if (avant === 'liste' && etroit() && !M.calme()) { retourSuit(innerWidth); retourLache(false); }
+  else if (avant !== 'projet') M.arrive($('proj-view'), 0, 12, 340);
   await loadPhotos();
 }
 $('back').onclick = retour;
@@ -492,7 +494,8 @@ $('rowMinus').onclick = () => {
 };
 $('motifPlus').onclick = () => { cur.motif.rep++; cur.motif.ligne = 1; render(); save(); M.roule($('motif'), 1); };
 $('motifMinus').onclick = () => { if (cur.motif.rep > 1) { cur.motif.rep--; cur.motif.ligne = 1; render(); save(); M.roule($('motif'), -1); } };
-M.sensible($('rowPlus'), $('rowMinus'), $('motifPlus'), $('motifMinus'), $('timeBtn'));
+M.sensible($('rowPlus'), $('rowMinus'), $('motifPlus'), $('motifMinus'), $('timeBtn'),
+  $('navProjets'), $('navLaines'), $('navProfil'), $('pAjouter'), $('new'), $('ravImport'), $('lAjouter'), $('stashVoir'));
 $('motifSet').onclick = async () => {
   const m = cur.motif;
   const r = await ask({title: 'Réglages du motif',
