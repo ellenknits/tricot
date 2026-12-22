@@ -378,8 +378,8 @@ async function envoyer(l) {
 }
 
 /* ---------- Boutons de la page ---------- */
-$('stashVoir').onclick = stats;
-$('lAjouter').onclick = () => (reprise || chercher)();
+$('stashVoir').onclick = () => { stats(); window.Mouvement.deployer($('dlg'), $('stashVoir')); };
+$('lAjouter').onclick = () => { (reprise || chercher)(); window.Mouvement.deployer($('dlg'), $('lAjouter')); };
 $('lCherche').oninput = e => { demande = e.target.value; stock(); };
 $('lTri').onchange = stock;
 $('lFiltres').onclick = e => { const b = e.target.closest('[data-fam]'); if (!b) return; filtre = b.dataset.fam; $('lFiltres').querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', x === b)); stock(); window.Mouvement.arrive($('stock'), 0, 6, 220); };
