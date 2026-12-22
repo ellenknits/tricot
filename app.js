@@ -473,8 +473,9 @@ function avatar(el, photo, defaut) {
 function renderRavCard(projets) {
   $('ravCard').hidden = !R.pret;
   const on = R.connecte(), pr = on ? lireProfil() : null;
+  const perdue = on ? null : R.perdue();   // code A : jamais reçu de jeton de renouvellement ; code B : renouvellement refusé
   $('ravNom').textContent = on ? R.pseudo() : 'Pas encore connecté·e';
-  $('ravSous').textContent = on ? (pr && pr.nom ? pr.nom + (pr.lieu ? ' · ' + pr.lieu : '') : 'Membre de Ravelry') : 'Connecte ton compte pour importer tes projets (modèle, laine, aiguilles, photo).';
+  $('ravSous').textContent = on ? (pr && pr.nom ? pr.nom + (pr.lieu ? ' · ' + pr.lieu : '') : 'Membre de Ravelry') : perdue ? `Ravelry a coupé la connexion le ${new Date(perdue.t).toLocaleDateString('fr-FR', {day: 'numeric', month: 'long'})} à ${fmtHeure(perdue.t)} (code ${perdue.raison === 'sans-renouvellement' ? 'A' : 'B'}). Reconnecte ton compte pour la rétablir.` : 'Connecte ton compte pour importer tes projets (modèle, laine, aiguilles, photo).';
   $('ravChiffres').hidden = !on;
   $('ravNbProj').textContent = pr && pr.projets != null ? pr.projets : '–';
   $('ravNbAmis').textContent = pr && pr.amis != null ? pr.amis : '–';
@@ -897,4 +898,5 @@ noterVisite();
 R.finirConnexion().then(u => { if (u) { toast('Compte Ravelry connecté : ' + u); showProfil().then(() => majProfilRavelry(true)); } }, e => { toast(e.message); showList(); });
 (h ? open(h[1]) : location.hash === '#profil' ? showProfil() : showList()).then(() => setTimeout(peutRappeler, 1500)).catch(() => { $('empty').hidden = false; $('empty').textContent = 'Le stockage de ce navigateur est indisponible (navigation privée ?).'; });
 keepAwake();
+R.entretenir().then(() => { if (vue === 'profil' && !R.connecte()) renderRavCard(null); });
 }

@@ -17,7 +17,7 @@
 const WORKER = 'https://tricot-ravelry.manguincamille.workers.dev';
 const API = 'https://api.ravelry.com';
 const AUTH = 'https://auth.ravelry.com/oauth2/auth';
-const KEY = 'tricot-ravelry', ATTENTE = 'tricot-ravelry-attente';
+const KEY = 'tricot-ravelry', ATTENTE = 'tricot-ravelry-attente', FIN = 'tricot-ravelry-fin';
 
 const lire = () => { try { return JSON.parse(localStorage.getItem(KEY)) || null; } catch (e) { return null; } };
 const ecrire = v => localStorage.setItem(KEY, JSON.stringify(v));
@@ -31,7 +31,7 @@ async function worker(path, corps) {
   try { r = await fetch(WORKER + path, {method: corps ? 'POST' : 'GET', headers: corps ? {'Content-Type': 'application/json'} : {}, body: corps ? JSON.stringify(corps) : undefined}); }
   catch (e) { throw erreur('Pas de réseau', 'reseau'); }
   const j = await r.json().catch(() => ({}));
-  if (!r.ok) throw erreur(j.error === 'invalid_grant' ? 'Connexion expirée' : 'Le serveur de connexion a refusé', r.status === 400 ? 'cle' : 'http');
+  if (!r.ok) throw erreur(j.error === 'invalid_grant' ? 'Connexion expirée' : 'Le serveur de connexion a refusé', j.error === 'invalid_grant' ? 'cle' : 'http');
   return j;
 }
 function garder(t, user) {
@@ -40,20 +40,44 @@ function garder(t, user) {
   if (user) v.user = user;
   ecrire(v); return v;
 }
+/* La connexion est perdue pour de bon : on garde la date et la raison pour l'expliquer dans le profil. */
+function perdre(raison) {
+  localStorage.setItem(FIN, JSON.stringify({t: Date.now(), raison}));
+  localStorage.removeItem(KEY);
+  return erreur('Reconnecte-toi à Ravelry', 'cle');
+}
+/*
+ * Un jeton de renouvellement ne sert qu'une fois : s'il est envoyé deux fois, Ravelry peut couper toute la connexion.
+ * Un seul renouvellement à la fois, donc : « enCours » pour les appels simultanés de cette page,
+ * navigator.locks pour les autres onglets.
+ */
+let enCours = null;
+function renouveler() {
+  if (!enCours) enCours = (navigator.locks ? navigator.locks.request(KEY, echanger) : echanger()).finally(() => { enCours = null; });
+  return enCours;
+}
+async function echanger() {
+  const v = lire();   // relu ici : un autre onglet a pu renouveler pendant l'attente
+  if (!v) throw erreur('Pas connecté·e à Ravelry', 'cle');
+  if (v.acces && Date.now() < v.expire) return v.acces;
+  if (!v.renouv) throw perdre('sans-renouvellement');
+  let t;
+  try { t = await worker('/refresh', {refresh_token: v.renouv}); }
+  catch (e) { throw e.code === 'cle' ? perdre('refus') : e; }   // réseau ou serveur en panne : on reste connecté·e
+  if (!lire()) throw erreur('Pas connecté·e à Ravelry', 'cle');   // déconnexion demandée entre-temps
+  return garder(t).acces;
+}
 async function jeton() {
   const v = lire();
   if (!v) throw erreur('Pas connecté·e à Ravelry', 'cle');
-  if (v.acces && Date.now() < v.expire) return v.acces;
-  if (!v.renouv) { localStorage.removeItem(KEY); throw erreur('Reconnecte-toi à Ravelry', 'cle'); }
-  try { return garder(await worker('/refresh', {refresh_token: v.renouv})).acces; }
-  catch (e) { if (e.code === 'cle') localStorage.removeItem(KEY); throw e; }
+  return v.acces && Date.now() < v.expire ? v.acces : renouveler();
 }
 async function appel(path, encore = true) {
   const t = await jeton();
   let r;
   try { r = await fetch(API + path, {headers: {Authorization: 'Bearer ' + t}, cache: 'no-store'}); }
   catch (e) { throw erreur(navigator.onLine === false ? 'Pas de réseau' : 'Ravelry ne répond pas', 'reseau'); }
-  if (r.status === 401 && encore) { const v = lire(); if (v) { v.expire = 0; ecrire(v); } return appel(path, false); }
+  if (r.status === 401 && encore) { const v = lire(); if (v && v.acces === t) { v.expire = 0; ecrire(v); } return appel(path, false); }
   if (r.status === 401) throw erreur('Reconnecte-toi à Ravelry', 'cle');
   if (!r.ok) throw erreur('Erreur Ravelry ' + r.status, 'http');
   return r.json();
@@ -105,10 +129,15 @@ window.Ravelry = {
     const t = await worker('/token', {code: q.get('code'), code_verifier: att.verif, redirect_uri: retour()});
     garder(t);
     const me = await appel('/current_user.json');
-    garder(t, me.user.username);
+    ecrire(Object.assign(lire() || {}, {user: me.user.username}));
+    localStorage.removeItem(FIN);
     return me.user.username;
   },
-  oublier: () => localStorage.removeItem(KEY),
+  oublier: () => { localStorage.removeItem(KEY); localStorage.removeItem(FIN); },
+  /* Dernière connexion perdue sans le vouloir : {t, raison}, ou null. */
+  perdue: () => { try { return JSON.parse(localStorage.getItem(FIN)) || null; } catch (e) { return null; } },
+  /* À l'ouverture : renouvelle la connexion si besoin, pour qu'elle ne s'éteigne pas faute d'utilisation. */
+  async entretenir() { if (lire() && navigator.onLine !== false) await jeton().catch(() => {}); },
 
   /* Mes projets (petit format), les plus récents d'abord. */
   async projets() {
