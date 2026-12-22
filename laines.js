@@ -6,6 +6,7 @@
 'use strict';
 window.creerLaines = ({$, esc, mot, toast, ask, cancelBtn, feuille, fermerFeuille, reduire, connecter, ravErreur, noterModif, visible}) => {
 const S = window.Store, R = window.Ravelry;
+const AUSSI = 'tricot-laines-ravelry';   // dernier choix de « Ajouter aussi sur Ravelry » : oui ou non
 const CACHE = 'tricot-ravelry-stash';   // laines vues sur Ravelry : {t, liste: [{id, nom, marque, couleur, famille, photo}]}
 
 /* ---------- Couleurs : une famille par laine (nom, teinte, mots français et anglais, nom chez Ravelry) ---------- */
@@ -163,27 +164,37 @@ function importer() {
 
 /* ---------- Ajouter une laine, en trois étapes ---------- */
 let neuf = null;
+/* Ce qu'on est en train d'ajouter survit à une feuille fermée par erreur : « + Ajouter » reprend où on en était. */
+let reprise = null, cherche = {q: '', res: []}, photoNeuf = null;
+const vierge = () => { neuf = null; reprise = null; cherche = {q: '', res: []}; photoNeuf = null; };
+const recommencer = () => { vierge(); chercher(); };
+const enTete = (n, retour = true) => `<div class="lhaut">${retour ? '<button class="lretour" id="lRet">‹ Retour</button>' : ''}<button class="lretour" id="lZero"${n === 1 ? ' hidden' : ''}>Recommencer</button></div><span class="letape">Étape ${n} sur 3</span>`;
+const brancherZero = () => { $('lZero').onclick = recommencer; };
 const ligneChoix = (attr, i, contenu) => `<li><button data-${attr}="${i}">${contenu}</button></li>`;
 function chercher() {
+  reprise = chercher; photoNeuf = null;
   neuf = {nom: '', marque: '', couleur: '', famille: '', pelotes: 1, grammes: null, parPelote: null, photo: '', ravelry: {id: null, yarn: null}, couleurs: []};
   const enLigne = R.pret && R.connecte();
   if (!enLigne) return saisir('', true);
-  feuille(`<span class="letape">Étape 1 sur 3</span><h2>Quelle laine&nbsp;?</h2><label for="lq">Nom ou marque</label><input id="lq" type="text" placeholder="Ex. kid silk" autocomplete="off" autocorrect="off"><p id="lEtat" class="hint" role="status"></p><ul id="lRes" class="choix"></ul><div class="btns"><button id="lMain" class="big">Je ne la trouve pas, je la saisis</button></div>`);
-  let res = [], minuteur, tour = 0;
+  feuille(`<span class="letape">Étape 1 sur 3</span><h2>Quelle laine&nbsp;?</h2><label for="lq">Nom ou marque</label><input id="lq" type="text" value="${esc(cherche.q)}" placeholder="Ex. kid silk" autocomplete="off" autocorrect="off"><p id="lEtat" class="hint" role="status"></p><ul id="lRes" class="choix"></ul><div class="btns"><button id="lMain" class="big">Je ne la trouve pas, je la saisis</button></div>`);
+  let minuteur, tour = 0;
+  const montrerRes = () => { $('lRes').innerHTML = cherche.res.map((y, i) => ligneChoix('y', i, `${vign(y, y.photo)}<span class="ct">${lignes(y)}</span>`)).join(''); };
+  montrerRes();
   $('lq').oninput = () => {
-    clearTimeout(minuteur); const q = $('lq').value.trim(), t = ++tour;
-    if (q.length < 2) { $('lRes').innerHTML = ''; $('lEtat').textContent = ''; return; }
+    clearTimeout(minuteur); const q = $('lq').value.trim(), t = ++tour; cherche.q = q;
+    if (q.length < 2) { cherche.res = []; $('lRes').innerHTML = ''; $('lEtat').textContent = ''; return; }
     minuteur = setTimeout(async () => {
       $('lEtat').textContent = 'Recherche…';
-      try { const r = await R.chercherLaines(q); if (t !== tour || !$('lRes')) return; res = r; }
+      let r;
+      try { r = await R.chercherLaines(q); if (t !== tour || cherche.q !== q) return; cherche.res = r; if (!$('lRes')) return; }
       catch (e) { if (t === tour && $('lEtat')) $('lEtat').textContent = e.code === 'reseau' ? 'Pas de réseau. Tu peux saisir ta laine à la main.' : 'La recherche ne répond pas. Tu peux saisir ta laine à la main.'; return; }
-      $('lEtat').textContent = res.length ? '' : 'Aucune laine trouvée.';
-      $('lRes').innerHTML = res.map((y, i) => ligneChoix('y', i, `${vign(y, y.photo)}<span class="ct">${lignes(y)}</span>`)).join('');
+      $('lEtat').textContent = r.length ? '' : 'Aucune laine trouvée.';
+      montrerRes();
     }, 350);
   };
   $('lRes').onclick = async e => {
     const b = e.target.closest('[data-y]'); if (!b) return;
-    const y = res[b.dataset.y], ici = neuf;
+    const y = cherche.res[b.dataset.y], ici = neuf;
     Object.assign(ici, {nom: y.nom, marque: y.marque, parPelote: y.grammes || null, photo: y.photo, ravelry: {id: null, yarn: y.id}});
     couleur(true);
     ici.couleurs = await R.couleurs(y.id).catch(() => []);
@@ -191,10 +202,13 @@ function chercher() {
   };
   $('lMain').onclick = () => saisir($('lq').value.trim());
   setTimeout(() => $('lq') && $('lq').focus(), 50);
+  if (cherche.q.length > 1 && !cherche.res.length) $('lq').oninput();
 }
 function saisir(nom, premiere) {
-  feuille(`${premiere ? '<span class="letape">Étape 1 sur 3</span>' : '<button class="lretour" id="lRet">‹ Retour</button>'}<h2>Quelle laine&nbsp;?</h2><label for="lNom">Nom</label><input id="lNom" type="text" value="${esc(nom)}" autocomplete="off"><label for="lMarque">Marque, si tu la connais</label><input id="lMarque" type="text" autocomplete="off"><div class="btns"><button id="lOk" class="big primary">Choisir la couleur</button></div>`);
+  reprise = () => saisir($('lNom') ? $('lNom').value : neuf.nom || nom, premiere);
+  feuille(`${premiere ? '<span class="letape">Étape 1 sur 3</span>' : '<button class="lretour" id="lRet">‹ Retour</button>'}<h2>Quelle laine&nbsp;?</h2><label for="lNom">Nom</label><input id="lNom" type="text" value="${esc(nom)}" autocomplete="off"><label for="lMarque">Marque, si tu la connais</label><input id="lMarque" type="text" value="${esc(neuf.marque)}" autocomplete="off"><div class="btns"><button id="lOk" class="big primary">Choisir la couleur</button></div>`);
   if (!premiere) $('lRet').onclick = chercher;
+  $('lNom').oninput = () => { neuf.nom = $('lNom').value; }; $('lMarque').oninput = () => { neuf.marque = $('lMarque').value; };
   $('lOk').onclick = () => {
     const n = $('lNom').value.trim(); if (!n) { $('lNom').focus(); return toast('Donne un nom à cette laine'); }
     Object.assign(neuf, {nom: n, marque: $('lMarque').value.trim(), couleurs: [], photo: '', ravelry: {id: null, yarn: null}}); couleur();
@@ -208,12 +222,14 @@ function brancher(choisir) {
   return montre;
 }
 function couleur(attente) {
+  reprise = () => couleur();
   let main = !!neuf.famille;   // famille choisie à la main : on ne la devine plus
-  feuille(`<button class="lretour" id="lRet">‹ Retour</button><span class="letape">Étape 2 sur 3</span><h2>${esc(neuf.nom)}, quelle couleur&nbsp;?</h2>
+  feuille(`${enTete(2)}<h2>${esc(neuf.nom)}, quelle couleur&nbsp;?</h2>
     <label for="lCoul">Nom ou numéro sur l'étiquette</label><input id="lCoul" type="text" value="${esc(neuf.couleur)}" placeholder="Facultatif" autocomplete="off" autocorrect="off">
     <ul id="lCouls" class="choix"></ul><label>Couleur la plus proche</label>${pastilles(neuf.famille)}
     <div class="btns"><button id="lOk" class="big primary">Continuer</button></div>`);
   if (attente) $('lCouls').innerHTML = '<li class="hint">Je cherche les couleurs de cette laine…</li>';
+  brancherZero();
   const montre = brancher(f => { neuf.famille = f; main = true; });
   const deviner = () => { if (!main) { neuf.famille = devine(neuf.couleur); montre(neuf.famille); } };
   $('lRet').onclick = () => neuf.ravelry.yarn ? chercher() : saisir(neuf.nom, !(R.pret && R.connecte()));
@@ -228,11 +244,10 @@ function couleurs() {
   $('lCouls').innerHTML = v.map(c => ligneChoix('c', esc(c), `<span class="ct"><strong>${esc(c)}</strong></span>`)).join('');
 }
 /* Pelotes, poids et photo : même bloc pour l'ajout et la modification. Renvoie une fonction qui donne la nouvelle photo, ou null. */
-const champs = l => `<label>Nombre de pelotes</label><div class="pelotes"><button type="button" id="lMoins" class="big" aria-label="Une pelote de moins">−</button><b id="lNb" aria-live="polite">${nb(l.pelotes || 0)}</b><button type="button" id="lPlus" class="big" aria-label="Une pelote de plus">+</button></div>
+const champs = (l, blob) => `<label>Nombre de pelotes</label><div class="pelotes"><button type="button" id="lMoins" class="big" aria-label="Une pelote de moins">−</button><b id="lNb" aria-live="polite">${nb(l.pelotes || 0)}</b><button type="button" id="lPlus" class="big" aria-label="Une pelote de plus">+</button></div>
     <label for="lPoids">Poids total en grammes, à corriger si une pelote est entamée</label><input id="lPoids" type="number" inputmode="decimal" min="0" value="${l.grammes || ''}" placeholder="Ex. 150">
-    <label class="ajphoto"><span id="lApercu">${image(l) ? `<img src="${esc(image(l))}" alt="">` : '<i class="ico photoico" aria-hidden="true"></i>'}</span><span id="lPhTxt">${image(l) ? 'Changer la photo' : 'Ajouter une photo (facultatif)'}</span><input id="lPh" type="file" accept="image/*"></label>`;
-function brancherChamps(l) {
-  let blob = null;
+    <label class="ajphoto"><span id="lApercu">${blob || image(l) ? `<img src="${blob ? URL.createObjectURL(blob) : esc(image(l))}" alt="">` : '<i class="ico photoico" aria-hidden="true"></i>'}</span><span id="lPhTxt">${blob || image(l) ? 'Changer la photo' : 'Ajouter une photo (facultatif)'}</span><input id="lPh" type="file" accept="image/*"></label>`;
+function brancherChamps(l, blob = null, garder = () => {}) {
   const bouge = d => {
     l.pelotes = Math.max(d < 0 ? Math.min(1, l.pelotes || 0) : 1, (l.pelotes || 0) + d); $('lNb').textContent = nb(l.pelotes);
     if (l.parPelote) { l.grammes = Math.round(l.pelotes * l.parPelote); $('lPoids').value = l.grammes; }
@@ -242,7 +257,7 @@ function brancherChamps(l) {
   $('lPh').onchange = async e => {
     const f = e.target.files[0]; if (!f) return;
     $('lPhTxt').textContent = 'Préparation…';
-    const b = await reduire(f, true, 800); if (!$('lPhTxt')) return;
+    const b = await reduire(f, true, 800); if (b) garder(b); if (!$('lPhTxt')) return;
     if (!b) { $('lPhTxt').textContent = 'Ajouter une photo (facultatif)'; return toast('Cette image ne s\'ouvre pas'); }
     blob = b; const u = URL.createObjectURL(b);
     $('lApercu').innerHTML = `<img src="${u}" alt="">`; $('lPhTxt').textContent = 'Changer la photo';
@@ -256,16 +271,22 @@ async function garderPhoto(l, blob) {
 }
 function details() {
   if (neuf.grammes == null && neuf.parPelote) neuf.grammes = Math.round(neuf.pelotes * neuf.parPelote);
-  feuille(`<button class="lretour" id="lRet">‹ Retour</button><span class="letape">Étape 3 sur 3</span><div class="choisi">${vign(neuf, neuf.photo)}<span class="ct">${lignes(neuf)}</span></div>${champs(neuf)}
-    <div class="btns"><button id="lEncore" class="big primary">Ajouter et passer à la suivante</button><button id="lFin" class="big">Ajouter et terminer</button></div>`);
-  const photo = brancherChamps(neuf);
+  reprise = details;
+  const enLigne = R.pret && R.connecte(), lie = !!neuf.ravelry.yarn;
+  feuille(`${enTete(3)}<div class="choisi">${vign(neuf, neuf.photo)}<span class="ct">${lignes(neuf)}</span></div>${champs(neuf, photoNeuf)}
+    ${enLigne ? `<label class="lbascule"><span>Ajouter aussi sur Ravelry<small>${lie ? 'Avec la couleur, les pelotes, le poids et ta photo' : 'Possible seulement pour une laine trouvée par la recherche'}</small></span><input id="lAussi" type="checkbox" role="switch" ${lie && localStorage.getItem(AUSSI) !== 'non' ? 'checked' : ''} ${lie ? '' : 'disabled'}></label>` : ''}
+    <div class="btns"><button id="lFin" class="big primary">Ajouter</button><button id="lEncore" class="big">Ajouter, puis une autre</button></div>`);
+  brancherZero();
+  const laine = neuf, photo = brancherChamps(neuf, photoNeuf, b => { if (neuf === laine) photoNeuf = b; });
+  if ($('lAussi')) $('lAussi').onchange = () => localStorage.setItem(AUSSI, $('lAussi').checked ? 'oui' : 'non');
   $('lRet').onclick = () => couleur();
   const ajouter = async suite => {
     $('lEncore').disabled = $('lFin').disabled = true;
     try {
-      const {couleurs, ...infos} = neuf, l = S.nouvelleLaine(infos);
-      await garderPhoto(l, photo()); await S.saveLaine(l); S.persist();
-      suite(); await afficher(); toast(l.nom + ' ajoutée à ton carnet');
+      const {couleurs, ...infos} = neuf, l = S.nouvelleLaine(infos), aussi = $('lAussi') && $('lAussi').checked;
+      await garderPhoto(l, photo()); await S.saveLaine(l); S.persist();   // d'abord sur le téléphone : rien ne se perd si Ravelry ne répond pas
+      vierge(); suite(); await afficher();
+      if (aussi) await versRavelry(l); else toast(l.nom + ' ajoutée à ton carnet');
     } catch (e) { toast('La laine n\'a pas pu être enregistrée'); if ($('lEncore')) $('lEncore').disabled = $('lFin').disabled = false; }
   };
   $('lEncore').onclick = () => ajouter(chercher);
@@ -295,31 +316,49 @@ function modifier(l) {
     await garderPhoto(m, photo()); await S.saveLaine(m); fermerFeuille(); await afficher(); toast('Laine enregistrée');
   };
 }
+/* Comme pour une application de l'iPhone : enlever d'ici seulement, ou supprimer partout. */
 async function supprimer(l) {
-  if (!await ask({title: `Supprimer « ${l.nom} » ?`, text: 'Elle sera effacée de ton carnet.' + (l.ravelry.id ? ' Elle reste sur Ravelry.' : ''), buttons: [{label: 'Supprimer', value: true, cls: 'danger'}, cancelBtn]})) return;
-  await S.deleteLaine(l.id); oublierPhoto(l.id); noterModif(); await afficher(); toast('Laine supprimée');
+  const deux = surRavelry(l, lireCache()) && R.pret && R.connecte();
+  const c = await ask({title: `Supprimer « ${l.nom} » ?`, text: deux ? 'Elle est dans ton carnet et sur Ravelry. Si tu la gardes sur Ravelry, tu pourras la réimporter. Sur Ravelry, la suppression est définitive.' : 'Elle sera effacée de ton carnet.' + (l.ravelry.id ? ' Elle reste sur Ravelry.' : ''),
+    buttons: deux ? [{label: 'Supprimer du carnet seulement', value: 'ici'}, {label: 'Supprimer aussi de Ravelry', value: 'partout', cls: 'danger'}, cancelBtn] : [{label: 'Supprimer', value: 'ici', cls: 'danger'}, cancelBtn]});
+  if (!c) return;
+  if (c === 'partout') {
+    if (navigator.onLine === false) return toast('Il faut du réseau pour supprimer sur Ravelry');
+    toast('Suppression…');
+    try { await R.supprimerLaine(l.ravelry.id); }
+    catch (e) { return e.code === 'reseau' ? toast('Ravelry ne répond pas. La laine est toujours dans ton carnet.') : ravErreur(e); }
+    const k = lireCache(); if (k) ecrireCache(k.liste.filter(x => String(x.id) !== String(l.ravelry.id)));
+  }
+  await S.deleteLaine(l.id); oublierPhoto(l.id); noterModif(); await afficher();
+  toast(c === 'partout' ? 'Supprimée du carnet et de Ravelry' : 'Supprimée de ton carnet');
 }
-let envoi = false;
-async function envoyer(l) {
-  if (envoi) return;
-  if (navigator.onLine === false) return toast('Il faut du réseau pour envoyer sur Ravelry');
-  if (!await ask({title: 'Ajouter aussi sur Ravelry ?', text: `« ${l.nom} » sera créée dans ton stash Ravelry avec sa couleur, ses pelotes et son poids. La photo reste dans ton carnet.`, buttons: [{label: 'Ajouter sur Ravelry', value: true, cls: 'primary'}, cancelBtn]})) return;
-  envoi = true; toast('Envoi…');
+const enEnvoi = new Set();
+/* Envoie une laine du carnet vers le stash Ravelry, avec la photo du téléphone s'il y en a une. */
+async function versRavelry(l) {
+  if (enEnvoi.has(l.id)) return;
+  if (navigator.onLine === false) return toast(l.nom + ' est dans ton carnet. Pour Ravelry, il faut du réseau.');
+  enEnvoi.add(l.id); toast('Envoi vers Ravelry…');
   try {
-    const id = await R.ajouterLaine(l, (FAMILLES.find(x => x[0] === l.famille) || [])[3]);
-    l.ravelry.id = id; await S.saveLaine(l);
+    const ph = l.aPhoto ? (await S.listPhotos(l.id))[0] : null;
+    const {id, manque} = await R.ajouterLaine(l, (FAMILLES.find(x => x[0] === l.famille) || [])[3], ph && ph.blob);
+    const frais = (await S.listLaines()).find(x => x.id === l.id);   // elle a pu être modifiée ou supprimée pendant l'envoi
+    if (frais) { frais.ravelry.id = id; await S.saveLaine(frais); }
     const c = lireCache(); if (c) ecrireCache([...c.liste, {id, nom: l.nom, marque: l.marque, couleur: l.couleur, famille: '', photo: ''}]);
-    await afficher(); toast(l.nom + ' est aussi sur Ravelry');
+    if (visible()) await afficher();
+    toast(manque.length ? `${l.nom} est sur Ravelry, mais il y manque ${manque.join(', ').replace(/, ([^,]*)$/, ' et $1')}` : `${l.nom} est dans ton carnet et sur Ravelry`);
   } catch (e) {
-    if (e.code === 'reseau') { await ask({title: 'Pas de réponse de Ravelry', text: 'La laine a peut-être été créée quand même. Regarde ton stash Ravelry avant de recommencer.', buttons: [{label: 'Compris', value: true, cls: 'primary'}]}); majRavelry(true); }
+    if (e.code === 'reseau') { toast('Pas de réponse de Ravelry. Vérifie ton stash là-bas avant de renvoyer cette laine.'); majRavelry(true); }
     else ravErreur(e);
-  } finally { envoi = false; }
+  } finally { enEnvoi.delete(l.id); }
+}
+async function envoyer(l) {
+  if (await ask({title: 'Ajouter aussi sur Ravelry ?', text: `« ${l.nom} » sera créée dans ton stash Ravelry avec sa couleur, ses pelotes et son poids${l.aPhoto ? ', et ta photo' : ''}.`, buttons: [{label: 'Ajouter sur Ravelry', value: true, cls: 'primary'}, cancelBtn]})) versRavelry(l);
 }
 
 /* ---------- Boutons de la page ---------- */
 $('stashStats').onclick = stats;
 $('stashImport').onclick = () => R.connecte() ? importer() : connecter();
-$('lAjouter').onclick = chercher;
+$('lAjouter').onclick = () => (reprise || chercher)();
 $('lCherche').oninput = e => { demande = e.target.value; stock(); };
 $('lTri').onchange = stock;
 $('lFiltres').onclick = e => { const b = e.target.closest('[data-fam]'); if (!b) return; filtre = b.dataset.fam; $('lFiltres').querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', x === b)); stock(); };

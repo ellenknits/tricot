@@ -72,15 +72,16 @@ async function jeton() {
   if (!v) throw erreur('Pas connecté·e à Ravelry', 'cle');
   return v.acces && Date.now() < v.expire ? v.acces : renouveler();
 }
-async function appel(path, encore = true, corps) {
+/* corps : objet envoyé en JSON, ou FormData. */
+async function appel(path, encore = true, corps, methode = corps ? 'POST' : 'GET') {
   const t = await jeton();
   let r;
-  try { r = await fetch(API + path, corps ? {method: 'POST', headers: {Authorization: 'Bearer ' + t, 'Content-Type': 'application/json'}, body: JSON.stringify(corps)} : {headers: {Authorization: 'Bearer ' + t}, cache: 'no-store'}); }
+  try { r = await fetch(API + path, {method: methode, cache: 'no-store', headers: {Authorization: 'Bearer ' + t, ...(corps && !(corps instanceof FormData) ? {'Content-Type': 'application/json'} : {})}, body: !corps ? undefined : corps instanceof FormData ? corps : JSON.stringify(corps)}); }
   catch (e) { throw erreur(navigator.onLine === false ? 'Pas de réseau' : 'Ravelry ne répond pas', 'reseau'); }
-  if (r.status === 401 && encore) { const v = lire(); if (v && v.acces === t) { v.expire = 0; ecrire(v); } return appel(path, false, corps); }
+  if (r.status === 401 && encore) { const v = lire(); if (v && v.acces === t) { v.expire = 0; ecrire(v); } return appel(path, false, corps, methode); }
   if (r.status === 401) throw erreur('Reconnecte-toi à Ravelry', 'cle');
-  if (!r.ok) throw erreur('Erreur Ravelry ' + r.status, 'http');
-  return r.json();
+  if (!r.ok) throw Object.assign(erreur('Erreur Ravelry ' + r.status, 'http'), {statut: r.status});
+  return methode === 'GET' ? r.json() : r.json().catch(() => ({}));   // une écriture peut répondre sans contenu
 }
 
 /* Transforme un projet Ravelry (full) en infos utiles à l'appli. */
@@ -103,6 +104,22 @@ function infos(rp, user) {
   };
 }
 
+/* Photo en trois temps : demander un jeton d'envoi, envoyer le fichier, puis l'attacher à la fiche.
+ * L'envoi du fichier se fait sans l'en-tête Authorization : Ravelry le refuse à cet endroit (CORS). */
+async function envoyerPhoto(chemin, blob) {
+  const {upload_token} = await appel('/upload/request_token.json', true, {});
+  const f = new FormData(); f.append('upload_token', upload_token); f.append('file0', blob, 'laine.jpg');
+  const r = await fetch(API + '/upload/image.json', {method: 'POST', body: f}).then(x => x.json());
+  const id = ([].concat(r.uploads || []).find(x => x.file0) || {file0: {}}).file0.image_id;
+  if (!id) throw erreur('Photo refusée', 'http');
+  const {status_token} = await appel(chemin, true, {image_id: id});
+  for (let i = 0; status_token && i < 6; i++) {   // Ravelry prépare la photo en quelques secondes
+    await new Promise(ok => setTimeout(ok, 1500));
+    const s = await appel('/photos/status.json?status_token=' + encodeURIComponent(status_token)).catch(() => ({}));
+    if (s.failed) throw erreur('Photo refusée', 'http');
+    if (s.complete) return;
+  }
+}
 const petite = p => p ? (p.small2_url || p.small_url || p.medium_url || p.square_url || '') : '';
 /* Ce qu'une fiche du stash dit de la laine (liste ou fiche complète). */
 function laineRav(x) {
@@ -207,21 +224,48 @@ window.Ravelry = {
     const c = (r.colorways || (r.yarn && r.yarn.colorways) || []).slice().sort((a, b) => (b.stashes_count || 0) - (a.stashes_count || 0));
     return [...new Set(c.map(x => { const n = (x.name || '').trim(), k = String(x.code || '').trim(); return k && !n.includes(k) ? (k + ' ' + n).trim() : n; }).filter(Boolean))];
   },
-  /* Crée la fiche dans le stash Ravelry et renvoie son numéro. */
-  async ajouterLaine(l, famille) {
-    const corps = {yarn_id: l.ravelry.yarn, stash_status_id: 1};
-    if (l.couleur) corps.colorway_name = l.couleur;
-    if (l.bain) corps.dye_lot = l.bain;
+  /* Crée la fiche dans le stash Ravelry, avec sa couleur, ses pelotes, son poids et la photo (facultative).
+   * Renvoie {id, manque} : manque liste ce que Ravelry n'a pas gardé, vérifié en relisant la fiche. */
+  async ajouterLaine(l, famille, photo) {
+    const u = encodeURIComponent(lire().user), pack = {weight_units: 'grams'};
+    if (l.couleur) pack.colorway = l.couleur;
+    if (l.bain) pack.dye_lot = l.bain;
     /* Pelote entamée : on envoie 1,6 pelote de 25 g plutôt que 2 pelotes de 20 g. */
-    if (l.grammes && l.parPelote) { corps.skeins = Math.round(l.grammes / l.parPelote * 100) / 100; corps.grams_per_skein = l.parPelote; }
-    else if (l.pelotes) { corps.skeins = l.pelotes; if (l.grammes) corps.grams_per_skein = Math.round(l.grammes / l.pelotes * 10) / 10; }
+    if (l.grammes && l.parPelote) { pack.skeins = Math.round(l.grammes / l.parPelote * 100) / 100; pack.skein_weight = l.parPelote; }
+    else if (l.pelotes) { pack.skeins = l.pelotes; if (l.grammes) pack.skein_weight = Math.round(l.grammes / l.pelotes * 10) / 10; }
+    else if (l.grammes) pack.total_weight = l.grammes;
     if (famille) {
       const f = await appel('/color_families.json').then(r => (r.color_families || []).find(x => x.name === famille), () => null);
-      if (f) corps.color_family_id = f.id;
+      if (f) pack.color_family_id = f.id;
     }
-    const r = await appel(`/people/${encodeURIComponent(lire().user)}/stash/create.json`, true, corps);
-    if (!r.stash || !r.stash.id) throw erreur('Réponse de Ravelry inattendue', 'http');
-    return r.stash.id;
+    const r = await appel(`/people/${u}/stash/create.json`, true, {yarn_id: l.ravelry.yarn, stash_status_id: 1, dye_lot: l.bain || undefined, notes: l.notes || undefined, pack});
+    const id = r.stash && r.stash.id;
+    if (!id) throw erreur('Réponse de Ravelry inattendue', 'http');
+    /* La fiche existe : à partir d'ici, un raté est signalé dans « manque » mais ne fait pas échouer l'ajout. */
+    const relire = async () => (await appel(`/people/${u}/stash/${id}.json`)).stash;
+    const absent = x => {
+      const k = (x.packs || []).find(y => y.primary_pack_id == null) || {}, m = [];
+      if (pack.colorway && !(x.colorway_name || k.colorway_name || k.colorway)) m.push('la couleur');
+      if (pack.skeins && Math.abs((+k.skeins || 0) - pack.skeins) > .02) m.push('les pelotes');
+      if ((pack.skein_weight || pack.total_weight) && !+k.grams_per_skein && !+k.total_grams) m.push('le poids');
+      return m;
+    };
+    let manque = [];
+    try {
+      let x = await relire(); manque = absent(x);
+      if (manque.length) {   // le détail des pelotes a sa propre fiche chez Ravelry : on la complète
+        const k = (x.packs || []).find(y => y.primary_pack_id == null);
+        if (k) await appel(`/packs/${k.id}.json`, true, pack, 'PUT'); else await appel('/packs/create.json', true, {...pack, stash_id: id});
+        manque = absent(await relire());
+      }
+    } catch (e) { if (!manque.length) manque = ['les détails']; }
+    if (photo) try { await envoyerPhoto(`/people/${u}/stash/${id}/create_photo.json`, photo); } catch (e) { manque.push('la photo'); }
+    return {id, manque};
+  },
+  /* Supprime la fiche du stash Ravelry (définitif). Déjà supprimée là-bas : rien à faire. */
+  async supprimerLaine(id) {
+    try { await appel(`/people/${encodeURIComponent(lire().user)}/stash/${encodeURIComponent(id)}.json`, true, null, 'DELETE'); }
+    catch (e) { if (e.statut !== 404) throw e; }
   },
   /* Télécharge une photo ; null si elle ne peut pas être récupérée. */
   async photo(url) {
