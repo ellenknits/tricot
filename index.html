@@ -32,7 +32,11 @@
 </header>
 
 <main id="list-view">
+  <div id="pOutils" class="outils"><input id="pCherche" type="search" placeholder="Chercher un projet" aria-label="Chercher dans mes projets" autocomplete="off" autocorrect="off"><button id="pAjouter">+ Ajouter</button></div>
+  <div id="pFiltres" class="filtres" role="group" aria-label="Filtrer par statut"></div>
+  <div id="pRanger" class="ranger"><span id="pCompte" aria-live="polite"></span><label>Ranger par <select id="pTri"><option value="recent">plus récent</option><option value="nom">nom</option><option value="temps">temps passé</option></select></label></div>
   <ul id="projects"></ul>
+  <p id="pVide" class="lvide" hidden></p>
   <div id="empty" class="empty" hidden><i class="ico aiguilles" aria-hidden="true"></i><h2>Ton premier projet t'attend</h2><p>Crée un projet pour compter tes rangs, chronométrer ton temps et noter tes avancées.</p></div>
   <section id="newBox" class="newbox" aria-label="Nouveau projet">
     <button id="new" class="addcard"><span class="plusrond" aria-hidden="true">+</span><span class="ct"><strong>Nouveau projet</strong></span></button>
@@ -41,16 +45,19 @@
 </main>
 
 <main id="laines-view" hidden>
-  <section class="resume" aria-label="Mon stash">
-    <h2>Mon stash</h2>
+  <section class="box stash" aria-label="Mon stash">
+    <div class="mh"><h2><i class="ico yarn" aria-hidden="true"></i>Mon stash</h2><button id="stashVoir" class="link">Voir les stats</button></div>
     <p id="stashVide" class="hint" hidden>Ajoute tes pelotes pour savoir ce que tu as, et combien ça pèse.</p>
-    <button id="stashStats" class="voirstats" hidden></button>
-    <div id="stashRav" class="rzone" hidden><span class="rpast" aria-hidden="true">R</span><p id="stashRavTxt" role="status"></p><button id="stashImport" class="link" hidden></button></div>
+    <div id="stashStats" hidden></div>
   </section>
+
+  <section class="partie" aria-labelledby="mesLaines">
+  <h2 id="mesLaines">Mes laines</h2>
   <div class="outils"><input id="lCherche" type="search" placeholder="Chercher une laine" aria-label="Chercher dans mes laines" autocomplete="off" autocorrect="off"><button id="lAjouter">+ Ajouter</button></div>
   <div id="lFiltres" class="filtres" role="group" aria-label="Filtrer par couleur"></div>
   <div id="lRanger" class="ranger"><span id="lCompte" aria-live="polite"></span><label>Ranger par <select id="lTri"><option value="famille">couleur</option><option value="marque">marque</option><option value="poids">poids</option><option value="recent">ajout récent</option></select></label></div>
   <div id="stock"></div>
+  </section>
 </main>
 
 <main id="profil-view" hidden>
@@ -72,10 +79,10 @@
   <section class="pcard2 stats" aria-label="Mes stats de tricot">
     <h2><i class="ico aiguilles" aria-hidden="true"></i>Mes stats de tricot</h2>
     <div class="serie">
-      <div class="flamme"><b id="serie">1</b><small id="serieLbl">jour de suite</small></div>
-      <p id="serieTxt"></p>
+      <p class="suite"><b id="serie">1</b> <span id="serieLbl">jour d'affilée</span></p>
+      <ol id="semaine" class="semaine" aria-label="Les 7 derniers jours"></ol>
+      <p id="serieTxt" class="hint"></p>
     </div>
-    <ol id="semaine" class="semaine" aria-label="Les 7 derniers jours"></ol>
     <div class="tuiles">
       <div><b id="stRangsJour">0</b><small>rang aujourd'hui</small></div>
       <div><b id="stVisites">0</b><small>visite aujourd'hui</small></div>
@@ -123,9 +130,10 @@
     <button id="timeBtn" class="go">Démarrer</button>
   </section>
 
-  <section id="patron" class="partie" aria-labelledby="patronT" hidden>
+  <section id="patron" class="partie" aria-labelledby="patronT">
     <h2 id="patronT">Détails du patron</h2>
     <div class="box infos">
+      <div class="lstatut"><span id="statutLbl">Statut</span><button id="statut" class="statut" aria-labelledby="statutLbl statut"></button></div>
       <div id="ravInfos"></div>
       <a id="ravLink" class="ravlink" target="_blank" rel="noopener" hidden></a>
     </div>

@@ -7,6 +7,7 @@
  *
  * Forme d'un projet :
  * { id, nom, rangs, motif:{rep,total,parMotif,ligne}, notes:[{id,t,rang,texte}],
+ *   statut:'encours'|'pause'|'fini'|'detricote',
  *   temps:{total,depuis,journal:[{id,debut,fin,ms,manuel}]}, cree, maj,
  *   temps.journal = chaque séance de chrono ou ajustement à la main (ms négatif = temps retiré) ;
  *   temps.total = somme du journal (gardé pour les anciennes versions et les sauvegardes).
@@ -20,6 +21,11 @@
 'use strict';
 const uid = () => (crypto.randomUUID ? crypto.randomUUID() : Date.now().toString(36) + Math.random().toString(36).slice(2));
 
+/* Statut de l'application à partir du nom donné par Ravelry (« Finished », « Hibernating »…). */
+function statutDe(nom) {
+  const k = String(nom || '').toLowerCase();
+  return k.includes('finish') ? 'fini' : k.includes('hibernat') ? 'pause' : k.includes('frog') ? 'detricote' : 'encours';
+}
 /* Complète un projet ancien avec les champs ajoutés depuis (sans rien perdre). */
 function normalize(p) {
   p.motif = Object.assign({rep: 1, total: 0, parMotif: 0, ligne: 1}, p.motif);
@@ -31,6 +37,7 @@ function normalize(p) {
   }
   p.ravelry = Object.assign({url: '', id: null, user: '', permalink: '', modele: '', laines: [], aiguilles: '', taille: '', statut: '', photo: '', maj: null}, p.ravelry);
   p.rangs = p.rangs || 0;
+  p.statut = p.statut || statutDe(p.ravelry.statut);
   return p;
 }
 function nouveauProjet(nom) {
@@ -86,7 +93,7 @@ function localAdapter() {
 function makeStore(a) {
   const toData = b => new Promise(r => { const f = new FileReader(); f.onload = () => r(f.result); f.readAsDataURL(b); });
   return {
-    nouveauProjet, nouvelleLaine,
+    nouveauProjet, nouvelleLaine, statutDe,
     async listProjets() { return (await a.listProjets()).map(normalize).sort((x, y) => y.maj - x.maj); },
     async getProjet(id) { const p = await a.getProjet(id); return p ? normalize(p) : null; },
     saveProjet(p) { p.maj = Date.now(); return a.saveProjet(p); },
