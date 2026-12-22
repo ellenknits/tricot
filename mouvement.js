@@ -15,6 +15,8 @@ function anime(el, images, duree, opts = {}) {
 
 /* Le contenu arrive en fondu, avec un léger décalage. */
 const arrive = (el, x = 0, y = 0, duree = 260) => anime(el, [{opacity: 0, transform: `translate(${x}px,${y}px)`}, {opacity: 1, transform: 'none'}], duree);
+/* Une liste se déroule du haut vers le bas : chaque ligne descend à sa place, un instant après celle du dessus. */
+const derouler = lignes => [...lignes].slice(0, 12).forEach((l, i) => anime(l, [{opacity: 0, transform: 'translateY(-14px)'}, {opacity: 1, transform: 'none'}], 280, {delay: i * 32, fill: 'backwards'}));
 /* Un chiffre qui change monte (+1) ou descend (−1), comme sur un compteur à rouleau. */
 const roule = (el, sens) => anime(el, [{opacity: .25, transform: `translateY(${sens * .22}em)`}, {opacity: 1, transform: 'none'}], 240);
 /* L'étiquette de l'onglet actif (son ::before) glisse depuis l'ancien onglet. */
@@ -60,16 +62,5 @@ function copier(elements, barre, y) {
   c.append(d, barre, v); document.body.append(c); d.scrollTop = y;
   return copie = c;
 }
-/* La feuille du bas s'ouvre en grandissant depuis le bouton touché. À appeler juste après l'avoir affichée. */
-function deployer(dlg, bouton) {
-  if (calme() || dlg.hidden) return;
-  dlg.classList.add('deploie');   // coupe la montée habituelle
-  const f = dlg.firstElementChild, de = bouton.getBoundingClientRect(), a = f.getBoundingClientRect(), cadre = document.createElement('div');
-  cadre.className = 'cadre'; dlg.append(cadre);
-  const boite = r => ({left: r.left + 'px', top: r.top + 'px', width: r.width + 'px', height: r.height + 'px'});
-  anime(cadre, [boite(de), boite(a)], 320, {fill: 'forwards'});
-  anime(f, [{opacity: 0}, {opacity: 0, offset: .4}, {opacity: 1}], 320, {easing: 'linear'}).then(() => { cadre.remove(); dlg.classList.remove('deploie'); });
-}
-
-return {DOUX, calme, anime, arrive, roule, etiquette, marque, sensible, sortirFeuille, oublierFantome, copier, retirerCopie, deployer};
+return {DOUX, calme, anime, arrive, derouler, roule, etiquette, marque, sensible, sortirFeuille, oublierFantome, copier, retirerCopie};
 })();

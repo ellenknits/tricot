@@ -20,13 +20,10 @@
 
 /* ---------- Feuille du bas et photo en grand ---------- */
 @keyframes fond{from{background-color:transparent}}
-@keyframes monte{from{transform:translateY(72px);opacity:0}}
+@keyframes monte{from{transform:translateY(100%)}}
 @keyframes zoom{from{opacity:0;scale:.96}}
 .dlg{animation:fond .24s ease-out}
 .dlg .sheet{animation:monte .34s var(--doux);transition:transform .3s var(--doux)}
-.dlg.deploie .sheet{animation:none}
-/* Le papier qui grandit depuis le bouton, sous le contenu de la feuille */
-.cadre{position:fixed;z-index:-1;pointer-events:none;background:var(--bg);border:var(--fin) solid var(--trait);border-radius:10px 10px 0 0}
 .dlg.fantome,.dlg.fantome .sheet{animation:none;pointer-events:none}
 .viewer{animation:zoom .24s var(--doux)}
 
