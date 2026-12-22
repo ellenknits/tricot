@@ -87,9 +87,9 @@ async function afficher(force) {
 }
 const bande = p => `<span class="bande" aria-hidden="true">${p.map(x => `<i style="flex:${x.g || x.liste.length};background:${teinte(x.nom)}"></i>`).join('')}</span>`;
 function resume() {
-  const n = laines.length, pel = laines.reduce((a, l) => a + (l.pelotes || 0), 0), coul = parts(laines, fam);
+  const n = laines.length, pel = laines.reduce((a, l) => a + (l.pelotes || 0), 0);
   $('stashVide').hidden = !!n; $('stashStats').hidden = !n;
-  if (n) $('stashStats').innerHTML = `<span class="chiffres"><span><b>${poids(total(laines))}</b><small>de laine</small></span><span><b>${n}</b><small>${mot(n, 'référence')}</small></span><span><b>${nb(pel)}</b><small>${mot(pel, 'pelote')}</small></span></span><p class="stashcoul">${mot(coul.length, 'Couleur')}</p>${bande(coul)}`;
+  if (n) $('stashStats').innerHTML = `<span class="chiffres"><span><b>${poids(total(laines))}</b><small>de laine</small></span><span><b>${n}</b><small>${mot(n, 'référence')}</small></span><span><b>${nb(pel)}</b><small>${mot(pel, 'pelote')}</small></span></span>`;
   $('stashVoir').hidden = !n;
 }
 function filtres() {
