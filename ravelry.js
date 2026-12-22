@@ -87,7 +87,7 @@ async function appel(path, encore = true) {
 function infos(rp, user) {
   const laines = (rp.packs || []).map(k => {
     const nom = k.yarn_name || k.personal_name || (k.yarn && k.yarn.name) || '';
-    const det = [k.colorway, k.skeins ? k.skeins + ' pelote' + (+k.skeins > 1 ? 's' : '') : ''].filter(Boolean).join(', ');
+    const det = [k.colorway, k.skeins ? k.skeins + ' pelote' + (+k.skeins >= 2 ? 's' : '') : ''].filter(Boolean).join(', ');
     return nom ? nom + (det ? ' (' + det + ')' : '') : '';
   }).filter(Boolean);
   const aig = (rp.needle_sizes || []).map(n => n.metric ? String(n.metric).replace('.', ',') + ' mm' : (n.pretty_metric || n.name || '')).filter(Boolean);
