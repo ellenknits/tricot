@@ -1,6 +1,10 @@
 {
 'use strict';
 const $ = id => document.getElementById(id);
+/* Accord en français : le mot prend un « s » à partir de 2 (0 rang, 1 rang, 1,5 pelote, 2 rangs). */
+const mot = (n, m) => m + (Math.abs(+n) >= 2 ? 's' : '');
+/* Un chiffre et son étiquette accordée : <b id="…">3</b><small>rangs en tout</small> */
+const chiffre = (id, n, m, suite = '') => { $(id).textContent = n; $(id).nextElementSibling.textContent = mot(n, m) + suite; };
 const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const S = window.Store;   // toute la lecture/écriture passe par store.js
 
@@ -157,7 +161,7 @@ async function showList() {
   $('top').className = 'home';
   const total = projets.reduce((a, p) => a + elapsed(p), 0);
   $('sub').innerHTML = projets.length
-    ? `<span class="stat"><b>${projets.length}</b> projet${projets.length > 1 ? 's' : ''}</span><span class="stat"><b>${fmtDur(total)}</b> de tricot</span>`
+    ? `<span class="stat"><b>${projets.length}</b> ${mot(projets.length, 'projet')}</span><span class="stat"><b>${fmtDur(total)}</b> de tricot</span>`
     : 'Compte tes rangs, note tes avancées';
   montrer('liste');
   $('empty').hidden = projets.length > 0;
@@ -334,7 +338,7 @@ $('back').onclick = showList;
 function render() {
   const p = cur, m = p.motif;
   $('rows').textContent = p.rangs;
-  $('rowsLbl').textContent = p.rangs > 1 ? 'rangs' : 'rang';
+  $('rowsLbl').textContent = mot(p.rangs, 'rang');
   $('motifBar').hidden = !m.parMotif;
   if (m.parMotif) $('motifBar').firstElementChild.style.width = Math.min(100, m.ligne / m.parMotif * 100) + '%';
   $('motif').textContent = 'Répétition ' + m.rep + (m.total ? ' sur ' + m.total : '');
@@ -499,8 +503,8 @@ function renderRavCard(projets) {
   $('ravNom').textContent = on ? R.pseudo() : 'Pas encore connecté·e';
   $('ravSous').textContent = on ? (pr && pr.nom ? pr.nom + (pr.lieu ? ' · ' + pr.lieu : '') : 'Membre de Ravelry') : perdue ? `Ravelry a coupé la connexion le ${new Date(perdue.t).toLocaleDateString('fr-FR', {day: 'numeric', month: 'long'})} à ${fmtHeure(perdue.t)} (code ${perdue.raison === 'sans-renouvellement' ? 'A' : 'B'}). Reconnecte ton compte pour la rétablir.` : 'Connecte ton compte pour importer tes projets (modèle, laine, aiguilles, photo).';
   $('ravChiffres').hidden = !on;
-  $('ravNbProj').textContent = pr && pr.projets != null ? pr.projets : '–';
-  $('ravNbAmis').textContent = pr && pr.amis != null ? pr.amis : '–';
+  if (pr && pr.projets != null) chiffre('ravNbProj', pr.projets, 'projet'); else $('ravNbProj').textContent = '–';
+  if (pr && pr.amis != null) chiffre('ravNbAmis', pr.amis, 'ami'); else $('ravNbAmis').textContent = '–';
   if (projets) $('ravNbAppli').textContent = projets.filter(p => p.ravelry.id).length;
   const av = $('ravAvatar'), pelote = '<i class="ico yarn" aria-hidden="true"></i>';
   av.innerHTML = on && pr && pr.photo ? `<img src="${esc(pr.photo)}" alt="">` : pelote;
@@ -669,7 +673,7 @@ function journal(p) {
   L.push('Rangs tricotés : ' + p.rangs);
   const ms = elapsed(p); if (ms >= 60000) L.push('Temps de tricot : ' + fmtDur(ms));
   if (m.total || m.parMotif || m.rep > 1) {
-    L.push('Motif : répétition ' + m.rep + (m.total ? ' sur ' + m.total : '') + (m.parMotif ? ` · ${m.parMotif} rangs par motif` : ''));
+    L.push('Motif : répétition ' + m.rep + (m.total ? ' sur ' + m.total : '') + (m.parMotif ? ` · ${m.parMotif} ${mot(m.parMotif, 'rang')} par motif` : ''));
   }
   if (p.ravelry.url) L.push('Ravelry : ' + p.ravelry.url);
   L.push(trait);
@@ -784,22 +788,22 @@ async function renderStats(projets) {
   const st = lireStats(), J = st.jours, auj = J[jourCle(Date.now())] || {o: 0, r: 0};
   const n = serie(J), best = record(J);
   $('serie').textContent = n;
-  $('serieLbl').textContent = n > 1 ? 'jours de suite' : 'jour de suite';
+  $('serieLbl').textContent = mot(n, 'jour') + ' de suite';
   $('serieTxt').textContent = !n ? 'Ouvre ton carnet demain pour lancer ta série.'
     : !J[jourCle(Date.now())] ? 'Ouvre ton carnet aujourd\'hui pour garder ta série !'
     : n >= best && n > 1 ? 'Ton record ! Continue demain.'
-    : best > n ? `Ton record : ${best} jours. Encore ${best - n + 1} pour le battre.` : 'Reviens demain pour la faire grandir.';
+    : best > n ? `Ton record : ${best} ${mot(best, 'jour')}. Encore ${best - n + 1} pour le battre.` : 'Reviens demain pour la faire grandir.';
   const jl = ['D', 'L', 'M', 'M', 'J', 'V', 'S'], d = new Date(); d.setHours(12); d.setDate(d.getDate() - 6);
   const sem = [];
   for (let i = 0; i < 7; i++) { const k = jourCle(d), v = J[k]; sem.push({l: jl[d.getDay()], on: !!v, r: v ? v.r : 0, auj: i === 6}); d.setDate(d.getDate() + 1); }
   const max = Math.max(1, ...sem.map(x => x.r));
   $('semaine').innerHTML = sem.map(x => `<li class="${x.on ? 'on' : ''}${x.auj ? ' auj' : ''}"><span class="barre"><i style="height:${Math.round(x.r / max * 100)}%"></i></span><span class="pt"></span><small>${x.l}</small>${x.r ? `<em>${x.r}</em>` : ''}</li>`).join('');
-  $('stRangsJour').textContent = auj.r;
-  $('stVisites').textContent = auj.o;
-  $('stRangs').textContent = projets.reduce((a, p) => a + p.rangs, 0);
+  chiffre('stRangsJour', auj.r, 'rang', ' aujourd\'hui');
+  chiffre('stVisites', auj.o, 'visite', ' aujourd\'hui');
+  chiffre('stRangs', projets.reduce((a, p) => a + p.rangs, 0), 'rang', ' en tout');
   $('stTemps').textContent = fmtDur(projets.reduce((a, p) => a + elapsed(p), 0));
-  $('stProjets').textContent = projets.length;
-  $('stJours').textContent = Object.keys(J).length;
+  chiffre('stProjets', projets.length, 'projet');
+  chiffre('stJours', Object.keys(J).length, 'jour', ' de tricot');
 }
 
 /* ---------- Écran Profil ---------- */
@@ -808,7 +812,7 @@ async function showProfil() {
   montrer('profil');
   $('title').textContent = 'Mon profil';
   const n = serie(lireStats().jours);
-  $('sub').innerHTML = `<span class="stat"><b>${n}</b> jour${n > 1 ? 's' : ''} de suite</span>`;
+  $('sub').innerHTML = `<span class="stat"><b>${n}</b> ${mot(n, 'jour')} de suite</span>`;
   history.replaceState(null, '', '#profil');
   const projets = await S.listProjets();
   renderRavCard(projets); renderStats(projets); renderSave(projets);
