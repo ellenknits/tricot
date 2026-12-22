@@ -19,6 +19,7 @@ function ask({title = '', text = '', html = '', fields = [], buttons = [{label: 
   return new Promise(res => {
     $('dlgBody').innerHTML = (title ? `<h2>${esc(title)}</h2>` : '') + (text ? `<p>${esc(text)}</p>` : '') + html +
       fields.map((f, i) => `<label for="f${i}">${esc(f.label)}</label><input id="f${i}" type="${f.type || 'text'}" ${f.type === 'number' ? 'inputmode="numeric" min="0"' : ''} value="${esc(f.value ?? '')}" placeholder="${esc(f.placeholder || '')}" autocomplete="off" autocapitalize="${f.type === 'url' ? 'off' : 'sentences'}">`).join('');
+    $('dlgBtns').classList.toggle('menu', buttons.length > 3);   // un menu : des lignes, pas une pile de gros boutons
     $('dlgBtns').innerHTML = buttons.map((b, i) => `<button class="big ${b.cls || ''}" data-i="${i}">${esc(b.label)}</button>`).join('');
     $('dlg').hidden = false; bloquerPage(true);
     const sh = $('dlg').firstElementChild; sh.scrollTop = 0; sh.style.transform = '';
@@ -168,8 +169,7 @@ async function showList() {
   thumbs.forEach(u => URL.revokeObjectURL(u)); thumbs = [];
   $('projects').innerHTML = projets.map(p => { const m = p.motif; return `<li class="swipe"><div class="actions"><button class="act ren" data-ren="${esc(p.id)}" tabindex="-1">Renommer</button><button class="act del" data-del="${esc(p.id)}" tabindex="-1">Supprimer</button></div><button class="pcard" data-id="${esc(p.id)}">
     <span class="thumb" data-ph="${esc(p.id)}"><i class="ico yarn def" aria-hidden="true"></i>${p.temps.depuis ? '<i class="live"></i>' : ''}</span>
-    <span class="ct"><strong>${esc(p.nom)}</strong><span>Rang ${p.rangs}${m.parMotif ? ` · motif ${m.ligne}/${m.parMotif}` : ''}</span>
-    <span>${fmtDur(elapsed(p))}${p.temps.depuis ? ' · chrono en marche' : ''}</span></span></button></li>`; }).join('');
+    <span class="ct"><strong>${esc(p.nom)}</strong><span>Rang ${p.rangs}${m.parMotif ? ` · motif ${m.ligne}/${m.parMotif}` : ''} · ${fmtDur(elapsed(p))}${p.temps.depuis ? ' · chrono en marche' : ''}</span></span></button></li>`; }).join('');
   fillThumbs(projets);
   $('ravImport').hidden = !(R.pret && R.connecte());
   if (location.hash) history.replaceState(null, '', location.pathname);
@@ -613,11 +613,11 @@ $('ravOut').onclick = async () => {
 /* ---------- Menu du projet ---------- */
 $('menu').onclick = async () => {
   const a = await ask({title: cur.nom, buttons: [
-    {label: 'Journal de tricot', value: 'journal', cls: 'primary'},
+    {label: 'Journal de tricot', value: 'journal'},
     {label: 'Renommer', value: 'nom'}, {label: 'Corriger le nombre de rangs', value: 'rangs'},
     ...(R.pret && R.connecte() && cur.ravelry.id ? [{label: 'Mettre à jour depuis Ravelry', value: 'ravmaj'}] : []),
     {label: cur.ravelry.url ? 'Modifier le lien Ravelry' : 'Relier à Ravelry', value: 'rav'},
-    {label: 'Temps passé et journal', value: 'temps'}, {label: 'Supprimer le projet', value: 'del', cls: 'danger'}, cancelBtn]});
+    {label: 'Temps passé et journal', value: 'temps'}, {label: 'Supprimer le projet', value: 'del', cls: 'danger'}]});
   if (a === 'journal') showJournal();
   else if (a === 'ravmaj') ravMaj();
   else if (a === 'rav') {

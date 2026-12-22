@@ -267,3 +267,171 @@ header.top{padding-top:calc(var(--safe-t) + 14px)}
 @keyframes entreGauche{from{transform:translateX(-28%);opacity:.3}to{transform:none;opacity:1}}
 #list-view.entre{animation:entreGauche .22s ease-out}
 @media (prefers-reduced-motion:reduce){#list-view.entre{animation:none}}
+
+/* ---------- v19 « allégée » : mêmes couleurs et mêmes dessins, tailles proches des conventions iOS ----------
+   Échelle de texte : 32 (titre d'écran), 20, 17, 15, 13, 11 (barre du bas). Touches : 44 px au moins.
+   Une seule grosse chose par écran ; l'ombre pleine est réservée à ce qui se touche en premier. */
+:root{--fin:1.25px;--ombre-b:2px 2px 0 var(--trait)}
+html,body{font-size:16px;line-height:1.45}
+main{padding-top:16px;padding-bottom:calc(88px + var(--safe-b))}
+
+/* Bandeau : titre sur une ligne, étiquettes côte à côte */
+header.home{padding-top:calc(var(--safe-t) + 14px);padding-bottom:26px}
+header.home h1{font-size:32px;line-height:1.1}
+.soul{width:104px;height:8px;margin:6px 0 0 2px;-webkit-mask-size:22px 7px;mask-size:22px 7px}
+header .yarn{width:56px;height:56px}
+header.home .wrap::after{width:20px;height:20px;right:8px;bottom:-4px}
+header p{margin-top:12px;gap:8px;font-size:15px}
+.stat{padding:4px 8px;font-size:13px;gap:4px;border-width:var(--fin);box-shadow:var(--ombre-b)}
+.stat b{font-size:15px}
+/* Projet ouvert : flèche seule à gauche, titre au centre */
+header.top{padding-top:calc(var(--safe-t) + 2px);padding-bottom:2px;border-bottom-width:var(--fin)}
+header.top .wrap{padding:0 6px;gap:0}
+header.top .ttl{text-align:center}
+header.top h1{font-size:19px}
+.hdrbtn,#menu{width:48px;min-height:44px;padding:0;text-align:center}
+#back{font-size:30px;line-height:1;font-weight:500}
+#menu{font-size:15px}
+
+/* Cartes : trait fin, sans ombre */
+.pcard,.pcard2,.box,.thumb,.tabs,.ravlist button,#photos button,.etat,.chiffres,.tuiles div,.serie,textarea,.sheet,
+.sheet input[type=text],.sheet input[type=number],.sheet input[type=url],.sheet input[type=date]{border-width:var(--fin)}
+.swipe,.pcard2,.box,.ravlist button,#photos button,.tuiles div{box-shadow:none}
+#projects{gap:10px}
+.pcard{min-height:76px;padding:9px 12px 9px 10px;gap:12px}
+.thumb{width:56px;height:56px}
+.thumb .def{width:36px;height:36px}
+.pcard:has(.thumb img)::before{top:3px;left:22px;width:32px;height:11px}
+#projects li:nth-child(2n) .pcard:has(.thumb img)::before{left:32px}
+.ct{gap:2px}
+.ct strong{font-size:17px;line-height:1.2}
+.ct span{font-size:14px;line-height:1.35}
+.live{width:12px;height:12px;top:4px;right:4px}
+.newbox{gap:8px}
+.addcard{min-height:56px;padding:8px 10px;border-width:1.5px;gap:12px}
+.plusrond,.addcard.rav .plusrond{width:36px;height:36px;margin:0 10px;background-size:20px;border-width:var(--fin);box-shadow:var(--ombre-b)}
+.addcard.rav .plusrond .ico{width:24px;height:24px}
+.act{font-size:15px}
+.empty .ico{width:72px;height:72px}
+.empty h2{font-size:22px}
+
+/* Boutons */
+.big{min-height:46px;font-size:16px;font-weight:600;padding:8px 14px;border-width:var(--fin)}
+.big,.go,.box .big.ghost,.sheet .big:not(.primary):not(.danger),.ravcard a.big{box-shadow:none}
+.big.primary,.go{box-shadow:var(--ombre-b)}
+.big:active,.go:active{transform:translate(2px,2px);box-shadow:none}
+.link{font-size:16px;text-decoration-thickness:1.75px;text-underline-offset:4px}
+.hint{font-size:13px}
+.big.nuage::before{width:22px;height:22px;margin-right:8px}
+
+/* Compteur : le seul grand élément de l'application. « −1 » à gauche, « +1 rang » sous le pouce */
+.counter{padding:14px 0 0}
+.num{gap:8px}
+.num span{font-size:96px;line-height:.95}
+.num small{font-size:20px}
+.gestes{display:grid;grid-template-columns:72px 1fr;gap:12px;margin-top:14px}
+.plus{margin:0;padding:0 10px;min-height:76px;font-size:24px;border-width:1.5px;box-shadow:4px 4px 0 var(--trait)}
+.plus:active{transform:translate(3px,3px);box-shadow:1px 1px 0 var(--trait)}
+.counter .minus{margin:0;font-size:19px}
+.counter .brin{display:none}
+
+/* Motif : texte à gauche, −1 / +1 à droite */
+.box{margin-top:12px;padding:12px 14px}
+.counter+.box{margin-top:20px}
+.motif{display:grid;grid-template-columns:1fr auto;column-gap:12px;align-items:center}
+.motif .mh{grid-column:1/-1}
+.mh h2{font-size:15px;padding:1px 8px 1px 4px;border-width:var(--fin);gap:4px}
+.mh .ico{width:20px;height:20px}
+.mh .link{margin:-8px 0}
+.mnum{font-size:20px;margin-top:8px}
+.motif .bar{grid-column:1;height:8px;border-width:var(--fin);margin-top:6px}
+.motif .hint{grid-column:1;margin-top:4px}
+.motif .pair{grid-column:2;grid-row:2/5;margin:8px 0 0;grid-template-columns:46px 46px;gap:8px}
+.pair .big{padding:0;font-size:16px}
+.pcard2 .hint{font-size:14px}
+
+/* Chrono */
+.timer{gap:10px;padding:9px 12px}
+.timer .tasse{width:34px;height:34px}
+.timer .tt{min-height:44px;padding:0}
+.clock{font-size:22px}
+.timer small{font-size:14px}
+.timer .voir{font-size:15px}
+.go{min-height:44px;min-width:0;padding:8px 16px;font-size:16px;font-weight:600;border-width:var(--fin)}
+
+/* Infos Ravelry : sous le chrono */
+.infos{padding:12px 14px}
+.infos dl{gap:3px 12px;font-size:15px}
+.infos dt{font-size:15px}
+.ravlink{margin-top:12px;padding:8px;font-size:15px;font-weight:600;line-height:28px;background:none;text-decoration:underline wavy;text-decoration-thickness:1.75px;text-underline-offset:4px}
+
+/* Onglets, notes, photos */
+.tabs{margin:20px 0 12px;padding:3px}
+.tab{min-height:38px;padding:4px;font-size:15px;font-weight:600;position:relative}
+.tab::after{content:"";position:absolute;inset:-6px 0}
+.tab.on{border-width:var(--fin)}
+textarea{font-size:16px;padding:10px 12px;margin-bottom:8px}
+#noteForm{display:grid}
+#noteForm .big{width:auto;justify-self:end}
+.journalbtn{margin-top:12px}
+#notes{gap:16px;margin-top:22px}
+#notes li{border-width:var(--fin);box-shadow:none;padding:10px 12px}
+#notes li::before{top:-7px;width:48px;height:12px;margin-left:-24px}
+#notes .t{font-size:13px}
+#notes .t button{font-size:14px;min-height:44px;margin:-10px 0}
+#notes p{font-size:16px}
+
+/* Feuille du bas : un menu est une liste de lignes */
+.sheet{padding-left:16px;padding-right:16px}
+.sheet h2{font-size:20px;margin-bottom:10px}
+.poignee{min-height:30px;margin-bottom:0}
+.poignee span{width:36px;height:4px}
+.x{width:44px;height:44px;border:0;background:none;font-size:26px;top:10px}
+.sheet input[type=text],.sheet input[type=number],.sheet input[type=url],.sheet input[type=date]{font-size:16px;min-height:46px;padding:10px 12px}
+.btns.menu{gap:0;border:var(--fin) solid var(--trait);border-radius:var(--r);overflow:hidden;background:var(--card)}
+.sheet .btns.menu .big{justify-content:flex-start;min-height:48px;border:0;border-radius:0;box-shadow:none;background:none;font-weight:500;color:var(--ink)}
+.sheet .btns.menu .big+.big{border-top:1px solid var(--line)}
+.sheet .btns.menu .big.danger{color:var(--terracotta);font-weight:600}
+.sheet .btns.menu .big:active{transform:none;background:var(--soft)}
+.tj-tot span{font-size:30px}
+.tj-q b{font-size:16px}
+.tj-q span{font-size:14px}
+
+/* Barre du bas */
+.tabbar{padding-top:4px;padding-bottom:calc(2px + var(--safe-b));border-top-width:var(--fin)}
+.tabbar button{min-height:48px;padding:4px 0 3px;gap:1px;font-size:11px;align-content:center}
+.tabbar .ico{width:24px;height:24px}
+.tabbar .on::before{inset:1px 26%;border-width:var(--fin);box-shadow:none}
+#toast{font-size:15px;padding:10px 14px;bottom:calc(72px + var(--safe-b));border-width:var(--fin);box-shadow:var(--ombre-b)}
+.rappel{bottom:calc(66px + var(--safe-b));padding:12px;border-width:var(--fin)}
+.rappel .ico{width:28px;height:28px}
+.rappel p{font-size:15px}
+.rbtns button{min-height:44px;font-size:15px}
+
+/* Profil */
+#profil-view{gap:12px}
+.pcard2{padding:14px;gap:10px}
+.pcard2 h2{font-size:18px}
+.pcard2 h2 .ico{width:24px;height:24px}
+.rhead{align-items:flex-start;gap:14px}
+.avatar{width:56px;height:56px;margin:4px 0 0 4px;box-shadow:0 0 0 2px var(--card),0 0 0 3.5px var(--trait)}
+.avatar .ico{width:34px;height:34px}
+.kicker,.ct .kicker{font-size:13px}
+.rhead strong{font-size:20px}
+.rhead .ct span:last-child{font-size:14px}
+.serie{padding:10px 14px;gap:14px}
+.serie::after{width:26px;height:26px;top:-11px}
+.flamme{min-width:70px}
+.flamme b{font-size:34px}
+.flamme small{font-size:13px;white-space:nowrap}
+.serie p{font-size:14px}
+.semaine .barre{height:32px;width:12px;border-width:var(--fin)}
+.semaine .pt{width:8px;height:8px;border-width:1.5px}
+.semaine li{gap:3px}
+.tuiles{gap:8px}
+.tuiles div{padding:8px 4px}
+.tuiles b,.chiffres b{font-size:19px}
+.etat{padding:10px 12px}
+.etat strong{font-size:16px}
+.etat span:not(.pastille){font-size:14px}
+.pastille{width:32px;height:32px;font-size:17px}

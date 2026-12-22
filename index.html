@@ -23,7 +23,7 @@
 <body>
 <header id="top" class="home">
   <div class="wrap">
-    <button id="back" class="hdrbtn" aria-label="Retour aux projets" hidden>‹ Projets</button>
+    <button id="back" class="hdrbtn" aria-label="Retour aux projets" hidden>‹</button>
     <div class="ttl"><h1 id="title">Carnet de tricot</h1><i class="ico soul" aria-hidden="true"></i><p id="sub"></p></div>
     <i class="ico yarn" aria-hidden="true"></i>
     <button id="menu" class="hdrbtn" aria-label="Options" hidden>•••</button>
@@ -34,8 +34,8 @@
   <ul id="projects"></ul>
   <div id="empty" class="empty" hidden><i class="ico aiguilles" aria-hidden="true"></i><h2>Ton premier projet t'attend</h2><p>Crée un projet pour compter tes rangs, chronométrer ton temps et noter tes avancées.</p></div>
   <section id="newBox" class="newbox" aria-label="Nouveau projet">
-    <button id="new" class="addcard"><span class="plusrond" aria-hidden="true">+</span><span class="ct"><strong>Nouveau projet</strong><span>Un compteur, un chrono et un carnet de notes</span></span></button>
-    <button id="ravImport" class="addcard rav" hidden><span class="plusrond" aria-hidden="true"><i class="ico yarn"></i></span><span class="ct"><strong>Importer de Ravelry</strong><span>Modèle, laine, aiguilles et photo</span></span></button>
+    <button id="new" class="addcard"><span class="plusrond" aria-hidden="true">+</span><span class="ct"><strong>Nouveau projet</strong></span></button>
+    <button id="ravImport" class="addcard rav" hidden><span class="plusrond" aria-hidden="true"><i class="ico yarn"></i></span><span class="ct"><strong>Importer de Ravelry</strong></span></button>
   </section>
 </main>
 
@@ -83,12 +83,12 @@
 </main>
 
 <main id="proj-view" hidden>
-  <a id="ravLink" class="ravlink" target="_blank" rel="noopener" hidden></a>
-  <section id="ravInfos" class="box infos" aria-label="Infos Ravelry" hidden></section>
   <section class="counter" aria-label="Compteur de rangs">
     <div class="num"><span id="rows" aria-live="polite">0</span><small id="rowsLbl">rang</small></div>
-    <button id="rowPlus" class="plus" aria-label="Ajouter un rang">+1 rang</button>
-    <button id="rowMinus" class="big ghost minus" aria-label="Enlever un rang">−1 rang</button>
+    <div class="gestes">
+      <button id="rowMinus" class="big ghost minus" aria-label="Enlever un rang">−1</button>
+      <button id="rowPlus" class="plus" aria-label="Ajouter un rang">+1 rang</button>
+    </div>
     <i class="ico brin" aria-hidden="true"></i>
   </section>
 
@@ -98,8 +98,8 @@
     <div id="motifBar" class="bar" hidden><i></i></div>
     <div id="motifHint" class="hint"></div>
     <div class="pair">
-      <button id="motifMinus" class="big ghost" aria-label="Répétition précédente">−1 répétition</button>
-      <button id="motifPlus" class="big ghost" aria-label="Répétition suivante">+1 répétition</button>
+      <button id="motifMinus" class="big ghost" aria-label="Répétition précédente">−1</button>
+      <button id="motifPlus" class="big ghost" aria-label="Répétition suivante">+1</button>
     </div>
   </section>
 
@@ -112,6 +112,9 @@
     <button id="timeBtn" class="go">Démarrer</button>
   </section>
 
+  <a id="ravLink" class="ravlink" target="_blank" rel="noopener" hidden></a>
+  <section id="ravInfos" class="box infos" aria-label="Infos Ravelry" hidden></section>
+
   <nav class="tabs" role="tablist">
     <button id="tabNotes" class="tab on" role="tab">Notes</button>
     <button id="tabPhotos" class="tab" role="tab">Photos</button>
@@ -119,10 +122,10 @@
 
   <section id="notesPane">
     <form id="noteForm">
-      <textarea id="noteText" rows="3" placeholder="Écris une note (ex. diminution au rang 42)"></textarea>
+      <textarea id="noteText" rows="2" placeholder="Écris une note (ex. diminution au rang 42)"></textarea>
       <button class="big primary" type="submit">Ajouter la note</button>
     </form>
-    <button id="journalBtn" class="big ghost journalbtn" hidden>Voir et copier le journal de tricot</button>
+    <button id="journalBtn" class="big ghost journalbtn" hidden>Voir le journal de tricot</button>
     <ul id="notes"></ul>
   </section>
 
