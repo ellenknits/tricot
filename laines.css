@@ -9,10 +9,9 @@
 /* ---------- Carte « Mon stash », construite comme « Motif » et « Temps passé » ---------- */
 #laines-view .box:first-child{margin-top:0}
 .stash .mh h2{background:light-dark(#ffffc7,#ffd75e)}
-.stash{padding:16px 16px 20px}
+.stash{padding:16px}
 .stash .chiffres{border:0;background:none;margin-top:18px}
 .stash .chiffres>span{padding:2px 4px}
-.stashcoul{margin:20px 0 8px;padding-top:16px;border-top:1px solid var(--line);font-size:14px;font-weight:600}
 .chiffres>span{display:grid;justify-items:center;text-align:center;padding:10px 4px}
 .chiffres>span+span{border-left:1px solid var(--line)}
 .stash .chiffres b,#dlg .chiffres b{font-size:var(--l-chiffre)}
