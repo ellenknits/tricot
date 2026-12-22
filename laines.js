@@ -274,7 +274,7 @@ function details() {
   reprise = details;
   const enLigne = R.pret && R.connecte(), lie = !!neuf.ravelry.yarn;
   feuille(`${enTete(3)}<div class="choisi">${vign(neuf, neuf.photo)}<span class="ct">${lignes(neuf)}</span></div>${champs(neuf, photoNeuf)}
-    ${enLigne ? `<label class="lbascule"><span>Ajouter aussi sur Ravelry<small>${lie ? 'Avec la couleur, les pelotes, le poids et ta photo' : 'Possible seulement pour une laine trouvée par la recherche'}</small></span><input id="lAussi" type="checkbox" role="switch" ${lie && localStorage.getItem(AUSSI) !== 'non' ? 'checked' : ''} ${lie ? '' : 'disabled'}></label>` : ''}
+    ${enLigne ? `<label class="lbascule"><span>Ajouter aussi sur Ravelry<small>${lie ? 'Avec la couleur, les pelotes, le poids et la photo' : 'Possible seulement pour une laine trouvée par la recherche'}</small></span><input id="lAussi" type="checkbox" role="switch" ${lie && localStorage.getItem(AUSSI) !== 'non' ? 'checked' : ''} ${lie ? '' : 'disabled'}></label>` : ''}
     <div class="btns"><button id="lFin" class="big primary">Ajouter</button><button id="lEncore" class="big">Ajouter, puis une autre</button></div>`);
   brancherZero();
   const laine = neuf, photo = brancherChamps(neuf, photoNeuf, b => { if (neuf === laine) photoNeuf = b; });
@@ -298,10 +298,11 @@ function fiche(l) {
   const sur = surRavelry(l, lireCache());
   const infos = [['Poids', l.grammes ? poids(l.grammes) : ''], ['Pelotes', l.pelotes ? s(l.pelotes, 'pelote') : ''], ['Couleur', l.famille], ['Bain', l.bain], ['Notes', l.notes], ['Ravelry', sur ? 'Aussi dans ton stash' : 'Dans ton carnet seulement']].filter(x => x[1]);
   feuille(`<div class="choisi">${vign(l)}<span class="ct">${lignes(l)}</span></div><dl class="fichel">${infos.map(([k, v]) => `<dt>${k}</dt><dd>${esc(v)}</dd>`).join('')}</dl>
-    <div class="btns"><button id="lModif" class="big primary">Modifier</button>${!sur && l.ravelry.yarn && R.pret && R.connecte() ? '<button id="lEnvoi" class="big">Ajouter aussi sur Ravelry</button>' : ''}<button id="lSuppr" class="link">Supprimer</button></div>`);
+    <div class="btns"><button id="lModif" class="big primary">Modifier</button>${!sur && l.ravelry.yarn && R.pret && R.connecte() ? '<button id="lEnvoi" class="big">Ajouter aussi sur Ravelry</button>' : ''}${sur && !l.ravelry.photo && (l.aPhoto || l.ravelry.photo === false && l.photo) && R.pret && R.connecte() ? '<button id="lEnvPh" class="big">Envoyer la photo sur Ravelry</button>' : ''}<button id="lSuppr" class="link">Supprimer</button></div>`);
   $('lModif').onclick = () => modifier(l);
   $('lSuppr').onclick = () => supprimer(l);
   if ($('lEnvoi')) $('lEnvoi').onclick = () => envoyer(l);
+  if ($('lEnvPh')) $('lEnvPh').onclick = () => envoyerPhotoSeule(l);
 }
 function modifier(l) {
   const m = structuredClone(l);
@@ -313,7 +314,7 @@ function modifier(l) {
   $('lOk').onclick = async () => {
     m.nom = $('lNom').value.trim(); if (!m.nom) { $('lNom').focus(); return toast('Donne un nom à cette laine'); }
     m.marque = $('lMarque').value.trim(); m.couleur = $('lCoul').value.trim();
-    await garderPhoto(m, photo()); await S.saveLaine(m); fermerFeuille(); await afficher(); toast('Laine enregistrée');
+    await garderPhoto(m, photo()); if (photo() && m.ravelry.id) m.ravelry.photo = false; await S.saveLaine(m); fermerFeuille(); await afficher(); toast('Laine enregistrée');
   };
 }
 /* Comme pour une application de l'iPhone : enlever d'ici seulement, ou supprimer partout. */
@@ -339,20 +340,36 @@ async function versRavelry(l) {
   if (navigator.onLine === false) return toast(l.nom + ' est dans ton carnet. Pour Ravelry, il faut du réseau.');
   enEnvoi.add(l.id); toast('Envoi vers Ravelry…');
   try {
-    const ph = l.aPhoto ? (await S.listPhotos(l.id))[0] : null;
-    const {id, manque} = await R.ajouterLaine(l, (FAMILLES.find(x => x[0] === l.famille) || [])[3], ph && ph.blob);
+    const {id, manque} = await R.ajouterLaine(l, (FAMILLES.find(x => x[0] === l.famille) || [])[3]);
     const frais = (await S.listLaines()).find(x => x.id === l.id);   // elle a pu être modifiée ou supprimée pendant l'envoi
-    if (frais) { frais.ravelry.id = id; await S.saveLaine(frais); }
+    if (frais) { frais.ravelry.id = id; if (l.aPhoto || l.photo) frais.ravelry.photo = false; await S.saveLaine(frais); }
     const c = lireCache(); if (c) ecrireCache([...c.liste, {id, nom: l.nom, marque: l.marque, couleur: l.couleur, famille: '', photo: ''}]);
     if (visible()) await afficher();
+    if (frais && (l.aPhoto || l.photo)) try { await photoVersRavelry(frais); } catch (e) { manque.push(`la photo (code ${e.photo || 'P0'})`); }
     toast(manque.length ? `${l.nom} est sur Ravelry, mais il y manque ${manque.join(', ').replace(/, ([^,]*)$/, ' et $1')}` : `${l.nom} est dans ton carnet et sur Ravelry`);
   } catch (e) {
     if (e.code === 'reseau') { toast('Pas de réponse de Ravelry. Vérifie ton stash là-bas avant de renvoyer cette laine.'); majRavelry(true); }
     else ravErreur(e);
   } finally { enEnvoi.delete(l.id); }
 }
+/* ravelry.photo : false = pas encore envoyée, true = envoyée, absent = laine importée. */
+async function photoVersRavelry(l) {
+  const ph = l.aPhoto ? (await S.listPhotos(l.id))[0] : null;
+  await R.photoLaine(l.ravelry.id, l, ph && ph.blob);
+  const frais = (await S.listLaines()).find(x => x.id === l.id);
+  if (frais) { frais.ravelry.photo = true; await S.saveLaine(frais); if (visible()) await afficher(); }
+}
+/* Depuis la fiche : envoie seulement la photo, sans recréer la laine. */
+async function envoyerPhotoSeule(l) {
+  if (enEnvoi.has(l.id)) return;
+  if (navigator.onLine === false) return toast('Il faut du réseau pour envoyer la photo');
+  enEnvoi.add(l.id); fermerFeuille(); toast('Envoi de la photo…');
+  try { await photoVersRavelry(l); toast('Photo ajoutée sur Ravelry'); }
+  catch (e) { e.code === 'cle' ? ravErreur(e) : toast(`La photo n'est pas passée (code ${e.photo || 'P0'})`); }
+  finally { enEnvoi.delete(l.id); }
+}
 async function envoyer(l) {
-  if (await ask({title: 'Ajouter aussi sur Ravelry ?', text: `« ${l.nom} » sera créée dans ton stash Ravelry avec sa couleur, ses pelotes et son poids${l.aPhoto ? ', et ta photo' : ''}.`, buttons: [{label: 'Ajouter sur Ravelry', value: true, cls: 'primary'}, cancelBtn]})) versRavelry(l);
+  if (await ask({title: 'Ajouter aussi sur Ravelry ?', text: `« ${l.nom} » sera créée dans ton stash Ravelry avec sa couleur, ses pelotes et son poids${l.aPhoto || l.photo ? ', et la photo' : ''}.`, buttons: [{label: 'Ajouter sur Ravelry', value: true, cls: 'primary'}, cancelBtn]})) versRavelry(l);
 }
 
 /* ---------- Boutons de la page ---------- */
