@@ -158,34 +158,66 @@ function montrer(v) {
     $(id).classList.toggle('on', v === x);
     if (v === x) $(id).setAttribute('aria-current', 'page'); else $(id).removeAttribute('aria-current');
   }
-  if (v !== 'projet') { $('back').hidden = $('menu').hidden = true; $('top').className = v === 'liste' ? 'home liste' : 'home'; }
+  if (v !== 'projet') { $('back').hidden = $('menu').hidden = true; $('top').className = 'home ' + v; }
   else masquerRappel();
 }
 $('navProjets').onclick = () => { if (vue === 'liste') window.scrollTo({top: 0, behavior: 'smooth'}); else showList(); };
 $('navLaines').onclick = () => { if (vue === 'laines') window.scrollTo({top: 0, behavior: 'smooth'}); else showLaines(); };
 $('navProfil').onclick = () => { if (vue === 'profil') window.scrollTo({top: 0, behavior: 'smooth'}); else showProfil(); };
 
+/* Statuts d'un projet, dans l'ordre des filtres. */
+const STATUTS = {encours: 'En cours', pause: 'En pause', fini: 'Terminé', detricote: 'Détricoté'};
+const PLURIEL = {encours: 'En cours', pause: 'En pause', fini: 'Terminés', detricote: 'Détricotés'};
+let projetsVus = [], pFiltre = 'encours', pDemande = '';
+const plat = t => String(t || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
 async function showList() {
   cur = null; stopTick(); fermerSwipe();
-  const projets = await S.listProjets();
-  projets.sort((a, b) => (b.maj || 0) - (a.maj || 0));
+  const projets = projetsVus = await S.listProjets(), n = projets.length;
   $('title').textContent = 'Carnet de tricot';
-  $('top').className = 'home';
-  const total = projets.reduce((a, p) => a + elapsed(p), 0);
-  $('sub').innerHTML = projets.length
-    ? `<span class="stat"><b>${projets.length}</b> ${mot(projets.length, 'projet')}</span><span class="stat"><b>${fmtDur(total)}</b> de tricot</span>`
+  const actifs = projets.filter(p => p.statut === 'encours').length;
+  $('sub').innerHTML = n
+    ? `<span class="stat"><b>${actifs}</b> en cours</span><span class="stat"><b>${fmtDur(projets.reduce((a, p) => a + elapsed(p), 0))}</b> de tricot</span>`
     : 'Compte tes rangs, note tes avancées';
   montrer('liste');
-  $('empty').hidden = projets.length > 0;
-  thumbs.forEach(u => URL.revokeObjectURL(u)); thumbs = [];
-  $('projects').innerHTML = projets.map(p => { const m = p.motif; return `<li class="swipe"><div class="actions"><button class="act ren" data-ren="${esc(p.id)}" tabindex="-1">Renommer</button><button class="act del" data-del="${esc(p.id)}" tabindex="-1">Supprimer</button></div><button class="pcard" data-id="${esc(p.id)}">
-    <span class="thumb" data-ph="${esc(p.id)}"><i class="ico yarn def" aria-hidden="true"></i>${p.temps.depuis ? '<i class="live"></i>' : ''}</span>
-    <span class="ct"><strong>${esc(p.nom)}</strong><span>Rang ${p.rangs}${m.parMotif ? ` · motif ${m.ligne}/${m.parMotif}` : ''} · ${fmtDur(elapsed(p))}${p.temps.depuis ? ' · chrono en marche' : ''}</span></span></button></li>`; }).join('');
-  fillThumbs(projets);
+  $('empty').hidden = $('newBox').hidden = n > 0;
+  $('pOutils').hidden = $('pFiltres').hidden = $('pRanger').hidden = !n;
   $('ravImport').hidden = !(R.pret && R.connecte());
+  listerProjets();
   if (location.hash) history.replaceState(null, '', location.pathname);
   window.scrollTo(0, 0);
 }
+function listerProjets() {
+  fermerSwipe();
+  const nb = k => projetsVus.filter(p => p.statut === k).length;
+  if (pFiltre && pFiltre !== 'encours' && !nb(pFiltre)) pFiltre = 'encours';
+  if (pFiltre === 'encours' && !nb('encours')) pFiltre = '';   // rien en cours : on montre tout plutôt qu'une page vide
+  const choix = Object.keys(STATUTS).filter(k => k === 'encours' || nb(k));
+  $('pFiltres').innerHTML = [...choix.map(k => [k, PLURIEL[k], nb(k)]), ['', 'Tous', projetsVus.length]]
+    .map(([k, t, x]) => `<button data-statut="${k}" aria-pressed="${pFiltre === k}">${t}<small>${x}</small></button>`).join('');
+  const mots = plat(pDemande).split(/\s+/).filter(Boolean), tri = $('pTri').value;
+  /* Une recherche regarde dans tous les projets, quel que soit le filtre. */
+  const v = projetsVus.filter(p => mots.length ? mots.every(x => plat([p.nom, p.ravelry.modele, ...(p.ravelry.laines || [])].join(' ')).includes(x)) : !pFiltre || p.statut === pFiltre);
+  v.sort(tri === 'nom' ? (a, b) => a.nom.localeCompare(b.nom, 'fr') : tri === 'temps' ? (a, b) => elapsed(b) - elapsed(a) : (a, b) => (b.maj || 0) - (a.maj || 0));
+  $('pCompte').textContent = v.length + ' ' + mot(v.length, 'projet');
+  $('pVide').hidden = v.length > 0 || !projetsVus.length; $('pVide').textContent = 'Aucun projet ne correspond.';
+  thumbs.forEach(u => URL.revokeObjectURL(u)); thumbs = [];
+  $('projects').innerHTML = v.map(p => {
+    const m = p.motif, t = elapsed(p), encours = p.statut === 'encours';
+    const infos = [encours ? '' : STATUTS[p.statut], encours || p.rangs ? 'Rang ' + p.rangs : '', encours && m.parMotif ? `motif ${m.ligne}/${m.parMotif}` : '', encours || t ? fmtDur(t) : '', p.temps.depuis ? 'chrono en marche' : ''].filter(Boolean).join(' · ');
+    return `<li class="swipe"><div class="actions"><button class="act ren" data-ren="${esc(p.id)}" tabindex="-1">Renommer</button><button class="act del" data-del="${esc(p.id)}" tabindex="-1">Supprimer</button></div><button class="pcard" data-id="${esc(p.id)}">
+    <span class="thumb" data-ph="${esc(p.id)}"><i class="ico yarn def" aria-hidden="true"></i>${p.temps.depuis ? '<i class="live"></i>' : ''}</span>
+    <span class="ct"><strong>${esc(p.nom)}</strong><span>${infos}</span></span></button></li>`;
+  }).join('');
+  fillThumbs(v);
+}
+$('pFiltres').onclick = e => { const b = e.target.closest('[data-statut]'); if (!b) return; pFiltre = b.dataset.statut; pDemande = $('pCherche').value = ''; listerProjets(); };
+$('pCherche').oninput = e => { pDemande = e.target.value; listerProjets(); };
+$('pTri').onchange = listerProjets;
+$('pAjouter').onclick = async () => {
+  if (!R.pret) return $('new').onclick();
+  const c = await ask({title: 'Ajouter un projet', buttons: [{label: 'Nouveau projet', value: 'neuf', cls: 'primary'}, {label: R.connecte() ? 'Importer de Ravelry' : 'Me connecter à Ravelry', value: 'rav'}]});
+  if (c === 'neuf') $('new').onclick(); else if (c === 'rav') { if (R.connecte()) ravImporter(); else ravConnecter(); }
+};
 $('projects').onclick = async e => {
   const b = e.target.closest('button'); if (!b) return;
   if (b.dataset.ren) { fermerSwipe(); return renommer(b.dataset.ren); }
@@ -201,7 +233,7 @@ async function renommer(id) {
 async function supprimer(id) {
   const p = await S.getProjet(id); if (!p) return;
   if (await ask({title: 'Supprimer « ' + p.nom + ' » ?', text: 'Le compteur, les notes et les photos de ce projet seront effacés pour de bon.', buttons: [{label: 'Supprimer', value: true, cls: 'danger'}, cancelBtn]})) {
-    await S.deleteProjet(id); localStorage.setItem(MODIF, Date.now()); toast('Projet supprimé'); showList();
+    await S.deleteProjet(id); localStorage.setItem(MODIF, Date.now()); showList();
   }
 }
 
@@ -328,6 +360,7 @@ $('new').onclick = async () => {
     buttons: [{label: 'Créer', value: true, cls: 'primary'}, cancelBtn]});
   if (!r) return;
   const p = S.nouveauProjet(r[0].trim() || 'Projet sans nom');
+  pFiltre = 'encours'; pDemande = $('pCherche').value = '';
   await S.saveProjet(p); S.persist(); open(p.id);
 };
 
@@ -336,7 +369,7 @@ async function open(id) {
   const p = await S.getProjet(id);
   if (!p) return showList();
   cur = p;
-  $('title').textContent = p.nom;
+  $('title').textContent = p.nom; $('statut').textContent = STATUTS[p.statut];
   montrer('projet');
   $('top').className = 'top'; $('sub').textContent = '';
   $('back').hidden = $('menu').hidden = false;
@@ -467,7 +500,7 @@ async function showTemps() {
       const e = t.journal.find(x => x.id === a.slice(4));
       if (!e) continue;
       if (await ask({title: 'Supprimer cette entrée ?', text: fmtDurS(e.ms) + (e.avant ? ', temps compté avant le journal' : e.manuel ? '' : ', le ' + fmtJourC(e.debut)), buttons: [{label: 'Supprimer', value: true, cls: 'danger'}, cancelBtn]})) {
-        t.journal = t.journal.filter(x => x !== e); recalcTemps(t); renderTime(); await save(); toast('Entrée supprimée');
+        t.journal = t.journal.filter(x => x !== e); recalcTemps(t); renderTime(); await save();
       }
     }
   }
@@ -484,7 +517,7 @@ function renderRavelry() {
 }
 function renderInfos() {
   const r = cur.ravelry;
-  const lignes = [['Modèle', r.modele], ['Laine', (r.laines || []).join(' · ')], ['Aiguilles', r.aiguilles], ['Taille', r.taille], ['Statut', r.statut]].filter(l => l[1]);
+  const lignes = [['Modèle', r.modele], ['Laine', (r.laines || []).join(' · ')], ['Aiguilles', r.aiguilles], ['Taille', r.taille]].filter(l => l[1]);
   $('ravInfos').hidden = !lignes.length;
   $('ravInfos').innerHTML = '<dl>' + lignes.map(([k, v]) => `<dt>${esc(k)}</dt><dd>${esc(v)}</dd>`).join('') + '</dl>';
   montrerPatron();
@@ -587,6 +620,8 @@ async function ravChoisir(titre) {
 async function ravRemplir(p, info, avecNotes) {
   const ancien = p.ravelry.photo;
   const {nom, notes, ...garde} = info;
+  /* Le statut suit Ravelry quand il a changé là-bas ; sinon on garde celui choisi ici. */
+  if (garde.statut && garde.statut !== p.ravelry.statut) p.statut = S.statutDe(garde.statut);
   p.ravelry = Object.assign(p.ravelry, garde);
   if (avecNotes && notes && !p.notes.some(n => n.ravelry)) {
     p.notes.push({id: crypto.randomUUID ? crypto.randomUUID() : String(Date.now()), t: Date.now(), rang: p.rangs, texte: 'Notes Ravelry :\n' + notes, ravelry: true});
@@ -598,17 +633,53 @@ async function ravRemplir(p, info, avecNotes) {
   }
   await S.saveProjet(p);
 }
+/* Import groupé : les projets Ravelry absents du carnet, rangés par statut et cochés d'avance. */
 async function ravImporter() {
-  const id = await ravChoisir('Importer un projet');
-  if (!id) return;
-  const existant = (await S.listProjets()).find(p => String(p.ravelry.id) === String(id));
-  try {
-    toast('Import…');
-    const info = await R.projet(id);
-    const p = existant || S.nouveauProjet(info.nom || info.modele || 'Projet Ravelry');
-    await ravRemplir(p, info, !existant);
-    S.persist(); toast(existant ? 'Projet mis à jour depuis Ravelry' : 'Projet importé'); open(p.id);
-  } catch (e) { ravErreur(e); }
+  toast('Chargement de tes projets Ravelry…');
+  let liste;
+  try { liste = await R.projets(); } catch (e) { return ravErreur(e); }
+  const deja = new Set((await S.listProjets()).map(p => String(p.ravelry.id)));
+  const total = liste.length; liste = liste.filter(p => !deja.has(String(p.id)));
+  $('toast').classList.remove('on');
+  if (!liste.length) return toast(total ? 'Tous tes projets Ravelry sont déjà dans ton carnet' : 'Aucun projet sur ton compte Ravelry');
+  const groupes = Object.keys(STATUTS).map(k => [k, liste.filter(p => S.statutDe(p.status_name) === k)]).filter(g => g[1].length);
+  feuille(`<h2>Importer de Ravelry</h2><p>Décoche ce que tu ne veux pas dans ton carnet.</p>${groupes.map(([k, ps]) => `<div class="igroupe"><h3>${PLURIEL[k]}</h3><button class="link" data-tout="${k}">Tout décocher</button></div><ul class="choix">${ps.map(p => {
+    const ph = p.first_photo && (p.first_photo.square_url || p.first_photo.small_url), d = dateRav(p.started);
+    return `<li><label><span class="thumb">${ph ? `<img src="${esc(ph)}" alt="" loading="lazy">` : '<i class="ico yarn def" aria-hidden="true"></i>'}</span><span class="ct"><strong>${esc(p.name)}</strong>${d ? `<span>Commencé le ${esc(d)}</span>` : ''}</span><input type="checkbox" value="${esc(p.id)}" data-k="${k}" checked aria-label="${esc(p.name)}"></label></li>`;
+  }).join('')}</ul>`).join('')}<div class="btns ibas"><button id="iOk" class="big primary"></button></div>`);
+  const b = $('iOk'), cases = [...$('dlgBody').querySelectorAll('.choix input')], touts = [...$('dlgBody').querySelectorAll('[data-tout]')];
+  const du = k => cases.filter(i => i.dataset.k === k);
+  const maj = () => {
+    const n = cases.filter(i => i.checked).length;
+    b.disabled = !n; b.textContent = n ? `Importer ${n} ${mot(n, 'projet')}` : 'Rien à importer';
+    touts.forEach(t => { t.textContent = du(t.dataset.tout).some(i => i.checked) ? 'Tout décocher' : 'Tout cocher'; });
+  };
+  cases.forEach(i => { i.onchange = maj; });
+  touts.forEach(t => { t.onclick = () => { const g = du(t.dataset.tout), v = !g.some(i => i.checked); g.forEach(i => { i.checked = v; }); maj(); }; });
+  maj();
+  b.onclick = async () => {
+    if (navigator.onLine === false) return toast('Il faut du réseau pour importer');
+    const ids = cases.filter(i => i.checked).map(i => i.value), file = ids.slice(), venus = [];
+    let fait = 0, erreur = null;
+    [...cases, ...touts].forEach(i => { i.disabled = true; }); b.disabled = true; b.textContent = `Import… 0 sur ${ids.length}`;
+    /* Trois à la fois, pour ne pas bousculer Ravelry. Un projet raté reste « à importer ». */
+    await Promise.all([1, 2, 3].map(async () => {
+      for (let id; (id = file.shift());) {
+        try {
+          const info = await R.projet(id), p = S.nouveauProjet(info.nom || info.modele || 'Projet Ravelry');
+          await ravRemplir(p, info, true); venus.push(p);
+        } catch (e) { erreur = e; if (e.code === 'cle' || e.code === 'reseau') file.length = 0; }
+        b.textContent = `Import… ${++fait} sur ${ids.length}`;
+      }
+    }));
+    if (venus.length) S.persist();
+    fermerFeuille();
+    if (!venus.length) return ravErreur(erreur);
+    /* On montre ce qui vient d'arriver : le filtre du statut importé, ou tout s'il y en a plusieurs. */
+    const st = new Set(venus.map(p => p.statut)); pFiltre = st.size === 1 ? [...st][0] : ''; pDemande = $('pCherche').value = '';
+    await showList();
+    toast(erreur ? `${venus.length} ${mot(venus.length, 'importé')} sur ${ids.length}, relance pour le reste` : `${venus.length} ${mot(venus.length, 'projet')} ${mot(venus.length, 'importé')}`);
+  };
 }
 async function ravRelier() {
   const id = await ravChoisir('Relier à un projet Ravelry');
@@ -623,6 +694,14 @@ $('ravOut').onclick = async () => {
   if (await ask({title: 'Se déconnecter de Ravelry ?', text: 'Les projets et les laines déjà importés restent dans ton carnet de tricot.', buttons: [{label: 'Se déconnecter', value: true, cls: 'danger'}, cancelBtn]})) {
     R.oublier(); localStorage.removeItem(RAVPROFIL); ecranLaines.oublierRavelry(); renderRavCard(await S.listProjets()); toast('Ravelry déconnecté'); showProfil();
   }
+};
+
+/* ---------- Statut du projet ---------- */
+$('statut').onclick = async () => {
+  const c = await ask({title: 'Où en est ce projet ?', buttons: Object.entries(STATUTS).map(([k, t]) => ({label: t, value: k, cls: k === cur.statut ? 'coche' : ''}))});
+  if (!c || c === cur.statut) return;
+  if (c !== 'encours' && cur.temps.depuis) $('timeBtn').onclick();   // un projet arrêté ne garde pas son chrono en marche
+  cur.statut = c; $('statut').textContent = STATUTS[c]; pFiltre = 'encours'; await save();
 };
 
 /* ---------- Menu du projet ---------- */
@@ -648,7 +727,7 @@ $('menu').onclick = async () => {
     if (r) { cur.rangs = Math.max(0, parseInt(r[0], 10) || 0); render(); save(); }
   } else if (a === 'temps') { showTemps(); } else if (a === 'del') {
     if (await ask({title: 'Supprimer « ' + cur.nom + ' » ?', text: 'Le compteur, les notes et les photos de ce projet seront effacés pour de bon.', buttons: [{label: 'Supprimer', value: true, cls: 'danger'}, cancelBtn]})) {
-      await S.deleteProjet(cur.id); localStorage.setItem(MODIF, Date.now()); toast('Projet supprimé'); showList();
+      await S.deleteProjet(cur.id); localStorage.setItem(MODIF, Date.now()); showList();
     }
   }
 };
@@ -671,7 +750,7 @@ $('noteForm').onsubmit = e => {
   e.preventDefault();
   const texte = $('noteText').value.trim(); if (!texte) return;
   cur.notes.push({id: crypto.randomUUID ? crypto.randomUUID() : String(Date.now()), t: Date.now(), rang: cur.rangs, texte});
-  $('noteText').value = ''; $('noteText').blur(); renderNotes(); save(); toast('Note ajoutée');
+  $('noteText').value = ''; $('noteText').blur(); renderNotes(); save();
 };
 $('notes').onclick = async e => {
   const b = e.target.closest('button'); if (!b) return;
@@ -760,7 +839,7 @@ $('viewerDel').onclick = async () => {
   if (!viewing) return;
   if (!await ask({title: 'Supprimer cette photo ?', text: 'Elle sera effacée de ce téléphone.', buttons: [{label: 'Supprimer', value: true, cls: 'danger'}, cancelBtn]})) return;
   try {
-    await S.deletePhoto(viewing.id); localStorage.setItem(MODIF, Date.now()); $('viewer').hidden = true; viewing = null; await loadPhotos(); toast('Photo supprimée');
+    await S.deletePhoto(viewing.id); localStorage.setItem(MODIF, Date.now()); $('viewer').hidden = true; viewing = null; await loadPhotos();
   } catch (e) { toast('La photo n\'a pas pu être supprimée'); }
 };
 
@@ -803,11 +882,9 @@ async function renderStats(projets) {
   const st = lireStats(), J = st.jours, auj = J[jourCle(Date.now())] || {o: 0, r: 0};
   const n = serie(J), best = record(J);
   $('serie').textContent = n;
-  $('serieLbl').textContent = mot(n, 'jour') + ' de suite';
-  $('serieTxt').textContent = !n ? 'Ouvre ton carnet demain pour lancer ta série.'
-    : !J[jourCle(Date.now())] ? 'Ouvre ton carnet aujourd\'hui pour garder ta série !'
-    : n >= best && n > 1 ? 'Ton record ! Continue demain.'
-    : best > n ? `Ton record : ${best} ${mot(best, 'jour')}. Encore ${best - n + 1} pour le battre.` : 'Reviens demain pour la faire grandir.';
+  $('serieLbl').textContent = mot(n, 'jour') + ' d\'affilée';
+  $('serieTxt').textContent = !n ? 'Ouvre ton carnet aujourd\'hui pour gagner une pelote.'
+    : 'Tu gagnes une pelote chaque jour où tu ouvres ton carnet.' + (best > n ? ` Ton record : ${best} ${mot(best, 'jour')} d'affilée.` : n > 1 ? ' C\'est ton record !' : '');
   const jl = ['D', 'L', 'M', 'M', 'J', 'V', 'S'], d = new Date(); d.setHours(12); d.setDate(d.getDate() - 6);
   const sem = [];
   for (let i = 0; i < 7; i++) { const k = jourCle(d), v = J[k]; sem.push({l: jl[d.getDay()], on: !!v, auj: i === 6}); d.setDate(d.getDate() + 1); }
@@ -828,7 +905,7 @@ async function showLaines(force) {
   cur = null; stopTick(); fermerSwipe(); masquerRappel();
   montrer('laines');
   $('title').textContent = 'Laines';
-  $('sub').textContent = 'Tout ton stock, bien rangé';
+  $('sub').textContent = '';
   history.replaceState(null, '', '#laines');
   window.scrollTo(0, 0);
   await ecranLaines.afficher(force === true);
@@ -839,8 +916,7 @@ async function showProfil() {
   cur = null; stopTick(); fermerSwipe(); masquerRappel();
   montrer('profil');
   $('title').textContent = 'Mon profil';
-  const n = serie(lireStats().jours);
-  $('sub').innerHTML = `<span class="stat"><b>${n}</b> ${mot(n, 'jour')} de suite</span>`;
+  $('sub').textContent = '';
   history.replaceState(null, '', '#profil');
   const projets = await S.listProjets();
   renderRavCard(projets); renderStats(projets); renderSave(projets);

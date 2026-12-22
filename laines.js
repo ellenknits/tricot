@@ -42,7 +42,7 @@ const parts = (t, cle) => {
   t.forEach(l => { const k = cle(l); if (!o.has(k)) o.set(k, []); o.get(k).push(l); });
   return [...o].map(([nom, liste]) => ({nom, liste, g: total(liste)})).sort((a, b) => b.g - a.g || b.liste.length - a.liste.length);
 };
-const pelote = c => `<svg viewBox="0 0 32 32" fill="none" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 4.6c6.4-.3 11.5 4.6 11.3 11.1-.2 6.2-5.2 10.9-11.4 10.8C9.6 26.4 4.7 21.5 4.8 15.3 5 9.4 9.9 4.9 16 4.6" fill="${c}" transform="translate(1.8 1.6)"/><g stroke="#2e2220" stroke-width="2.4"><path d="M16 4.6c6.4-.3 11.5 4.6 11.3 11.1-.2 6.2-5.2 10.9-11.4 10.8C9.6 26.4 4.7 21.5 4.8 15.3 5 9.4 9.9 4.9 16 4.6z"/><path d="M7.2 10.4c4.6 1.8 9.4 7 11.4 15.6"/><path d="M12 5.4c4 3.2 7.4 9 8.4 14.6"/><path d="M5.4 18.4c5-1.6 12.4-1.4 20.6 1.8"/><path d="M16.4 26.4c2.8 2.4 7 2.6 11 .4"/></g></svg>`;
+const pelote = c => `<svg viewBox="0 0 32 32" fill="none" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 4.6c6.4-.3 11.5 4.6 11.3 11.1-.2 6.2-5.2 10.9-11.4 10.8C9.6 26.4 4.7 21.5 4.8 15.3 5 9.4 9.9 4.9 16 4.6" fill="${c}" transform="translate(1.8 1.6)"/><g stroke="#2e2220" stroke-width="1.7"><path d="M16 4.6c6.4-.3 11.5 4.6 11.3 11.1-.2 6.2-5.2 10.9-11.4 10.8C9.6 26.4 4.7 21.5 4.8 15.3 5 9.4 9.9 4.9 16 4.6z"/><path d="M7.2 10.4c4.6 1.8 9.4 7 11.4 15.6"/><path d="M12 5.4c4 3.2 7.4 9 8.4 14.6"/><path d="M5.4 18.4c5-1.6 12.4-1.4 20.6 1.8"/><path d="M16.4 26.4c2.8 2.4 7 2.6 11 .4"/></g></svg>`;
 
 /* ---------- Photos : une photo du téléphone passe avant celle de Ravelry ---------- */
 const urls = new Map();   // id de laine -> adresse blob:
@@ -88,15 +88,16 @@ const bande = p => `<span class="bande" aria-hidden="true">${p.map(x => `<i styl
 function resume() {
   const n = laines.length, pel = laines.reduce((a, l) => a + (l.pelotes || 0), 0), coul = parts(laines, fam);
   $('stashVide').hidden = !!n; $('stashStats').hidden = !n;
-  if (n) $('stashStats').innerHTML = `<span class="chiffres"><span><b>${poids(total(laines))}</b><small>de laine</small></span><span><b>${n}</b><small>${mot(n, 'référence')}</small></span><span><b>${nb(pel)}</b><small>${mot(pel, 'pelote')}</small></span></span>${bande(coul)}<span class="bas"><span>${coul[0].nom} en tête${coul[1] ? ', puis ' + coul[1].nom.toLowerCase() : ''}</span><span class="voir">Voir les stats ›</span></span>`;
+  if (n) $('stashStats').innerHTML = `<span class="chiffres"><span><b>${poids(total(laines))}</b><small>de laine</small></span><span><b>${n}</b><small>${mot(n, 'référence')}</small></span><span><b>${nb(pel)}</b><small>${mot(pel, 'pelote')}</small></span></span>${bande(coul)}`;
+  $('stashVoir').hidden = !n;
   $('stashRav').hidden = !R.pret;
   const c = lireCache(), txt = $('stashRavTxt'), b = $('stashImport');
-  if (!R.connecte()) { txt.textContent = 'Retrouve ici la laine de ton compte Ravelry.'; b.textContent = 'Me connecter à Ravelry'; b.hidden = false; return; }
+  if (!R.connecte()) { txt.textContent = 'Retrouve ici la laine de ton compte Ravelry.'; b.textContent = 'Me connecter'; b.hidden = false; return; }
   if (!c) { txt.textContent = navigator.onLine === false ? 'Ton stash Ravelry s\'affichera quand tu auras du réseau.' : 'Je regarde ton stash Ravelry…'; b.hidden = true; return; }
   const m = manquantes(c).length, tot = c.liste.length;
   txt.innerHTML = !tot ? 'Aucune laine dans ton stash Ravelry.' : `<b>${s(tot, 'référence')}</b> sur Ravelry, ${!m ? (tot > 1 ? 'toutes dans ton carnet' : 'déjà dans ton carnet') : m === tot ? 'à importer' : `dont <b>${tot - m}</b> dans ton carnet`}`;
   b.hidden = !m;
-  b.textContent = m === tot ? (m > 1 ? `Importer mes ${m} laines` : 'Importer ma laine') : m > 1 ? `Importer les ${m} autres` : 'Importer la dernière';
+  b.textContent = 'Importer';
 }
 function filtres() {
   const coul = parts(laines, fam);
@@ -317,7 +318,7 @@ async function envoyer(l) {
 }
 
 /* ---------- Boutons de la page ---------- */
-$('stashStats').onclick = stats;
+$('stashVoir').onclick = stats;
 $('stashImport').onclick = () => R.connecte() ? importer() : connecter();
 $('lAjouter').onclick = chercher;
 $('lCherche').oninput = e => { demande = e.target.value; stock(); };
