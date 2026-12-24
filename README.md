@@ -23,7 +23,7 @@ Lien : https://ellenknits.github.io/tricot/
 
 ## Design system
 
-- `couleurs.css` : toutes les couleurs, nommées par leur rôle, en clair et en sombre. Aucune couleur ailleurs.
+- `couleurs.css` : toutes les couleurs, nommées par leur rôle, en clair et en sombre. Aucune couleur ailleurs. Le choix clair, sombre ou automatique (Profil) est appliqué au début de `index.html` : écrire `:where(.nuit)`, jamais `prefers-color-scheme`.
   Après un changement : `node scripts/couleurs.js` les recopie dans les dessins, `index.html` et le manifeste ;
   `node scripts/couleurs.js --verif` signale un oubli.
 - `composants.css` et `composants.js` : cartes, boutons, étiquettes, filtres, listes, feuilles, messages, chiffres.

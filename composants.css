@@ -33,13 +33,14 @@ button{font:inherit;color:inherit;border:0;background:none;cursor:pointer;touch-
 .ico{display:inline-block;background:var(--img) center/contain no-repeat}
 .yarn{--img:url(icons/doodle/pelote.svg)}.profil{--img:url(icons/doodle/profil.svg)}.aiguilles{--img:url(icons/doodle/aiguilles.svg)}.marqueur{--img:url(icons/doodle/marqueur.svg)}
 .nuages{--img:url(icons/doodle/nuage.svg)}.metre{--img:url(icons/doodle/metre.svg)}.carnetico{--img:url(icons/doodle/carnet.svg)}.photoico{--img:url(icons/doodle/photo.svg)}
-.motifico{--img:url(icons/doodle/motif.svg)}.tasse{--img:url(icons/doodle/tasse.svg)}
+.motifico{--img:url(icons/doodle/motif.svg)}.lune{--img:url(icons/doodle/lune.svg)}.tasse{--img:url(icons/doodle/tasse.svg)}
 /* Grand dessin du bandeau, au trait fin : un par onglet */
 .dessin{--img:url(icons/doodle/grand-carnet.svg)}
 .laines .dessin{--img:url(icons/doodle/grand-pelotes.svg)}.boite .dessin{--img:url(icons/doodle/grand-metre.svg)}.profil .dessin{--img:url(icons/doodle/grand-pull.svg)}
-@media (prefers-color-scheme:dark){
+/* La nuit (classe posée par index.html). :where ne pèse rien : les règles plus précises gardent la main. */
+:where(.nuit){
   .yarn{--img:url(icons/doodle/pelote-creme.svg)}.profil{--img:url(icons/doodle/profil-creme.svg)}.aiguilles{--img:url(icons/doodle/aiguilles-creme.svg)}.marqueur{--img:url(icons/doodle/marqueur-creme.svg)}
-  .nuages{--img:url(icons/doodle/nuage-creme.svg)}.metre{--img:url(icons/doodle/metre-creme.svg)}.carnetico{--img:url(icons/doodle/carnet-creme.svg)}.photoico{--img:url(icons/doodle/photo-creme.svg)}
+  .nuages{--img:url(icons/doodle/nuage-creme.svg)}.metre{--img:url(icons/doodle/metre-creme.svg)}.carnetico{--img:url(icons/doodle/carnet-creme.svg)}.photoico{--img:url(icons/doodle/photo-creme.svg)}.lune{--img:url(icons/doodle/lune-creme.svg)}
   .dessin{--img:url(icons/doodle/grand-carnet-creme.svg)}
   .laines .dessin{--img:url(icons/doodle/grand-pelotes-creme.svg)}.boite .dessin{--img:url(icons/doodle/grand-metre-creme.svg)}.profil .dessin{--img:url(icons/doodle/grand-pull-creme.svg)}
 }
@@ -61,7 +62,7 @@ header .ttl{flex:1}
 /* 28 px sous l'heure : au-dessus, iOS floute le titre */
 header.home{padding-top:calc(var(--safe-t) + 28px);padding-bottom:22px}
 header.home::before{content:"";position:absolute;z-index:-1;inset:0 0 -60px;background:var(--grille);-webkit-mask:linear-gradient(transparent var(--safe-t),black calc(var(--safe-t) + 30px) 40%,transparent);mask:linear-gradient(transparent var(--safe-t),black calc(var(--safe-t) + 30px) 40%,transparent);pointer-events:none}
-@media (prefers-color-scheme:dark){header.home::before{opacity:.14}}
+:where(.nuit) header.home::before{opacity:.14}
 header.home .wrap{position:relative;min-height:66px;padding:0 16px;gap:12px;align-items:flex-start}
 header.home h1{font:900 32px/1.1 var(--titre);letter-spacing:-.02em}
 header .dessin{flex:none;width:66px;height:66px;margin:-4px 2px -4px 0}

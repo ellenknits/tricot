@@ -946,6 +946,17 @@ async function showProfil(y = 0) {
   majProfilRavelry();
 }
 
+/* Clair, sombre ou comme le téléphone. Le choix est gardé et appliqué par window.Apparence (index.html). */
+const boutonsApparence = [...$('apparence').children];
+function montrerApparence() {
+  boutonsApparence.forEach(b => { const on = b.dataset.v === window.Apparence.lire(); b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); });
+}
+$('apparence').onclick = e => {
+  const b = e.target.closest('[data-v]'), avant = boutonsApparence.find(x => x.classList.contains('on')); if (!b || b === avant) return;
+  window.Apparence.choisir(b.dataset.v); montrerApparence(); M.etiquette(avant, b);
+};
+montrerApparence();
+
 /* ---------- Sauvegarde : iCloud Drive sur iPhone/Mac, Google Drive sur Android, sinon fichier ---------- */
 const appareil = (() => {
   const ua = navigator.userAgent;

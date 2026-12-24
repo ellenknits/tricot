@@ -6,6 +6,25 @@
 <title>Carnet de tricot</title>
 <meta name="theme-color" content="#dfd3f9" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#3d2b5e" media="(prefers-color-scheme: dark)">
+<script>
+/* Clair, sombre ou automatique (Profil, Apparence). Ici, avant le CSS, pour ne jamais ouvrir dans la mauvaise couleur.
+   La classe « nuit » sur <html> choisit les dessins ; color-scheme choisit les couleurs (light-dark, couleurs.css). */
+window.Apparence = (() => {
+  const CLE = 'tricot-apparence', html = document.documentElement, systeme = matchMedia('(prefers-color-scheme:dark)');
+  const metas = [...document.querySelectorAll('meta[name="theme-color"]')], [jour, nuit] = metas.map(m => m.content);
+  let choix = 'auto';
+  try { choix = localStorage.getItem(CLE) || 'auto'; } catch (e) {}
+  function appliquer() {
+    const sombre = choix === 'auto' ? systeme.matches : choix === 'sombre';
+    html.classList.toggle('nuit', sombre);
+    html.style.colorScheme = choix === 'auto' ? '' : sombre ? 'dark' : 'light';
+    metas.forEach(m => { m.content = sombre ? nuit : jour; });   // la zone de l'heure
+  }
+  systeme.addEventListener('change', appliquer);
+  appliquer();
+  return {lire: () => choix, choisir(v) { choix = v; appliquer(); try { localStorage.setItem(CLE, v); } catch (e) {} }};
+})();
+</script>
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
@@ -119,6 +138,16 @@
     <button id="saveCloud" class="big primary"></button>
     <button id="saveFichier" class="big ghost">Enregistrer un fichier ailleurs</button>
     <button id="restore" class="link">Restaurer une sauvegarde</button>
+  </section>
+
+  <section class="pcard2 apparence" aria-labelledby="apparenceT">
+    <h2 id="apparenceT"><i class="ico lune" aria-hidden="true"></i>Apparence</h2>
+    <div id="apparence" class="tabs" role="group" aria-labelledby="apparenceT">
+      <button class="tab" data-v="clair">Clair</button>
+      <button class="tab" data-v="sombre">Sombre</button>
+      <button class="tab" data-v="auto">Automatique</button>
+    </div>
+    <p class="hint">Automatique suit le réglage de ton téléphone.</p>
   </section>
 </main>
 
