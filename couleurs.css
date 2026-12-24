@@ -8,8 +8,9 @@
   /* Surfaces */
   --fond:light-dark(#fdf6f1,#211514);            /* la page */
   --bandeau:light-dark(#dfd3f9,#3d2b5e);         /* le haut de l'écran et la barre d'état de l'iPhone */
-  /* Le haut de chaque écran : du lilas fondu dans l'orange, puis dans la page, 250 px sous l'heure. */
-  --degrade:linear-gradient(180deg,light-dark(#dfd3f9,#3d2b5e) var(--safe-t),light-dark(#e5d3f5,#432a57) calc(var(--safe-t) + 48px),light-dark(#f7cfd6,#552c49) calc(var(--safe-t) + 103px),light-dark(#ffc9a3,#66382b) calc(var(--safe-t) + 153px),var(--fond) calc(var(--safe-t) + 250px));
+  /* Le haut de chaque écran : du lilas fondu dans l'orange, arrêté par un arrondi au bord flou,
+     au plus bas 207 px sous l'heure (juste sous « + Ajouter »). Deux images : à poser avec background-image. */
+  --degrade:radial-gradient(94% 300px at 50% calc(var(--safe-t) - 93px),transparent 96%,color-mix(in srgb,var(--fond) 18%,transparent) 98.4%,color-mix(in srgb,var(--fond) 50%,transparent) 100%,color-mix(in srgb,var(--fond) 82%,transparent) 101.6%,var(--fond) 104%),linear-gradient(180deg,light-dark(#dfd3f9,#3d2b5e) var(--safe-t),light-dark(#e5d3f5,#432a57) calc(var(--safe-t) + 52px),light-dark(#f7cfd6,#552c49) calc(var(--safe-t) + 112px),light-dark(#ffc9a3,#66382b) calc(var(--safe-t) + 184px));
   --carte:light-dark(#ffffff,#372321);           /* cartes, champs, encadrés */
   --doux:light-dark(#fbeee2,#472f2a);            /* boutons secondaires, série de jours */
   --barre:light-dark(rgba(255,255,255,.97),rgba(33,21,20,.97));   /* barre du bas */
