@@ -1086,7 +1086,7 @@ async function detailStats() {
   const statuts = Object.keys(STATUTS).map(k => [k, projets.filter(p => p.statut === k).length]).filter(x => x[1]);
   /* Par projet : le temps ; tant qu'aucun chrono n'a tourné, les rangs. Les cinq premiers, puis le reste ensemble. */
   const T = somme(projets, elapsed), val = T ? elapsed : p => p.rangs, dire = v => T ? fmtDur(v) : `${v} ${mot(v, 'rang')}`;
-  const tri = projets.map(p => ({nom: p.nom, v: val(p)})).filter(x => x.v > 0).sort((a, b) => b.v - a.v), reste = tri.length > 6 ? tri.splice(5) : [];
+  const tri = projets.map(p => ({nom: p.nom, v: val(p)})).filter(x => x.v >= (T ? 30000 : 1)).sort((a, b) => b.v - a.v), reste = tri.length > 6 ? tri.splice(5) : [];
   if (reste.length) tri.push({nom: `${reste.length} autres projets`, v: somme(reste, x => x.v)});
   const maxi = Math.max(...tri.map(x => x.v));
   feuille(`<h2>Mon tricot en chiffres</h2>${cases([[fmtDur(T), 'de tricot'], rangs(somme(projets, p => p.rangs)), [projets.length, mot(projets.length, 'projet')]])}

@@ -180,7 +180,9 @@ textarea:focus,input:focus{outline:3px solid var(--acc);outline-offset:1px}
 
 /* ---------- Fenêtres ---------- */
 .dlg{position:fixed;inset:0;z-index:35;background:rgba(42,25,17,.6);display:flex;align-items:flex-end;justify-content:center}
-.sheet{background:var(--bg);width:100%;max-width:560px;border-radius:12px 12px 0 0;padding:0 18px calc(22px + var(--safe-b));max-height:92vh;overflow:auto}
+/* Hauteur prise sur la fenêtre elle-même et non en vh : dans l’application installée, iOS compte 47 px de trop en vh et le haut
+   de la feuille passait sous la barre d’état. Les 20 px gardent le titre et la croix sous la zone floutée. */
+.sheet{background:var(--bg);width:100%;max-width:560px;border-radius:12px 12px 0 0;padding:0 18px calc(22px + var(--safe-b));max-height:min(92%,calc(100% - var(--safe-t) - 20px));overflow:auto}
 .sheet h2{margin:0 0 12px;font:800 26px/1.15 var(--titre)}
 .sheet p{margin:0 0 14px;color:var(--mute)}
 .sheet input[type=text],.sheet input[type=number],.sheet input[type=url],.sheet input[type=date]{width:100%;font:inherit;font-size:18px;padding:12px;border-radius:8px;border:1.5px solid var(--line);background:var(--card);color:var(--ink);margin:4px 0 14px;min-height:50px}
