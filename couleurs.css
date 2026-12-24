@@ -67,7 +67,7 @@
   --a-jour:#cdeccb;          /* pastille « tout est sauvegardé » */
 
   /* Projets : fond des vignettes sans photo ; statuts dans les stats */
-  --vignette:light-dark(#ffe6d2,#7a4630);
+  --vignette:light-dark(#ffe6d2,#7a4630);--vignette-laine:light-dark(#cfe4fa,#38537c);
   --part-encours:#ffab7a;--part-pause:#ffe07a;--part-fini:#8dbdf0;--part-detricote:light-dark(#5a1a2b,#a5786a);
 
   /* Scotch, en alternance */
