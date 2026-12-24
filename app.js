@@ -1088,7 +1088,7 @@ async function showLaines(force) {
 }
 
 /* ---------- Écran Outils (outils.js) ---------- */
-window.creerOutils({$, esc, toast, feuille, marque: M.marque});
+window.creerOutils({$, esc, toast, feuille, fermerFeuille, marque: M.marque, calme: M.calme});
 function showOutils() {   // la vue s'appelle « boite » : la classe « outils » est déjà celle des barres de recherche
   cur = null; stopTick(); fermerSwipe(); masquerRappel();
   montrer('boite');
