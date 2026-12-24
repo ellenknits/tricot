@@ -1015,25 +1015,28 @@ async function sauvegarder(ou) {
 }
 $('saveCloud').onclick = () => sauvegarder('nuage');
 $('saveFichier').onclick = () => sauvegarder('fichier');
-$('restore').onclick = () => {
-  const inp = document.createElement('input'); inp.type = 'file'; inp.accept = '.json,application/json';
-  inp.onchange = async () => {
-    const f = inp.files[0]; if (!f) return;
-    try {
-      const data = JSON.parse(await f.text());
-      if (data.app !== 'tricot') throw 0;
-      if (!await ask({title: 'Restaurer ?', text: `La sauvegarde${data.date ? ' du ' + new Date(data.date).toLocaleDateString('fr-FR', {day: 'numeric', month: 'long', year: 'numeric'}) + ' à ' + fmtHeure(data.date) : ''} contient ${data.projets.length} ${mot(data.projets.length, 'projet')} et ${(data.laines || []).length} ${mot((data.laines || []).length, 'laine')}. Ce qui est déjà dans ton carnet est mis à jour, le reste ne bouge pas.`, buttons: [{label: 'Restaurer', value: true, cls: 'primary'}, cancelBtn]})) return;
-      await S.importAll(data); S.persist();
-      if (data.stats && data.stats.jours) {   // on fusionne les stats sans perdre celles de ce téléphone
-        const st = lireStats();
-        for (const [k, v] of Object.entries(data.stats.jours)) { const a = st.jours[k] || {o: 0, r: 0}; st.jours[k] = {o: Math.max(a.o, v.o || 0), r: Math.max(a.r, v.r || 0)}; }
-        localStorage.setItem(STATS, JSON.stringify(st));
-      }
-      localStorage.setItem(SAUVE, JSON.stringify({t: Date.now(), ou: 'restaurée'}));
-      toast('Sauvegarde restaurée', true); showProfil();
-    } catch (e) { toast('Ce fichier n\'est pas une sauvegarde valide'); }
-  };
-  inp.click();
+/* Le champ de fichier est dans la page : créé à la volée, Safari peut l'oublier pendant qu'on choisit, et le choix est perdu. */
+$('restore').onclick = () => { $('restoreInput').value = ''; $('restoreInput').click(); };   // vidé : on peut rechoisir le même fichier
+$('restoreInput').onchange = async e => {
+  const f = e.target.files[0]; if (!f) return;
+  toast('Lecture de la sauvegarde…', false, true);
+  let txt, data;
+  try { txt = await f.text(); } catch (er) { return toast('L\'iPhone n\'a pas pu lire ce fichier. Ouvre-le une fois dans Fichiers pour le télécharger, puis réessaie.'); }
+  try { data = JSON.parse(txt); } catch (er) {}
+  if (!data || data.app !== 'tricot' || !Array.isArray(data.projets)) return toast('Ce fichier n\'est pas une sauvegarde valide');
+  $('toast').classList.remove('on');
+  if (!await ask({title: 'Restaurer ?', text: `La sauvegarde${data.date ? ' du ' + new Date(data.date).toLocaleDateString('fr-FR', {day: 'numeric', month: 'long', year: 'numeric'}) + ' à ' + fmtHeure(data.date) : ''} contient ${data.projets.length} ${mot(data.projets.length, 'projet')}, ${(data.laines || []).length} ${mot((data.laines || []).length, 'laine')} et ${(data.photos || []).length} ${mot((data.photos || []).length, 'photo')}. Ce qui est déjà dans ton carnet est mis à jour, le reste ne bouge pas.`, buttons: [{label: 'Restaurer', value: true, cls: 'primary'}, cancelBtn]})) return;
+  toast('Restauration en cours…', false, true);
+  let perdues;
+  try { perdues = await S.importAll(data); } catch (er) { return toast('La restauration n\'a pas marché, ton carnet n\'a pas changé. Réessaie.'); }
+  S.persist();
+  if (data.stats && data.stats.jours) {   // on fusionne les stats sans perdre celles de ce téléphone
+    const st = lireStats();
+    for (const [k, v] of Object.entries(data.stats.jours)) { const a = st.jours[k] || {o: 0, r: 0}; st.jours[k] = {o: Math.max(a.o, v.o || 0), r: Math.max(a.r, v.r || 0)}; }
+    localStorage.setItem(STATS, JSON.stringify(st));
+  }
+  localStorage.setItem(SAUVE, JSON.stringify({t: Date.now(), ou: 'restaurée'}));
+  toast(perdues ? `Sauvegarde restaurée, sauf ${perdues} ${mot(perdues, 'photo')} illisible${perdues > 1 ? 's' : ''}` : 'Sauvegarde restaurée', !perdues); showProfil();
 };
 
 /* ---------- Rappel hebdomadaire : un bandeau qui mène à la carte Sauvegarde ----------

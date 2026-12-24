@@ -87,6 +87,17 @@ function localAdapter() {
     listLaines: () => tx('laines', 'readonly', s => s.getAll()),
     saveLaine: l => tx('laines', 'readwrite', s => s.put(l)),
     deleteLaine: id => tx('laines', 'readwrite', s => s.delete(id)),
+    /* Tout ou rien : si une écriture échoue, aucune n'est gardée. */
+    async saveTout(parStore) {
+      const d = await db();
+      return new Promise((res, rej) => {
+        const t = d.transaction(Object.keys(parStore), 'readwrite');
+        t.oncomplete = () => res();
+        t.onerror = t.onabort = () => rej(t.error);
+        try { for (const [nom, liste] of Object.entries(parStore)) for (const x of liste) t.objectStore(nom).put(x); }
+        catch (e) { rej(e); t.abort(); }
+      });
+    },
   };
 }
 
@@ -120,11 +131,15 @@ function makeStore(a) {
       return {app: 'tricot', v: 1, date: Date.now(), projets: await a.listProjets(), laines: await a.listLaines(),
         photos: await Promise.all(ph.map(async p => ({id: p.id, projet: p.projet, t: p.t, data: await toData(p.blob)})))};
     },
+    /* Remet une sauvegarde, en une seule fois. Rend le nombre de photos illisibles, laissées de côté. */
     async importAll(data) {
       if (!data || data.app !== 'tricot' || !Array.isArray(data.projets)) throw new Error('format');
-      for (const p of data.projets) await a.saveProjet(normalize(p));
-      for (const l of data.laines || []) await a.saveLaine(nouvelleLaine(l));
-      for (const p of data.photos || []) await a.savePhoto({id: p.id, projet: p.projet, t: p.t, blob: await (await fetch(p.data)).blob()});
+      const photos = []; let perdues = 0;
+      for (const p of data.photos || []) {
+        try { photos.push({id: p.id, projet: p.projet, t: p.t, blob: await (await fetch(p.data)).blob()}); } catch (e) { perdues++; }
+      }
+      await a.saveTout({projets: data.projets.map(normalize), laines: (data.laines || []).map(l => nouvelleLaine(l)), photos});
+      return perdues;
     },
   };
 }

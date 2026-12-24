@@ -20,7 +20,8 @@
 html{background:var(--bandeau)}
 html,body{margin:0;color:var(--encre);font:16px/1.45 var(--texte);overflow-x:clip}
 /* iOS prend la couleur de fond de body pour la zone de l'heure : elle doit rester celle du bandeau. La page est peinte par-dessus, en image. */
-body{background:var(--degrade) no-repeat,linear-gradient(var(--fond),var(--fond)) var(--bandeau);min-height:100vh;min-height:100dvh;-webkit-user-select:none;user-select:none}
+body{--carreaux:var(--grille);background:var(--carreaux) no-repeat,var(--degrade) no-repeat,linear-gradient(var(--fond),var(--fond)) var(--bandeau);min-height:100vh;min-height:100dvh;-webkit-user-select:none;user-select:none}
+:where(.nuit) body{--carreaux:var(--grille-nuit)}
 h1,h2,p{margin:0}
 h1,h2{font-variation-settings:"SOFT" 100,"WONK" 0}
 textarea,input{-webkit-user-select:text;user-select:text}
@@ -50,26 +51,23 @@ button{font:inherit;color:inherit;border:0;background:none;cursor:pointer;touch-
 .tabbar .on .metre{--img:url(icons/doodle/metre.svg)}.tabbar .on .profil{--img:url(icons/doodle/profil.svg)}
 
 /* ---------- Bandeau du haut ----------
-   .home : un onglet (grand titre, dessin, quadrillage). .top : une page ouverte par-dessus (flèche, petit titre, reste en haut).
-   Le dégradé est peint sur la page (body). Ce qui reste collé en haut le repeint au même endroit : on ne voit pas de raccord. */
+   .home : un onglet (grand titre, dessin). .top : une page ouverte par-dessus (flèche, petit titre, reste en haut).
+   Le dégradé et ses carreaux sont peints sur la page (body). Ce qui reste collé en haut les repeint au même endroit : on ne voit pas de raccord. */
 /* Safari (iOS 26) colore la barre d'état avec le fond d'un élément fixe collé en haut : cette bande est toujours là (au moins 2 px).
    Dans l'application de l'écran d'accueil, elle remplit la zone sous l'heure ; sans elle, iOS y floute ce qui défile. */
-body::before{content:"";position:fixed;top:0;left:0;right:0;height:max(var(--safe-t),2px);background:var(--bandeau);z-index:4;pointer-events:none}
+body::before{content:"";position:fixed;top:0;left:0;right:0;height:max(var(--safe-t),2px);background:var(--carreaux) no-repeat var(--bandeau);z-index:4;pointer-events:none}
 header{position:relative}
-header.home{isolation:isolate}   /* le quadrillage déborde sous le bandeau, derrière la page (main) */
 header .wrap{max-width:720px;margin:0 auto;display:flex}
 header .ttl{flex:1}
 /* 28 px sous l'heure : au-dessus, iOS floute le titre */
 header.home{padding-top:calc(var(--safe-t) + 28px);padding-bottom:22px}
-header.home::before{content:"";position:absolute;z-index:-1;inset:0 0 -60px;background:var(--grille);-webkit-mask:linear-gradient(transparent var(--safe-t),black calc(var(--safe-t) + 30px) 40%,transparent);mask:linear-gradient(transparent var(--safe-t),black calc(var(--safe-t) + 30px) 40%,transparent);pointer-events:none}
-:where(.nuit) header.home::before{opacity:.14}
 header.home .wrap{position:relative;min-height:66px;padding:0 16px;gap:12px;align-items:flex-start}
 header.home h1{font:900 32px/1.1 var(--titre);letter-spacing:-.02em}
 header .dessin{flex:none;width:66px;height:66px;margin:-4px 2px -4px 0}
 .soul{display:block;width:104px;height:8px;margin:6px 0 0 2px;background:var(--vagues);-webkit-mask:var(--vague) 0 50%/22px 7px repeat-x;mask:var(--vague) 0 50%/22px 7px repeat-x}
 header p{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px;color:var(--lien);font:600 15px/1.3 var(--texte)}
 header p:empty,header.top :is(.soul,.dessin,p){display:none}
-header.top{position:sticky;top:0;z-index:5;padding-top:calc(var(--safe-t) + 12px);padding-bottom:4px;background:var(--degrade) no-repeat 0 0/100% 440px var(--bandeau)}
+header.top{position:sticky;top:0;z-index:5;padding-top:calc(var(--safe-t) + 12px);padding-bottom:4px;background:var(--carreaux) no-repeat,var(--degrade) no-repeat 0 0/100% 460px var(--bandeau)}
 header.top .wrap{padding:0 6px;align-items:center}
 header.top .ttl{text-align:center}
 header.top h1{font:800 19px/1.2 var(--titre);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -104,6 +102,7 @@ main{position:relative;max-width:720px;margin:0 auto;padding:16px 16px calc(88px
 .btns{display:grid;gap:10px}
 .pair .big{padding:0}
 /* Bouton qui ouvre l'appareil photo ou les fichiers */
+.horsvue{position:absolute;width:1px;height:1px;opacity:0;overflow:hidden;pointer-events:none}
 .filebtn{position:relative;overflow:hidden}
 .filebtn input{position:absolute;inset:0;opacity:0;font-size:0;cursor:pointer}
 
@@ -190,7 +189,7 @@ main{position:relative;max-width:720px;margin:0 auto;padding:16px 16px calc(88px
 /* ---------- Recherche, filtres, rangement ---------- */
 .outils{position:sticky;top:var(--safe-t);z-index:3;display:flex;gap:10px;margin:0 -16px;padding:10px 16px 8px}
 /* Collée en haut pendant le défilement (composants.js) : elle cache ce qui passe dessous */
-.outils.colle{background:var(--degrade) no-repeat 0 calc(-1*var(--safe-t))/100% 440px var(--bandeau);border-bottom:1px solid var(--ligne)}
+.outils.colle{background:var(--carreaux) no-repeat 0 calc(-1*var(--safe-t)),var(--degrade) no-repeat 0 calc(-1*var(--safe-t))/100% 460px var(--bandeau);border-bottom:1px solid var(--ligne)}
 .page .outils.colle{background-position:0 calc(-60px - var(--safe-t))}
 :not(.page)>.outils:first-child{margin-top:-10px}
 .page .outils{top:calc(var(--safe-t) + 60px)}   /* le bandeau d'une page reste en haut : la recherche se cale dessous */
