@@ -11,7 +11,7 @@
 .outils button,.go{transition:transform .08s,box-shadow .08s}
 .outils button:active{transform:translate(2px,2px);box-shadow:none}
 /* Le doigt va de haut en bas : Safari. De gauche à droite : c'est nous. */
-.pcard,#proj-view{touch-action:pan-y}
+.pcard,#proj-view,#guide-view{touch-action:pan-y}
 
 /* ---------- Onglets Notes / Photos : l'étiquette est à part, pour pouvoir glisser ---------- */
 .tab{isolation:isolate}
@@ -33,10 +33,11 @@
 #copie .defile{position:absolute;inset:0;overflow:hidden}
 #copie .tabbar{position:absolute}
 #copie .voile{position:absolute;inset:0;z-index:9;background:#2e2220;opacity:0}
-/* Pendant le retour, la page du projet est une feuille opaque posée sur la liste */
-body.glisse #proj-view{position:relative;z-index:6;background:var(--bg);min-height:100vh}
+/* Pendant le retour, la page est une feuille opaque posée sur l'écran d'où elle vient. La barre du bas, si elle est là, ne bouge pas */
+body.glisse :is(#proj-view,#guide-view){position:relative;z-index:6;background:var(--bg);min-height:100vh}
 body.glisse #top{z-index:7}
-body.glisse :is(#proj-view,#top){box-shadow:calc(-1*var(--fin)) 0 0 var(--trait);will-change:transform}
+body.glisse>#tabbar{z-index:8}
+body.glisse :is(#proj-view,#guide-view,#top){box-shadow:calc(-1*var(--fin)) 0 0 var(--trait);will-change:transform}
 
 /* ---------- Petite sensation dans la main (voir mouvement.js) ---------- */
 #tic{position:fixed;top:0;left:0;z-index:-1;margin:0;opacity:0;pointer-events:none}
