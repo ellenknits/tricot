@@ -46,12 +46,12 @@
 
 /* ---------- Page ouverte par-dessus un onglet : elle entre par la droite, et repart en glissant ---------- */
 #copie{position:fixed;inset:0;z-index:4;overflow:hidden;background:var(--fond);pointer-events:none}
-#copie::before{content:"";position:absolute;top:0;left:0;right:0;height:max(var(--safe-t),2px);background:var(--carreaux) no-repeat var(--bandeau);z-index:4}
-#copie .defile{position:absolute;inset:0;overflow:hidden;isolation:isolate;background:var(--carreaux) no-repeat local,var(--degrade) no-repeat local var(--fond)}
+#copie::before{content:"";position:absolute;top:0;left:0;right:0;height:max(var(--safe-t),2px);background:var(--carreaux) no-repeat 0 var(--carreaux-y) var(--bandeau);z-index:4}
+#copie .defile{position:absolute;inset:0;overflow:hidden;isolation:isolate;background:var(--carreaux) no-repeat 0 var(--carreaux-y) local,var(--degrade) no-repeat local var(--fond)}
 #copie .tabbar{position:absolute}
 #copie .voile{position:absolute;inset:0;z-index:9;background:var(--voile-page);opacity:0}
 /* Pendant le retour, la page est une feuille opaque posée sur l'écran d'où elle vient. La barre du bas, si elle est là, ne bouge pas */
-body.glisse .page:not([hidden]){position:relative;z-index:6;background:var(--carreaux) no-repeat 0 calc(-60px - var(--safe-t)),var(--degrade) no-repeat 0 calc(-60px - var(--safe-t))/100% 460px var(--fond);min-height:100vh}
+body.glisse .page:not([hidden]){position:relative;z-index:6;background:var(--carreaux) no-repeat 0 -157px,var(--degrade) no-repeat 0 calc(-60px - var(--safe-t))/100% 320px var(--fond);min-height:100vh}
 body.glisse #top{z-index:7}
 body.glisse>#tabbar{z-index:8}
 body.glisse :is(.page,#top){box-shadow:calc(-1*var(--fin)) 0 0 var(--trait);will-change:transform}
