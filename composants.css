@@ -1,7 +1,7 @@
 /* Les composants du carnet : une seule écriture pour chaque élément, utilisée par toutes les pages.
    Couleurs : couleurs.css. Mouvements : mouvement.css. Ce qui n'existe que sur une page : ecrans.css. Comportements : composants.js.
 
-   Règles : zone à toucher de 44 px au moins, bouton 46, carte 78. Texte 32 / 22 / 20 / 17 / 16 / 15 / 14 / 13 / 11 (barre du bas).
+   Règles : zone à toucher de 44 px au moins, bouton 46, carte 84. Texte 32 / 22 / 20 / 17 / 16 / 15 / 14 / 13 / 11 (barre du bas).
    L'ombre pleine veut dire « touche-moi » : boutons et étiquettes, jamais une carte. Un seul arrondi, --r. */
 @font-face{font-family:"Fraunces";font-style:normal;font-weight:100 900;font-display:swap;src:url(fonts/fraunces.woff2) format("woff2")}
 @font-face{font-family:"Fraunces";font-style:italic;font-weight:100 900;font-display:swap;src:url(fonts/fraunces-italique.woff2) format("woff2")}
@@ -13,18 +13,18 @@
   --touche:44px;--bouton:46px;--rangee:78px;
   --scotch:polygon(0 8%,6% 0,12% 10%,18% 0,82% 4%,88% 0,94% 12%,100% 2%,100% 92%,94% 100%,88% 90%,82% 100%,18% 96%,12% 100%,6% 88%,0 98%);
   --vague:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 8'%3E%3Cpath d='M0 4c5-5 5-5 10 0s5 5 10 0 5-5 10 0 5 5 10 0' fill='none' stroke='%23000' stroke-width='3.6' stroke-linecap='round'/%3E%3C/svg%3E");
-  --dechire:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 120 14' preserveAspectRatio='none'%3E%3Cpath d='M-2 14V5h2l5 3 6-6 4 5 7-4 5 6 6-5 3 3 8-6 5 7 6-3 4 4 7-6 5 5 6-2 3 4 8-5 4 6 7-4 5 3 6-5 2 2h10V14z'/%3E%3C/svg%3E");
 }
 
 /* ---------- Base ---------- */
 *{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
 html{background:var(--bandeau)}
 html,body{margin:0;color:var(--encre);font:16px/1.45 var(--texte);overflow-x:clip}
-body{background:var(--fond);min-height:100vh;min-height:100dvh;-webkit-user-select:none;user-select:none}
+body{isolation:isolate;background:var(--degrade) no-repeat var(--fond);min-height:100vh;min-height:100dvh;-webkit-user-select:none;user-select:none}
 h1,h2,p{margin:0}
 h1,h2{font-variation-settings:"SOFT" 100,"WONK" 0}
 textarea,input{-webkit-user-select:text;user-select:text}
 button{font:inherit;color:inherit;border:0;background:none;cursor:pointer;touch-action:manipulation}
+::placeholder{color:var(--indice);opacity:1}
 :focus-visible{outline:3px solid var(--agir);outline-offset:2px}
 [hidden]{display:none!important}
 
@@ -43,27 +43,30 @@ button{font:inherit;color:inherit;border:0;background:none;cursor:pointer;touch-
   .laines .dessin{--img:url(icons/doodle/grand-pelotes-creme.svg)}.boite .dessin{--img:url(icons/doodle/grand-metre-creme.svg)}.profil .dessin{--img:url(icons/doodle/grand-pull-creme.svg)}
 }
 
+/* Posé sur une étiquette, claire jour et nuit : toujours le dessin au trait foncé */
+.tabbar .on .carnetico{--img:url(icons/doodle/carnet.svg)}:is(.tabbar .on,.mh h2) .yarn{--img:url(icons/doodle/pelote.svg)}
+.tabbar .on .metre{--img:url(icons/doodle/metre.svg)}.tabbar .on .profil{--img:url(icons/doodle/profil.svg)}
+
 /* ---------- Bandeau du haut ----------
-   .home : un onglet (grand titre, dessin, papier déchiré). .top : une page ouverte par-dessus (flèche, petit titre, reste en haut). */
+   .home : un onglet (grand titre, dessin, quadrillage). .top : une page ouverte par-dessus (flèche, petit titre, reste en haut).
+   Le dégradé est peint sur la page (body). Ce qui reste collé en haut le repeint au même endroit : on ne voit pas de raccord. */
 /* Safari (iOS 26) colore la barre d'état avec le fond d'un élément fixe collé en haut : cette bande est toujours là (au moins 2 px).
    Dans l'application de l'écran d'accueil, elle remplit la zone sous l'heure ; sans elle, iOS y floute ce qui défile. */
 body::before{content:"";position:fixed;top:0;left:0;right:0;height:max(var(--safe-t),2px);background:var(--bandeau);z-index:4;pointer-events:none}
-header{position:relative;background:var(--bandeau)}
+header{position:relative}
 header .wrap{max-width:720px;margin:0 auto;display:flex}
 header .ttl{flex:1}
 /* 28 px sous l'heure : au-dessus, iOS floute le titre */
-header.home{padding-top:calc(var(--safe-t) + 28px);padding-bottom:26px}
-@media not (prefers-color-scheme:dark){header.home{background-image:var(--grille)}}
-header.home::after{content:"";position:absolute;left:0;right:0;bottom:-1px;height:14px;background:var(--fond);pointer-events:none;
-  -webkit-mask:var(--dechire) 0 100%/160px 14px repeat-x;mask:var(--dechire) 0 100%/160px 14px repeat-x}
+header.home{padding-top:calc(var(--safe-t) + 28px);padding-bottom:22px}
+header.home::before{content:"";position:absolute;z-index:-1;inset:0 0 -60px;background:var(--grille);-webkit-mask:linear-gradient(transparent var(--safe-t),black calc(var(--safe-t) + 30px) 40%,transparent);mask:linear-gradient(transparent var(--safe-t),black calc(var(--safe-t) + 30px) 40%,transparent);pointer-events:none}
+@media (prefers-color-scheme:dark){header.home::before{opacity:.14}}
 header.home .wrap{position:relative;min-height:66px;padding:0 16px;gap:12px;align-items:flex-start}
-header.home h1{font:800 32px/1.1 var(--titre);letter-spacing:-.02em}
+header.home h1{font:900 32px/1.1 var(--titre);letter-spacing:-.02em}
 header .dessin{flex:none;width:66px;height:66px;margin:-4px 2px -4px 0}
 .soul{display:block;width:104px;height:8px;margin:6px 0 0 2px;background:var(--vagues);-webkit-mask:var(--vague) 0 50%/22px 7px repeat-x;mask:var(--vague) 0 50%/22px 7px repeat-x}
 header p{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px;color:var(--lien);font:600 15px/1.3 var(--texte)}
 header p:empty,header.top :is(.soul,.dessin,p){display:none}
-header.top{position:sticky;top:0;z-index:5;padding-top:calc(var(--safe-t) + 12px);padding-bottom:4px}
-@media not (prefers-color-scheme:dark){header.top{border-bottom:var(--bord)}}
+header.top{position:sticky;top:0;z-index:5;padding-top:calc(var(--safe-t) + 12px);padding-bottom:4px;background:var(--degrade) no-repeat 0 0/100% 440px}
 header.top .wrap{padding:0 6px;align-items:center}
 header.top .ttl{text-align:center}
 header.top h1{font:800 19px/1.2 var(--titre);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -89,8 +92,7 @@ main{max-width:720px;margin:0 auto;padding:16px 16px calc(88px + var(--safe-b))}
 /* ---------- Bouton ----------
    .big seul : secondaire. .primary : l'action de l'écran, une seule. .danger : supprimer. .link : action discrète. */
 .big{display:flex;align-items:center;justify-content:center;width:100%;min-height:var(--bouton);padding:8px 14px;border:var(--bord);border-radius:var(--r);box-shadow:var(--ombre);
-  background:var(--doux);color:var(--encre);font-size:16px;font-weight:600;text-align:center;text-decoration:none}
-:is(.box,.pcard2,.sheet) .big:not(.primary,.danger){background:var(--carte)}
+  background:var(--carte);color:var(--encre);font-size:16px;font-weight:600;text-align:center;text-decoration:none}
 .big.primary{background:var(--principal);color:var(--principal-texte)}
 .big.danger{background:var(--danger);color:var(--danger-texte);border-color:var(--danger-trait);box-shadow:2px 2px 0 var(--agir)}
 .big.nuage::before{content:"";flex:none;width:22px;height:22px;margin-right:8px;background:currentColor;-webkit-mask:var(--nuage) center/contain no-repeat;mask:var(--nuage) center/contain no-repeat;
@@ -125,20 +127,28 @@ main{max-width:720px;margin:0 auto;padding:16px 16px calc(88px + var(--safe-b))}
 .pill.pause{background:var(--ligne)}
 .rpast{display:grid;place-items:center;width:26px;height:26px;border-radius:50%;background:var(--ravelry);color:var(--ravelry-texte);border:var(--bord);font:700 14px/1 var(--texte)}
 
-/* ---------- Carte en ligne : vignette, titre, sous-titre. Elle ouvre quelque chose ---------- */
+/* ---------- Carte en ligne : aplat de couleur, titre, sous-titre. Elle ouvre quelque chose ----------
+   L'aplat va de bord à bord, à gauche. Un dessin est posé dessus ; une photo y est scotchée, un peu de travers. */
 .pile{list-style:none;margin:0;padding:0;display:grid;gap:10px}
 .pcard,.addcard{display:flex;gap:12px;align-items:center;width:100%;min-height:var(--rangee);padding:9px 12px 9px 10px;border-radius:var(--r);color:inherit;text-align:start;text-decoration:none}
-.pcard{position:relative;background:var(--carte);border:var(--bord)}
+.pcard{--aplat:var(--vignette-1);position:relative;gap:14px;min-height:84px;padding:0 12px 0 0;overflow:hidden;border:var(--bord);background:linear-gradient(90deg,var(--aplat) 84px,var(--trait) 84px 85.25px,var(--carte) 85.25px)}
+.pile li:nth-child(4n+2) .pcard{--aplat:var(--vignette-2)}
+.pile li:nth-child(4n+3) .pcard{--aplat:var(--vignette-3)}
+.pile li:nth-child(4n) .pcard{--aplat:var(--vignette-4)}
+.pcard .ct{padding:10px 0}
 .ct{flex:1;display:grid;gap:2px}
 .ct strong{font:700 17px/1.2 var(--titre);font-variation-settings:"SOFT" 100,"WONK" 0;letter-spacing:-.01em;overflow-wrap:anywhere}
 .ct span{color:var(--encre-douce);font-size:14px;line-height:1.35}
-/* Vignette un peu de travers, tenue par un bout de scotch */
+/* Vignette */
 .thumb{flex:none;position:relative;display:grid;place-items:center;width:56px;height:56px;overflow:hidden;border:var(--bord);border-radius:var(--r);background:var(--vignette-1);transform:rotate(-2.5deg)}
 .thumb img{width:100%;height:100%;object-fit:cover}
 .thumb .def{width:36px;height:36px}
 .thumb svg{width:74%;height:74%}
-.pcard::before{content:"";position:absolute;z-index:2;top:3px;left:22px;width:32px;height:11px;background:var(--scotch-1);box-shadow:inset 0 0 0 1px var(--scotch-bord);transform:rotate(-9deg);clip-path:var(--scotch)}
-.pile li:nth-child(2n) .pcard::before{left:32px;transform:rotate(7deg);background:var(--scotch-2)}
+.pcard .thumb{width:58px;height:58px;margin:0 13px}
+.pcard .thumb:not(:has(img)){border-color:transparent;background:none}
+.pcard .thumb .def{width:44px;height:44px}
+.pcard:has(.thumb img)::before{content:"";position:absolute;z-index:2;top:5px;left:26px;width:34px;height:12px;background:var(--scotch-1);box-shadow:inset 0 0 0 1px var(--scotch-bord);transform:rotate(-9deg);clip-path:var(--scotch)}
+.pile li:nth-child(2n) .pcard::before{transform:rotate(7deg);background:var(--scotch-2)}
 .pile li:nth-child(2n) .thumb{transform:rotate(2deg)}
 /* Carte en pointillés : créer, importer */
 .addcard{border:1.5px dashed var(--trait);background:transparent}
@@ -165,13 +175,13 @@ main{max-width:720px;margin:0 auto;padding:16px 16px calc(88px + var(--safe-b))}
 .tete{display:flex;justify-content:space-between;align-items:center;gap:10px}
 
 /* ---------- Chiffres, barres, parts ---------- */
-.chiffres{display:grid;grid-template-columns:repeat(3,1fr);background:var(--doux);border:var(--bord);border-radius:var(--r)}
+.chiffres{display:grid;grid-template-columns:repeat(3,1fr);border:var(--bord);border-radius:var(--r)}
 .chiffres>*{display:grid;justify-items:center;text-align:center;padding:10px 4px}
 .chiffres>*+*{border-left:1px solid var(--ligne)}
 .chiffres b{font:800 19px/1.1 var(--titre);font-variant-numeric:lining-nums;font-variation-settings:"SOFT" 100,"WONK" 0}
 .chiffres small{color:var(--encre-douce);font-size:13px;line-height:1.2}
 .bar{height:12px;margin-top:10px;overflow:hidden;border:2px solid var(--trait);border-radius:var(--r);background:var(--carte)}
-.bar i{display:block;width:0;height:100%;background:repeating-linear-gradient(-45deg,var(--agir) 0 6px,var(--agir-raye) 6px 12px)}
+.bar i{display:block;width:0;height:100%;background:var(--agir)}
 .bande{display:flex;height:16px;border:var(--bord);border-radius:var(--r);overflow:hidden}
 .legende,.barres{list-style:none;margin:12px 0 0;padding:0;display:grid;gap:10px}
 .legende{grid-template-columns:1fr 1fr;gap:10px 18px}
@@ -180,10 +190,13 @@ main{max-width:720px;margin:0 auto;padding:16px 16px calc(88px + var(--safe-b))}
 .legende b,.barres b{flex:none;margin-left:auto;white-space:nowrap}
 .barres div{display:flex;gap:10px;font-size:16px}
 .barres .bar{display:block;margin-top:4px}
-.barres .bar i{background:var(--ravelry)}
+.barres .bar i{background:var(--laine)}
 
 /* ---------- Recherche, filtres, rangement ---------- */
-.outils{position:sticky;top:var(--safe-t);z-index:3;display:flex;gap:10px;margin:0 -16px;padding:10px 16px 8px;background:var(--fond)}
+.outils{position:sticky;top:var(--safe-t);z-index:3;display:flex;gap:10px;margin:0 -16px;padding:10px 16px 8px}
+/* Collée en haut pendant le défilement (composants.js) : elle cache ce qui passe dessous */
+.outils.colle{background:var(--degrade) no-repeat 0 calc(-1*var(--safe-t))/100% 440px;border-bottom:1px solid var(--ligne)}
+.page .outils.colle{background-position:0 calc(-60px - var(--safe-t))}
 :not(.page)>.outils:first-child{margin-top:-10px}
 .page .outils{top:calc(var(--safe-t) + 60px)}   /* le bandeau d'une page reste en haut : la recherche se cale dessous */
 .outils input{flex:1;font:inherit;min-height:var(--bouton);padding:0 12px;border:var(--bord);border-radius:var(--r);background:var(--carte);color:var(--encre);-webkit-appearance:none;appearance:none}
@@ -195,6 +208,7 @@ main{max-width:720px;margin:0 auto;padding:16px 16px calc(88px + var(--safe-b))}
 .filtres button::after{content:"";position:absolute;inset:-5px 0}
 .filtres small{font-size:12px;font-weight:500;color:var(--encre-douce)}
 .filtres [aria-pressed=true]{background:var(--ici-filtre);box-shadow:var(--ombre)}
+.filtres [aria-pressed=true],.filtres [aria-pressed=true] small{color:var(--sur-clair)}
 .ranger{display:flex;justify-content:space-between;align-items:center;gap:10px;font-size:14px;color:var(--encre-douce)}
 .ranger label{display:flex;align-items:center;gap:6px}
 .ranger select{font:inherit;font-size:16px;font-weight:700;color:var(--lien);background:none;border:0;min-height:var(--touche)}
@@ -216,7 +230,7 @@ textarea:focus,input:focus{outline:3px solid var(--agir);outline-offset:1px}
 .lbascule small{display:block;font-weight:400;font-size:13px;line-height:1.35;color:var(--encre-douce)}
 .lbascule input{-webkit-appearance:none;appearance:none;flex:none;position:relative;width:52px;height:32px;margin:0;border:var(--bord);border-radius:16px;background:var(--ligne)}
 .lbascule input::after{content:"";position:absolute;top:2px;left:2px;width:24px;height:24px;border-radius:50%;background:var(--dessin-blanc);border:1.5px solid var(--trait)}
-.lbascule input:checked{background:var(--ravelry)}
+.lbascule input:checked{background:var(--agir)}
 .lbascule input:checked::after{transform:translateX(20px)}
 .lbascule input:disabled{opacity:.45}
 /* Un nombre à régler : − 3 + */
@@ -258,9 +272,9 @@ textarea:focus,input:focus{outline:3px solid var(--agir);outline-offset:1px}
 .btns.menu:empty{display:none}
 .sheet .btns.menu .big{justify-content:flex-start;min-height:48px;border:0;border-radius:0;box-shadow:none;background:none;font-weight:500;color:var(--encre)}
 .sheet .btns.menu .big+.big{border-top:1px solid var(--ligne)}
-.sheet .btns.menu .big.danger{color:var(--agir);font-weight:600}
+.sheet .btns.menu .big.danger{color:var(--danger-texte);font-weight:600}
 .sheet .btns.menu .coche{justify-content:space-between;font-weight:700}
-.sheet .btns.menu .coche::after{content:"✓";margin-left:auto;color:var(--agir)}
+.sheet .btns.menu .coche::after{content:"✓";margin-left:auto;color:var(--lien)}
 /* Bouton d'action qui reste visible sous une longue liste */
 .ibas{position:sticky;bottom:0;background:var(--fond);padding:10px 0 4px}
 /* Étapes : retour, et où on en est */

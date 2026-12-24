@@ -187,6 +187,13 @@ const filtres = (t, actif) => t.map(f => `<button data-v="${esc(f.v)}" aria-pres
 function brancherFiltres(el, choisir) {
   el.onclick = e => { const b = e.target.closest('[data-v]'); if (!b) return; const x = el.scrollLeft; M.derouler(choisir(b.dataset.v)); el.scrollLeft = x; };
 }
+/* La recherche reste en haut pendant le défilement : elle ne prend un fond qu'une fois collée. */
+function coller() {
+  document.querySelectorAll('.outils').forEach(o => {
+    if (o.offsetParent) o.classList.toggle('colle', window.scrollY > 0 && o.getBoundingClientRect().top <= parseFloat(getComputedStyle(o).top) + .5);
+  });
+}
+addEventListener('scroll', coller, {passive: true});
 const choix = (lignes, attrs = '') => `<ul class="choix" ${attrs}>${lignes.join('')}</ul>`;
 const ligneChoix = (attrs, html) => `<li><button ${attrs}>${html}</button></li>`;
 const ligneCase = (attrs, nom, html) => `<li><label>${html}<input type="checkbox" ${attrs} checked aria-label="${esc(nom)}"></label></li>`;
