@@ -342,16 +342,33 @@ function copieListe(y) {
   for (const id of ['pCherche', 'pTri']) l.querySelector('#' + id).value = $(id).value;
   return M.copier([t, l], b, y);
 }
-/* Retour aux projets en glissant vers la droite n'importe où sur la page d'un projet, ou avec la flèche :
- * la page suit le doigt, la liste est déjà visible dessous et avance avec elle. */
-let retourX = null;   // null : pas de retour en cours
-const enPage = () => [$('proj-view'), $('top')];
+/* Copie de l'écran Outils, posée sous une page ouverte depuis cet onglet. */
+let outilsY = 0;
+function copieOutils() {
+  const t = $('top').cloneNode(true), l = $('boite-view').cloneNode(true);
+  t.className = 'home boite'; t.removeAttribute('style'); l.hidden = false;
+  t.querySelector('#back').hidden = t.querySelector('#menu').hidden = true;
+  t.querySelector('#title').textContent = 'Outils'; t.querySelector('#sub').textContent = '';
+  const b = $('tabbar').cloneNode(true); b.style.visibility = 'hidden';   // la vraie barre reste affichée par-dessus
+  return M.copier([t, l], b, outilsY);
+}
+/* Retour en glissant vers la droite n'importe où sur la page, ou avec la flèche :
+ * la page suit le doigt, l'écran d'où elle vient est déjà visible dessous et avance avec elle.
+ * Toute page ouverte par-dessus un onglet s'inscrit ici : `page` (son écran), `dessous` (la copie à montrer), `revenir`. */
+const PAGES = {
+  projet: {page: 'proj-view', revenir: () => showList(listeY), dessous() {
+    const i = projetsVus.findIndex(p => p.id === cur.id);
+    if (i < 0) projetsVus.push(cur); else projetsVus[i] = cur;
+    remplirListe(); copieListe(listeY);
+  }},
+  guide: {page: 'guide-view', revenir: () => showOutils(outilsY), dessous: copieOutils},
+};
+let retourX = null, surPage = null;   // null : pas de retour en cours ; surPage : la page qui glisse
+const enPage = () => [$(surPage.page), $('top')];
 const etroit = () => innerWidth <= 720;   // sur grand écran la page ne couvre pas toute la largeur : retour simple
 function retourSuit(x) {
   if (retourX === null) {
-    const i = projetsVus.findIndex(p => p.id === cur.id);
-    if (i < 0) projetsVus.push(cur); else projetsVus[i] = cur;
-    remplirListe(); copieListe(listeY); document.body.classList.add('glisse');
+    surPage = PAGES[vue]; surPage.dessous(); document.body.classList.add('glisse');
   }
   retourX = Math.max(0, x);
   const p = Math.min(1, retourX / innerWidth), c = $('copie');
@@ -370,17 +387,19 @@ async function retourLache(ok, v = 0) {
     retourSuit(a);
     await Promise.all([...enPage().map(el => M.anime(el, [{transform: `translateX(${de}px)`}, {transform: `translateX(${a}px)`}], duree)),
       M.anime(c, [{transform: depart[0]}, {transform: c.style.transform}], duree), M.anime(voile, [{opacity: depart[1]}, {opacity: voile.style.opacity}], duree)]);
-    if (ok) await showList(listeY);
+    if (ok) await surPage.revenir();
   } finally { rangerPage(); enRetour = false; }
-  /* La vraie liste est en place sous sa copie : on laisse ses photos s'afficher avant d'enlever la copie. */
+  /* Le vrai écran est en place sous sa copie : on laisse ses photos s'afficher avant d'enlever la copie. */
   if (ok) await new Promise(r => setTimeout(r, 90));
   if ($('copie') === c) M.retirerCopie();
 }
 function retour() {
   if (enRetour) return;
-  if (M.calme() || !etroit()) return showList(listeY);
+  if (M.calme() || !etroit()) return PAGES[vue].revenir();
   retourSuit(0); return retourLache(true);
 }
+/* La page entre par la droite et recouvre l'écran d'où elle vient : le geste de retour, à l'envers. */
+function entrerPage() { retourSuit(innerWidth); retourLache(false); }
 let ouvert = null;   // carte projet ouverte (actions visibles)
 function fermerSwipe() { if (ouvert) { ouvert.style.transform = ''; ouvert.closest('.swipe').classList.remove('ouvert'); ouvert = null; } }
 /* Après un glissement, ignore le clic que le navigateur enverrait dans la foulée. Safari n'en envoie souvent aucun :
@@ -397,7 +416,7 @@ function avalerClic(el) {
     if (e.touches.length !== 1 || enRetour || !$('dlg').hidden || !$('viewer').hidden) return;
     const t = e.touches[0], carte = e.target.closest('.swipe .pcard');
     if (ouvert && !e.target.closest('.swipe.ouvert')) fermerSwipe();
-    g = {x: t.clientX, y: t.clientY, dx: 0, dy: 0, sens: null, haut: window.scrollY <= 0, carte, v: vitesse(), bord: vue === 'projet' && etroit() && !e.target.closest('textarea,input'), cible: e.target, base: carte && carte === ouvert ? -LARGE_ACTIONS : 0};
+    g = {x: t.clientX, y: t.clientY, dx: 0, dy: 0, sens: null, haut: window.scrollY <= 0, carte, v: vitesse(), bord: !!PAGES[vue] && etroit() && !e.target.closest('textarea,input,.filtres'), cible: e.target, base: carte && carte === ouvert ? -LARGE_ACTIONS : 0};
     g.v.note(0);
   }, {passive: true});
   document.addEventListener('touchmove', e => {
@@ -472,12 +491,11 @@ async function open(id, y = 0) {
   history.replaceState(null, '', '#p-' + id);
   render(); renderRavelry(); renderInfos(); renderNotes(); tab(false); startTick();
   window.scrollTo(0, y); keepAwake();
-  /* Depuis la liste, la page entre par la droite et la recouvre : le geste de retour, à l'envers. */
-  if (avant === 'liste' && etroit() && !M.calme()) { retourSuit(innerWidth); retourLache(false); }
+  if (avant === 'liste' && etroit() && !M.calme()) entrerPage();
   else if (avant && avant !== 'projet') M.arrive($('proj-view'), 0, 12, 340);
   await loadPhotos();
 }
-$('back').onclick = () => vue === 'guide' ? showOutils() : retour();
+$('back').onclick = retour;
 
 function render() {
   const p = cur, m = p.motif;
@@ -1116,29 +1134,30 @@ async function showLaines(force) {
 
 /* ---------- Écran Outils (outils.js) ---------- */
 window.creerOutils({$, esc, toast, feuille, fermerFeuille, marque: M.marque, calme: M.calme, guide: () => showGuide()});
-function showOutils() {   // la vue s'appelle « boite » : la classe « outils » est déjà celle des barres de recherche
+function showOutils(y = 0) {   // la vue s'appelle « boite » : la classe « outils » est déjà celle des barres de recherche
   cur = null; stopTick(); fermerSwipe(); masquerRappel();
   montrer('boite');
   $('title').textContent = 'Outils';
   $('sub').textContent = '';
   history.replaceState(null, '', '#outils');
-  window.scrollTo(0, 0);
+  window.scrollTo(0, y);
 }
 
 /* ---------- Abréviations des patrons (techniques.js) ---------- */
 const ecranGuide = window.creerTechniques({$, esc, derouler: M.derouler});
 function showGuide() {
   const avant = vue;
+  if (avant === 'boite') outilsY = window.scrollY;
   cur = null; stopTick(); fermerSwipe(); masquerRappel();
   montrer('guide');
   $('top').className = 'top'; $('back').hidden = false;
   $('back').setAttribute('aria-label', 'Retour aux outils');
-  $('title').textContent = 'Techniques';
+  $('title').textContent = 'Liste des techniques';
   $('sub').textContent = '';
   history.replaceState(null, '', '#abreviations');
   ecranGuide.afficher();
   window.scrollTo(0, 0);
-  if (avant === 'boite') M.arrive($('guide-view'), 24);
+  if (avant === 'boite') { if (etroit() && !M.calme()) entrerPage(); else M.arrive($('guide-view'), 24); }
 }
 
 /* ---------- Écran Profil ---------- */
