@@ -15,6 +15,7 @@ Lien : https://ellenknits.github.io/tricot/
 - `laines.js` et `laines.css` : espace Laines (stash) : résumé, stats, recherche, import depuis Ravelry, ajout.
 - `outils.js` et `outils.css` : onglet Outils (menu et convertisseur inches / centimètres).
 - `mouvement.js` et `mouvement.css` : animations et petite sensation dans la main (interrupteur natif d'iOS). Rien ne bouge avec « Réduire les animations ».
+  Le mini écran d'ouverture est en haut de `index.html`, son style à la fin de `mouvement.css`.
 - `worker/ravelry-oauth.js` : Cloudflare Worker qui garde le secret client Ravelry et échange le code contre des jetons.
   Le secret est réglé dans Cloudflare, jamais dans ce dépôt. Son adresse va dans `WORKER` en haut de `ravelry.js`.
 - `sw.js` : fonctionnement hors ligne. Changer `V` à chaque mise à jour.

@@ -24,6 +24,18 @@
 <link rel="stylesheet" href="mouvement.css">
 </head>
 <body>
+<!-- Mini écran d'ouverture : une pelote roule et déroule son fil. Retiré par app.js dès que le carnet est prêt (6 s au pire). -->
+<div id="ouverture" aria-hidden="true">
+  <svg viewBox="0 0 200 84" fill="none" stroke-linecap="round" stroke-linejoin="round">
+    <path class="fil" pathLength="100" d="M8 73c9-7 17-7 26 0s17 7 26 0 17-7 26 0 17 7 26 0 14 1 22 2"/>
+    <g class="roule"><g class="tourne">
+      <circle class="fond" cx="136.500" cy="50" r="27"/><circle class="tour" cx="134" cy="48" r="27"/>
+      <path class="tour" d="M110.500 35c17 3 32 17 37 36.500M121 24.500c17 4 30.500 18 35.500 38M134.500 21c12 4 21.500 14.500 25.500 29.500M107.500 51c9.500 2 19.500 11 23 24"/>
+    </g></g>
+  </svg>
+  <p>Carnet de tricot</p>
+</div>
+<script>setTimeout(() => { const o = document.getElementById('ouverture'); if (o) o.remove(); }, 6000);</script>
 <header id="top" class="home">
   <div class="wrap">
     <button id="back" class="hdrbtn" aria-label="Retour aux projets" hidden>‹</button>
