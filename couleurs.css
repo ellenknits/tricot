@@ -66,16 +66,13 @@
   --fini-texte:light-dark(#ffffff,#4a1524);
   --a-jour:#cdeccb;          /* pastille « tout est sauvegardé » */
 
-  /* Projets : aplat à gauche des cartes, à tour de rôle ; statuts dans les stats */
-  --vignette-1:light-dark(#bfdcf8,#3f5a86);
-  --vignette-2:light-dark(#ffe98f,#80601f);
-  --vignette-3:light-dark(#ffccd6,#8a3a55);
-  --vignette-4:light-dark(#dccbf7,#5b4590);
+  /* Projets : fond des vignettes sans photo ; statuts dans les stats */
+  --vignette:light-dark(#e6dcfa,#5b4590);
   --part-encours:#ff9fb2;--part-pause:#ffe07a;--part-fini:#8dbdf0;--part-detricote:light-dark(#5a1a2b,#a56a8a);
 
   /* Scotch, en alternance */
   --scotch-1:rgba(255,236,150,.93);
-  --scotch-2:rgba(255,255,255,.88);
+  --scotch-2:rgba(205,184,246,.93);
   --scotch-bord:rgba(90,26,43,.12);
   --scotch-note-1:rgba(255,233,143,.95);
   --scotch-note-2:rgba(220,203,247,.95);
