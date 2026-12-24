@@ -95,8 +95,4 @@
   --dessin-page:light-dark(#ffffff,#5a3c33);
   --dessin-bande:light-dark(#ffffff,#5a3c33);
   --dessin-reflet:light-dark(#cbe3fa,#3f5a86);
-
-  /* Petits carreaux transparents, posés sur le dégradé dès le haut de l'écran, et effacés au bas du bouton « Ajouter » de l'accueil (--carreaux-y dans composants.css). Plus légers la nuit. */
-  --grille:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='2000' height='300'%3E%3Cdefs%3E%3ClinearGradient id='f' x2='0' y2='1'%3E%3Cstop offset='.65' stop-color='%23fff'/%3E%3Cstop offset='1'/%3E%3C/linearGradient%3E%3Cmask id='m'%3E%3Cpath d='M0 0h2000v300H0z' fill='url(%23f)'/%3E%3C/mask%3E%3Cpattern id='g' width='50' height='50' patternUnits='userSpaceOnUse'%3E%3Cpath d='M10 0v50M20 0v50M30 0v50M40 0v50M0 10h50M0 20h50M0 30h50M0 40h50' stroke='%23fff' stroke-opacity='.42'/%3E%3Cpath d='M.5 0v50M0 .5h50' stroke='%23fff' stroke-opacity='.75'/%3E%3C/pattern%3E%3C/defs%3E%3Cpath d='M0 0h2000v300H0z' fill='url(%23g)' mask='url(%23m)'/%3E%3C/svg%3E");
-  --grille-nuit:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='2000' height='300'%3E%3Cdefs%3E%3ClinearGradient id='f' x2='0' y2='1'%3E%3Cstop offset='.65' stop-color='%23fff'/%3E%3Cstop offset='1'/%3E%3C/linearGradient%3E%3Cmask id='m'%3E%3Cpath d='M0 0h2000v300H0z' fill='url(%23f)'/%3E%3C/mask%3E%3Cpattern id='g' width='50' height='50' patternUnits='userSpaceOnUse'%3E%3Cpath d='M10 0v50M20 0v50M30 0v50M40 0v50M0 10h50M0 20h50M0 30h50M0 40h50' stroke='%23fff' stroke-opacity='.06'/%3E%3Cpath d='M.5 0v50M0 .5h50' stroke='%23fff' stroke-opacity='.11'/%3E%3C/pattern%3E%3C/defs%3E%3Cpath d='M0 0h2000v300H0z' fill='url(%23g)' mask='url(%23m)'/%3E%3C/svg%3E");
 }
