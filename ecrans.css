@@ -79,11 +79,6 @@ pre.journal{white-space:pre-wrap;overflow-wrap:anywhere;font:14px/1.5 ui-monospa
 .tj-x{flex:none;width:var(--touche);height:var(--touche);border-radius:50%;font-size:26px;line-height:1;color:var(--lien)}
 
 /* ---------- Laines ---------- */
-#laines-view .box:first-child{margin-top:0;padding:16px}
-.stash .chiffres{border:0;background:none;margin-top:18px}
-.stash .chiffres>*{padding:2px 4px}
-.stash .chiffres b{font-size:22px}
-.stash .chiffres small{margin-top:4px}
 #stock>.lgrille:first-child{margin-top:12px}
 .lgroupe{display:flex;align-items:baseline;justify-content:space-between;gap:10px;margin:18px 0 10px;font:700 18px/1.2 var(--titre)}
 .lgroupe small{font:500 14px/1 var(--texte);color:var(--encre-douce);white-space:nowrap}
@@ -138,9 +133,8 @@ pre.journal{white-space:pre-wrap;overflow-wrap:anywhere;font:14px/1.5 ui-monospa
 .avatar{flex:none;display:grid;place-items:center;width:56px;height:56px;margin:4px 0 0 4px;overflow:hidden;border-radius:50%;background:var(--avatar);box-shadow:0 0 0 2px var(--carte),0 0 0 3.5px var(--trait)}
 .avatar img{width:100%;height:100%;object-fit:cover}
 .avatar .ico{width:34px;height:34px}
-/* Jours d'affilée : le nombre, la semaine (une pelote par jour compté, un rond vide sinon) et ce que ça veut dire */
-.stats .mh{margin-bottom:6px}
-.serie{display:grid;gap:8px;padding:12px;border:var(--bord);border-radius:var(--r);background:var(--serie)}
+/* Dans « Mon tricot en chiffres ». Jours d'affilée : le nombre, la semaine (une pelote par jour compté, un rond vide sinon) et ce que ça veut dire */
+.serie{display:grid;gap:8px;margin-top:14px;padding:12px;border:var(--bord);border-radius:var(--r);background:var(--serie)}
 .suite{font-size:15px;font-weight:600;line-height:1.4}
 .suite b{font:800 24px/1 var(--titre);font-variation-settings:"SOFT" 100;margin-right:2px}
 .serie .hint{margin:0;font-size:13px;line-height:1.4}

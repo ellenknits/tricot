@@ -157,7 +157,8 @@ function bandeauListe(t) {
 function remplirListe() {
   const n = projetsVus.length;
   $('empty').hidden = $('newBox').hidden = n > 0;
-  $('pOutils').hidden = $('pFiltres').hidden = $('pRanger').hidden = !n;
+  $('bilan').hidden = $('mesProjets').hidden = !n;
+  $('tricotStats').innerHTML = totaux(projetsVus);
   $('ravImport').hidden = !(R.pret && R.connecte());
   listerProjets();
 }
@@ -858,7 +859,7 @@ function noterVisite() {
   st.vu = Date.now(); localStorage.setItem(STATS, JSON.stringify(st)); compter('o', 1);
 }
 document.addEventListener('visibilitychange', () => {
-  if (document.visibilityState === 'visible') { noterVisite(); if (vue === 'profil') renderStats(); }
+  if (document.visibilityState === 'visible') { noterVisite(); if (vue === 'liste') $('tricotStats').innerHTML = totaux(projetsVus); }
   else { const st = lireStats(); st.vu = Date.now(); localStorage.setItem(STATS, JSON.stringify(st)); }
 });
 function serie(jours) {
@@ -875,21 +876,16 @@ function record(jours) {
   }
   return best;
 }
-async function renderStats(projets) {
-  projets = projets || await S.listProjets();
-  const st = lireStats(), J = st.jours, n = serie(J);
-  $('serie').textContent = n;
-  $('serieLbl').textContent = mot(n, 'jour') + ' d\'affilée';
-  $('serieTxt').textContent = !n ? 'Ouvre ton carnet aujourd\'hui pour gagner une pelote.'
-    : 'Tu gagnes une pelote chaque jour où tu ouvres ton carnet.';
-  const jl = ['D', 'L', 'M', 'M', 'J', 'V', 'S'], d = new Date(); d.setHours(12); d.setDate(d.getDate() - 6);
-  const sem = [];
-  for (let i = 0; i < 7; i++) { const k = jourCle(d), v = J[k]; sem.push({l: jl[d.getDay()], on: !!v, auj: i === 6}); d.setDate(d.getDate() + 1); }
-  /* Un jour où le carnet a été ouvert = une pelote ; sinon, un rond vide. */
-  $('semaine').innerHTML = sem.map(x => `<li class="${x.on ? 'on' : ''}${x.auj ? ' auj' : ''}"><span class="jour" role="img" aria-label="${x.on ? 'Jour compté' : 'Jour sans carnet'}">${x.on ? '<i class="ico yarn"></i>' : ''}</span><small>${x.l}</small></li>`).join('');
-  $('stTemps').textContent = fmtDur(projets.reduce((a, p) => a + elapsed(p), 0));
-  chiffre('stRangs', projets.reduce((a, p) => a + p.rangs, 0), 'rang');
-  chiffre('stProjets', projets.length, 'projet');
+/* Les trois chiffres du tricot, sur la carte de l'accueil et en haut du détail. */
+const totaux = projets => { const n = projets.reduce((a, p) => a + p.rangs, 0); return C.chiffres([[fmtDur(projets.reduce((a, p) => a + elapsed(p), 0)), 'de tricot'], [n, mot(n, 'rang')], [projets.length, mot(projets.length, 'projet')]]); };
+/* Les jours d'affilée. Un jour où le carnet a été ouvert = une pelote ; sinon, un rond vide. */
+function suiteJours(J) {
+  const n = serie(J), best = record(J), tout = Object.keys(J).length, d = new Date(), sem = [];
+  d.setHours(12); d.setDate(d.getDate() - 6);
+  for (let i = 0; i < 7; i++) { sem.push({l: 'DLMMJVS'[d.getDay()], on: !!J[jourCle(d)], auj: i === 6}); d.setDate(d.getDate() + 1); }
+  return `<div class="serie"><p class="suite"><b>${n}</b> ${mot(n, 'jour')} d'affilée</p>
+    <ol class="semaine" aria-label="Les 7 derniers jours">${sem.map(x => `<li class="${x.on ? 'on' : ''}${x.auj ? ' auj' : ''}"><span class="jour" role="img" aria-label="${x.on ? 'Jour compté' : 'Jour sans carnet'}">${x.on ? '<i class="ico yarn"></i>' : ''}</span><small>${x.l}</small></li>`).join('')}</ol>
+    <p class="hint">${n ? 'Tu gagnes une pelote chaque jour où tu ouvres ton carnet.' : 'Ouvre ton carnet aujourd\'hui pour gagner une pelote.'}${tout ? ` Ton record : ${best} ${mot(best, 'jour')} d'affilée, sur ${tout} ${mot(tout, 'jour')} en tout.` : ''}</p></div>`;
 }
 /* Temps tricoté depuis un instant : les séances commencées après, chrono en cours compris.
  * Le temps d'avant le journal n'a pas de vraie date, il ne compte que dans le total. */
@@ -901,7 +897,6 @@ async function detailStats() {
   const jour = new Date(); jour.setHours(0, 0, 0, 0);
   const sem = new Date(jour); sem.setDate(sem.getDate() - 6);
   const auj = J[jourCle(jour)] || {o: 0, r: 0}, sept = Object.keys(J).filter(k => k >= jourCle(sem)).map(k => J[k]);
-  const n = serie(J), best = record(J), nbJours = Object.keys(J).length;
   const cases = C.chiffres;
   const rangs = v => [v, mot(v, 'rang')];
   const statuts = Object.keys(STATUTS).map(k => [k, projets.filter(p => p.statut === k).length]).filter(x => x[1]);
@@ -909,10 +904,10 @@ async function detailStats() {
   const T = somme(projets, elapsed), val = T ? elapsed : p => p.rangs, dire = v => T ? fmtDur(v) : `${v} ${mot(v, 'rang')}`;
   const tri = projets.map(p => ({nom: p.nom, v: val(p)})).filter(x => x.v >= (T ? 30000 : 1)).sort((a, b) => b.v - a.v), reste = tri.length > 6 ? tri.splice(5) : [];
   if (reste.length) tri.push({nom: `${reste.length} autres projets`, v: somme(reste, x => x.v)});
-  feuille(`<h2>Mon tricot en chiffres</h2>${cases([[fmtDur(T), 'de tricot'], rangs(somme(projets, p => p.rangs)), [projets.length, mot(projets.length, 'projet')]])}
+  feuille(`<h2>Mon tricot en chiffres</h2>${totaux(projets)}
+    ${suiteJours(J)}
     <h3>Aujourd’hui</h3>${cases([[fmtDur(tempsDepuis(projets, +jour)), 'de tricot'], rangs(auj.r), [auj.o, mot(auj.o, 'visite')]])}
     <h3>Ces 7 derniers jours</h3>${cases([[fmtDur(tempsDepuis(projets, +sem)), 'de tricot'], rangs(somme(sept, d => d.r || 0)), [sept.length, mot(sept.length, 'jour') + ' de tricot']])}
-    <h3>Jours de tricot</h3>${cases([[n, mot(n, 'jour') + ' d\'affilée'], [best, mot(best, 'jour') + ', ton record'], [nbJours, mot(nbJours, 'jour') + ' en tout']])}
     ${tri.length ? `<h3>${T ? 'Temps' : 'Rangs'} par projet</h3>${C.barres(tri.map(x => ({...x, dire: dire(x.v)})))}` : ''}
     ${statuts.length ? `<h3>Où en sont mes projets</h3>${C.parts(statuts.map(([k, v]) => ({nom: STATUTS[k], v, dire: v, couleur: `var(--part-${k})`})))}` : ''}
     <div class="btns" style="margin-top:22px"><button id="dFermer" class="big">Fermer</button></div>`);
@@ -938,7 +933,7 @@ const ecranGuide = window.creerTechniques();   // ouvert par ouvrirPage('guide')
 async function showProfil(y = 0) {
   entete('profil');
   const projets = await S.listProjets();
-  renderRavCard(projets); renderStats(projets); renderSave(projets);
+  renderRavCard(projets); renderSave(projets);
   window.scrollTo(0, y);
   majProfilRavelry();
 }
