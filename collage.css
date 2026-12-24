@@ -13,7 +13,7 @@
   --dechire:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 120 14' preserveAspectRatio='none'%3E%3Cpath d='M-2 14V5h2l5 3 6-6 4 5 7-4 5 6 6-5 3 3 8-6 5 7 6-3 4 4 7-6 5 5 6-2 3 4 8-5 4 6 7-4 5 3 6-5 2 2h10V14z'/%3E%3C/svg%3E");
 }
 /* Titres et chiffres en Fraunces bien « doux », texte en Space Grotesk */
-h1,h2,.ct strong,.num span,.clock,.mnum,.tj-tot span,.flamme b,.chiffres b,.tuiles b,.rhead strong,.etat strong,.empty h2,.sheet h2{font-variation-settings:"SOFT" 100,"WONK" 0}
+h1,h2,.ct strong,.num span,.clock,.mnum,.tj-tot span,.flamme b,.chiffres b,.rhead strong,.etat strong,.empty h2,.sheet h2{font-variation-settings:"SOFT" 100,"WONK" 0}
 
 /* ---------- Icônes doodle : trait chocolat + aplat de couleur décalé ---------- */
 .ico.yarn,.ico.profil,.ico.aiguilles,.ico.marqueur,.ico.brin,.timer .tasse{-webkit-mask:none;mask:none;background:var(--img) center/contain no-repeat}
@@ -129,16 +129,7 @@ textarea,.sheet input[type=text],.sheet input[type=number],.sheet input[type=url
 .kicker{background:var(--violet);color:var(--chocolat);justify-self:start;padding:0 6px;transform:rotate(-1.5deg)}
 .pcard2 h2{font-weight:800}
 .pcard2 h2 .ico{width:32px;height:32px}
-.chiffres,.tuiles div,.etat{border:2px solid var(--trait);border-radius:4px}
-.tuiles{gap:10px}
-.tuiles div{box-shadow:2px 2px 0 var(--trait);color:var(--chocolat)}
-.tuiles div small{color:var(--chocolat)}
-.tuiles div:nth-child(1){background:var(--jaune)}
-.tuiles div:nth-child(2){background:var(--vert)}
-.tuiles div:nth-child(3){background:var(--violet)}
-.tuiles div:nth-child(4){background:var(--vert)}
-.tuiles div:nth-child(5){background:var(--creme)}
-.tuiles div:nth-child(6){background:var(--violet)}
+.chiffres,.etat{border:2px solid var(--trait);border-radius:4px}
 .serie{position:relative;border-radius:6px;border:2px solid var(--chocolat)}
 .serie::after{content:"";position:absolute;right:12px;top:-16px;width:36px;height:36px;background:url(icons/doodle/bouton.svg) center/contain no-repeat;transform:rotate(14deg)}
 .flamme b{color:var(--jaune)}
@@ -169,7 +160,7 @@ textarea,.sheet input[type=text],.sheet input[type=number],.sheet input[type=url
   .soul{color:var(--terracotta)}
   .stat{background:var(--papier);box-shadow:2px 2px 0 rgba(74,49,36,.85)}
   .stat:first-child{background:var(--neon)}
-  .pcard,.pcard2,.ravlist button,.box,.thumb,.tabs,#notes li,#photos button,.chiffres,.tuiles div,.etat,.sheet,textarea{border-width:1.75px}
+  .pcard,.pcard2,.ravlist button,.box,.thumb,.tabs,#notes li,#photos button,.chiffres,.etat,.sheet,textarea{border-width:1.75px}
   .swipe,.pcard2,.box{box-shadow:var(--ombre)}
   .big,.go{border-width:1.75px;box-shadow:3px 3px 0 rgba(74,49,36,.9)}
   /* Boutons principaux : terracotta, comme +1 rang */
@@ -180,7 +171,6 @@ textarea,.sheet input[type=text],.sheet input[type=number],.sheet input[type=url
   /* Série de jours : jaune au lieu du bloc chocolat */
   .serie{background:var(--jaune);color:var(--chocolat);border-width:1.75px}
   .flamme b,.flamme small{color:var(--chocolat)}
-  .tuiles div:nth-child(1){background:var(--creme)}
   /* Rappel de sauvegarde : carte crème */
   .rappel{background:var(--card);color:var(--chocolat);border:1.75px solid var(--trait);box-shadow:4px 4px 0 rgba(74,49,36,.9)}
   .rappel .marqueur{--img:url(icons/doodle/nuage.svg)}
@@ -199,7 +189,6 @@ textarea,.sheet input[type=text],.sheet input[type=number],.sheet input[type=url
 @media not (prefers-color-scheme:dark){
   header.home{background-image:var(--jersey)}
   .serie{background:#efe2c4 var(--jersey)}
-  .tuiles div:nth-child(1),.tuiles div:nth-child(5){background:var(--creme)}
 }
 
 /* ---------- v6 : un seul rayon (6 px) partout, comme les boutons ; texture au jersey affinée ---------- */
@@ -207,7 +196,7 @@ textarea,.sheet input[type=text],.sheet input[type=number],.sheet input[type=url
   /* Jersey fin : chaque maille en V faite de deux boucles courbes, plus légère et plus élégante */
   --jersey:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='12' viewBox='0 0 14 12'%3E%3Cpath d='M3.2 1.5c.4 3.4 1.8 6.4 3.8 9M10.8 1.5c-.4 3.4-1.8 6.4-3.8 9' fill='none' stroke='%233a2318' stroke-opacity='.08' stroke-width='1.1' stroke-linecap='round'/%3E%3C/svg%3E");
 }
-.stat,.tab,.tab.on,#notes li,.chiffres,.tuiles div,.etat,#toast,.thumb,#photos button,.mh h2,.kicker,.swipe .actions,.plusrond{border-radius:var(--r)}
+.stat,.tab,.tab.on,#notes li,.chiffres,.etat,#toast,.thumb,#photos button,.mh h2,.kicker,.swipe .actions,.plusrond{border-radius:var(--r)}
 .plusrond{border-radius:50%}
 .thumb{overflow:hidden}
 .bar{border-radius:var(--r);overflow:hidden}
@@ -232,13 +221,11 @@ textarea,.sheet input[type=text],.sheet input[type=number],.sheet input[type=url
   .rappel{box-shadow:4px 4px 0 rgba(46,34,32,.9)}
   .bar i{background:repeating-linear-gradient(-45deg,#b83a24 0 6px,#cf5a3f 6px 12px)}
   .stat:first-child{background:var(--beurre)}
-  /* Bleu canard en accent : zone Compte Ravelry et une tuile des stats */
+  /* Bleu canard en accent : zone Compte Ravelry */
   .kicker,.ct .kicker{background:var(--canard);color:#fff}
   /* Onglet actif de la barre du bas : abricot */
   .tabbar .on::before{background:var(--jaune)}
   .avatar{background:var(--canard)}
-  .tuiles div:nth-child(4){background:var(--canard);color:#fff}
-  .tuiles div:nth-child(4) b,.tuiles div:nth-child(4) small{color:#fff}
   /* Scotch : beige kraft et jaune pâle (pas de pêche) */
   .pcard:has(.thumb img)::before,#notes li::before{background:rgba(226,206,164,.92);box-shadow:inset 0 0 0 1px rgba(46,34,32,.12)}
   #notes li:nth-child(2n)::before,#projects li:nth-child(2n) .pcard::before{background:rgba(255,248,170,.95)}
@@ -292,9 +279,9 @@ header.top h1{font-size:19px}
 #menu{font-size:15px}
 
 /* Cartes : trait fin, sans ombre. L'ombre est réservée aux boutons et aux étiquettes */
-.pcard,.pcard2,.box,.thumb,.tabs,.ravlist button,#photos button,.etat,.chiffres,.tuiles div,.serie,textarea,.sheet,
+.pcard,.pcard2,.box,.thumb,.tabs,.ravlist button,#photos button,.etat,.chiffres,.serie,textarea,.sheet,
 .sheet input[type=text],.sheet input[type=number],.sheet input[type=url],.sheet input[type=date]{border-width:var(--fin)}
-.pcard2,.box,.tuiles div,.swipe{box-shadow:none}
+.pcard2,.box,.swipe{box-shadow:none}
 .ravlist button,#photos button{box-shadow:var(--ombre-b)}
 #projects{gap:10px}
 .pcard{min-height:78px;padding:9px 12px 9px 10px;gap:12px}
@@ -440,6 +427,8 @@ body:has(#dlg:not([hidden])) #toast{top:calc(var(--safe-t) + 8px);bottom:auto}
 .pcard2{padding:14px;gap:10px}
 .pcard2 h2{font-size:18px}
 .pcard2 h2 .ico{width:24px;height:24px}
+.tete{display:flex;justify-content:space-between;align-items:center;gap:10px}
+.tete .link{margin:-8px 0}
 .rhead{align-items:flex-start;gap:14px}
 .avatar{width:56px;height:56px;margin:4px 0 0 4px;box-shadow:0 0 0 2px var(--card),0 0 0 3.5px var(--trait)}
 .avatar .ico{width:34px;height:34px}
@@ -458,12 +447,7 @@ body:has(#dlg:not([hidden])) #toast{top:calc(var(--safe-t) + 8px);bottom:auto}
 .jour .ico{width:32px;height:32px}
 .semaine li:not(.on) .jour::before{content:"";width:26px;height:26px;border-radius:50%;border:1.5px dashed var(--mute);opacity:.7}
 .semaine li.auj small{text-decoration:underline;text-decoration-thickness:2px;text-underline-offset:3px;color:var(--ok)}
-.tuiles{gap:8px}
-.tuiles div{padding:8px 4px}
-.tuiles b,.chiffres b{font-size:19px}
-/* Marron en haut à droite, en écho au bleu en bas à gauche. */
-.tuiles div:nth-child(3){background:light-dark(#6b4632,#8a5c40)}
-.tuiles div:nth-child(3) :is(b,small){color:#fff}
+.chiffres b{font-size:19px}
 .etat{padding:10px 12px}
 .etat strong{font-size:16px}
 .etat span:not(.pastille){font-size:14px}
