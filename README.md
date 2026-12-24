@@ -13,7 +13,7 @@ Lien : https://ellenknits.github.io/tricot/
 - `ravelry.js` : bouton « Se connecter avec Ravelry » (OAuth 2.1 + PKCE) et import des projets.
   Les jetons de chacun restent dans son navigateur. Chaque projet a un champ `ravelry` (lien, id, modèle, laine, aiguilles…).
 - `laines.js` et `laines.css` : espace Laines (stash) : résumé, stats, recherche, import depuis Ravelry, ajout.
-- `outils.js` et `outils.css` : onglet Outils (menu et convertisseur inches / centimètres).
+- `outils.js` et `outils.css` : onglet Outils (menu, convertisseur inches / centimètres, lien vers YarnSub).
 - `mouvement.js` et `mouvement.css` : animations et petite sensation dans la main (interrupteur natif d'iOS). Rien ne bouge avec « Réduire les animations ».
   Le mini écran d'ouverture est en haut de `index.html`, son style à la fin de `mouvement.css`.
 - `worker/ravelry-oauth.js` : Cloudflare Worker qui garde le secret client Ravelry et échange le code contre des jetons.

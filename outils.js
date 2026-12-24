@@ -1,9 +1,9 @@
 /*
  * Onglet Outils : un menu de petits outils pour tricoter. app.js crée l'écran avec window.creerOutils(outils).
- * Pour ajouter un outil : une entrée de plus dans OUTILS, avec une fonction qui ouvre sa feuille.
+ * Pour ajouter un outil : une entrée de plus dans OUTILS, avec `ouvrir` (une fonction qui ouvre sa feuille) ou `lien` (un site).
  */
 'use strict';
-window.creerOutils = ({$, esc, feuille, marque}) => {
+window.creerOutils = ({$, esc, toast, feuille, marque}) => {
 
 /* ---------- Inches et centimètres ---------- */
 const CM = 2.54;
@@ -49,7 +49,18 @@ function convertisseur() {
 
 const OUTILS = [
   {nom: 'Inches et centimètres', texte: 'Convertir une mesure', ico: 'metre', ouvrir: convertisseur},
+  {nom: 'Substituer une laine', texte: 'Trouver une laine proche sur YarnSub', ico: 'yarn', lien: 'https://yarnsub.com/'},
 ];
-$('outilsListe').innerHTML = OUTILS.map((o, i) => `<li><button class="pcard" data-outil="${i}"><span class="thumb"><i class="ico ${o.ico} def" aria-hidden="true"></i></span><span class="ct"><strong>${esc(o.nom)}</strong><span>${esc(o.texte)}</span></span>${marque}</button></li>`).join('');
-$('outilsListe').onclick = e => { const b = e.target.closest('[data-outil]'); if (b) OUTILS[b.dataset.outil].ouvrir(); };
+/* Un vrai lien vers un autre site : depuis l'écran d'accueil, iOS l'ouvre par-dessus l'application, avec un bouton pour revenir.
+ * Pas d'étiquette `marque` dessus : elle prendrait le toucher à la place du lien. */
+$('outilsListe').innerHTML = OUTILS.map((o, i) => {
+  const [debut, fin] = o.lien ? [`<a class="pcard" href="${esc(o.lien)}" target="_blank" rel="noopener"`, '</a>'] : ['<button class="pcard"', marque + '</button>'];
+  return `<li>${debut} data-outil="${i}"><span class="thumb"><i class="ico ${o.ico} def" aria-hidden="true"></i></span><span class="ct"><strong>${esc(o.nom)}${o.lien ? ' ↗' : ''}</strong><span>${esc(o.texte)}</span></span>${fin}</li>`;
+}).join('');
+$('outilsListe').onclick = e => {
+  const b = e.target.closest('[data-outil]'); if (!b) return;
+  const o = OUTILS[b.dataset.outil];
+  if (o.ouvrir) o.ouvrir();
+  else if (navigator.onLine === false) { e.preventDefault(); toast('Il faut du réseau pour ouvrir ce site'); }
+};
 };
