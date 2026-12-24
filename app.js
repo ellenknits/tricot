@@ -1125,17 +1125,17 @@ function showOutils() {   // la vue s'appelle « boite » : la classe « outils 
   window.scrollTo(0, 0);
 }
 
-/* ---------- Guide des techniques (techniques.js) ---------- */
-const ecranGuide = window.creerTechniques({$, esc, feuille, derouler: M.derouler});
+/* ---------- Abréviations des patrons (techniques.js) ---------- */
+const ecranGuide = window.creerTechniques({$, esc, derouler: M.derouler});
 function showGuide() {
   const avant = vue;
   cur = null; stopTick(); fermerSwipe(); masquerRappel();
   montrer('guide');
   $('top').className = 'top'; $('back').hidden = false;
   $('back').setAttribute('aria-label', 'Retour aux outils');
-  $('title').textContent = 'Guide des techniques';
+  $('title').textContent = 'Abréviations';
   $('sub').textContent = '';
-  history.replaceState(null, '', '#techniques');
+  history.replaceState(null, '', '#abreviations');
   ecranGuide.afficher();
   window.scrollTo(0, 0);
   if (avant === 'boite') M.arrive($('guide-view'), 24);
@@ -1272,7 +1272,7 @@ const h = adresse ? adresse[1] : !location.hash && !/[?&](code|error)=/.test(loc
 noterVisite();
 /* Retour de la page d'autorisation Ravelry (?code=…) */
 R.finirConnexion().then(u => { if (u) { toast('Compte Ravelry connecté : ' + u, true); showProfil().then(() => majProfilRavelry(true)); } }, e => { toast(e.message); showList(); });
-(h ? open(h, h === repris.id ? repris.y || 0 : 0).catch(() => showList()) : location.hash === '#profil' ? showProfil() : location.hash === '#laines' ? showLaines() : location.hash === '#outils' ? Promise.resolve(showOutils()) : location.hash === '#techniques' ? Promise.resolve(showGuide()) : showList()).then(leverRideau).then(() => verifierOublis()).then(() => setTimeout(peutRappeler, 1500)).catch(() => { leverRideau(); $('empty').hidden = false; $('empty').textContent = 'Le stockage de ce navigateur est indisponible (navigation privée ?).'; });
+(h ? open(h, h === repris.id ? repris.y || 0 : 0).catch(() => showList()) : location.hash === '#profil' ? showProfil() : location.hash === '#laines' ? showLaines() : location.hash === '#outils' ? Promise.resolve(showOutils()) : location.hash === '#abreviations' ? Promise.resolve(showGuide()) : showList()).then(leverRideau).then(() => verifierOublis()).then(() => setTimeout(peutRappeler, 1500)).catch(() => { leverRideau(); $('empty').hidden = false; $('empty').textContent = 'Le stockage de ce navigateur est indisponible (navigation privée ?).'; });
 keepAwake();
 R.entretenir().then(() => { if (vue === 'profil' && !R.connecte()) renderRavCard(null); });
 }
