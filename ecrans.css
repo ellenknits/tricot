@@ -4,10 +4,6 @@
 #list-view .ranger{margin:-4px 0 4px}
 .newbox{display:grid;gap:12px;margin-top:12px}
 #empty:not([hidden])+.newbox{margin-top:22px}
-/* Fonds des vignettes à tour de rôle */
-#projects li:nth-child(n) .thumb{transform:rotate(-2.5deg)}
-#projects li:nth-child(3n+2) .thumb{transform:rotate(2deg);background:var(--vignette-2)}
-#projects li:nth-child(3n) .thumb{background:var(--vignette-3)}
 .live{position:absolute;top:4px;right:4px;width:12px;height:12px;border-radius:50%;background:var(--agir);border:2px solid var(--sur-clair)}
 
 /* ---------- Un projet : le compteur, seul grand élément de l'application ---------- */
@@ -80,7 +76,7 @@ pre.journal{white-space:pre-wrap;overflow-wrap:anywhere;font:14px/1.5 ui-monospa
 .tj-q{flex:1;display:grid}
 .tj-q b{font-variant-numeric:tabular-nums}
 .tj-q span{color:var(--encre-douce);font-size:14px}
-.tj-x{flex:none;width:var(--touche);height:var(--touche);border-radius:50%;font-size:26px;line-height:1;color:var(--agir)}
+.tj-x{flex:none;width:var(--touche);height:var(--touche);border-radius:50%;font-size:26px;line-height:1;color:var(--lien)}
 
 /* ---------- Laines ---------- */
 #laines-view .box:first-child{margin-top:0;padding:16px}
@@ -143,7 +139,7 @@ pre.journal{white-space:pre-wrap;overflow-wrap:anywhere;font:14px/1.5 ui-monospa
 .avatar img{width:100%;height:100%;object-fit:cover}
 .avatar .ico{width:34px;height:34px}
 /* Jours d'affilée : le nombre, la semaine (une pelote par jour compté, un rond vide sinon) et ce que ça veut dire */
-.serie{display:grid;gap:8px;padding:12px;border:var(--bord);border-radius:var(--r);background:var(--doux)}
+.serie{display:grid;gap:8px;padding:12px;border:var(--bord);border-radius:var(--r);background:var(--serie)}
 .suite{font-size:15px;font-weight:600;line-height:1.4}
 .suite b{font:800 24px/1 var(--titre);font-variation-settings:"SOFT" 100;margin-right:2px}
 .serie .hint{margin:0;font-size:13px;line-height:1.4}

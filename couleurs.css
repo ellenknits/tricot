@@ -6,95 +6,99 @@
   color-scheme:light dark;
 
   /* Surfaces */
-  --fond:light-dark(#fbf3e4,#2a1911);            /* la page */
-  --bandeau:light-dark(#f3d9bf,#3a2318);         /* le haut de l'écran et la barre d'état de l'iPhone */
-  --carte:light-dark(#fffaf2,#4a2e20);           /* cartes, champs, encadrés */
-  --doux:light-dark(#fdf6d0,#3a2318);            /* boutons secondaires, série de jours */
-  --barre:light-dark(rgba(251,246,234,.97),rgba(42,25,17,.97));   /* barre du bas */
-  --voile-page:#2e2220;                         /* ombre légère sur l'écran du dessous pendant le retour */
-  --voile:rgba(42,25,17,.6);                     /* derrière une feuille */
-  --ombre-floue:rgba(42,25,17,.3);               /* la pelote de « tirer pour rafraîchir » */
-  --message:light-dark(#fffaf2,#f4ead2);--message-texte:light-dark(#2e2220,#2a1911);
-  --rappel:light-dark(#fffaf2,#3a2318);--rappel-lien:light-dark(#b83a24,#ffd75e);--rappel-bord:light-dark(#2e2220,#bc4230);
-  --photo-fond:#000;--photo-texte:#f4ead2;                             /* derrière une photo en grand */
+  --fond:light-dark(#fdf6f1,#24111b);            /* la page */
+  --bandeau:light-dark(#dfd3f9,#3d2b5e);         /* le haut de l'écran et la barre d'état de l'iPhone */
+  /* Le haut de chaque écran : un lilas qui se fond dans la page. Les distances partent du haut de l'écran, sous l'heure. */
+  --degrade:linear-gradient(180deg,light-dark(#dfd3f9,#3d2b5e) var(--safe-t),light-dark(#e9e1fb,#35254f) 130px,light-dark(#f5f0fa,#2b1831) 290px,var(--fond) 440px);
+  --carte:light-dark(#ffffff,#3a1f2d);           /* cartes, champs, encadrés */
+  --doux:light-dark(#fbe9e8,#472838);            /* boutons secondaires, série de jours */
+  --barre:light-dark(rgba(255,255,255,.97),rgba(36,17,27,.97));   /* barre du bas */
+  --voile-page:#5a1a2b;                         /* ombre légère sur l'écran du dessous pendant le retour */
+  --voile:light-dark(rgba(70,20,36,.5),rgba(14,5,10,.66));                     /* derrière une feuille */
+  --ombre-floue:rgba(70,20,36,.28);               /* la pelote de « tirer pour rafraîchir » */
+  --message:light-dark(#ffffff,#fdeef0);--message-texte:light-dark(#5a1a2b,#4a1524);
+  --rappel:light-dark(#ffffff,#3a1f2d);--rappel-lien:light-dark(#a81f3a,#ffb3c1);--rappel-bord:light-dark(#5a1a2b,#f6dfe5);
+  --photo-fond:#000;--photo-texte:#fdeef0;                             /* derrière une photo en grand */
 
   /* Encre */
-  --encre:light-dark(#2e2220,#f4ead2);           /* texte */
-  --encre-douce:light-dark(#5c3a28,#cdb99a);     /* texte secondaire */
-  --trait:light-dark(#2e2220,#f4ead2);           /* bords et ombres pleines */
-  --ligne:light-dark(#e6d6b3,#54382a);           /* filets entre deux lignes */
-  --sur-clair:light-dark(#2e2220,#3a2318);       /* texte posé sur une couleur claire, jour et nuit */
-  --sur-vif:light-dark(#fdf6d0,#f4ead2);         /* texte posé sur la couleur d'action */
+  --encre:light-dark(#5a1a2b,#fdeef0);           /* texte */
+  --encre-douce:light-dark(#74424f,#dcbac5);     /* texte secondaire */
+  --trait:light-dark(#5a1a2b,#f6dfe5);           /* bords et ombres pleines */
+  --ligne:light-dark(#efd9d8,#5a3646);           /* filets entre deux lignes */
+  --sur-clair:light-dark(#5a1a2b,#4a1524);       /* texte posé sur une couleur claire, jour et nuit */
+  --sur-vif:#ffffff;         /* texte posé sur la couleur d'action */
 
   /* Agir : les boutons qui font avancer, les liens */
-  --agir:light-dark(#b83a24,#bc4230);
-  --agir-raye:light-dark(#cf5a3f,#d25a45);       /* deuxième rayure des barres de progression */
-  --principal:light-dark(#b83a24,#f4ead2);       /* bouton principal */
-  --principal-texte:light-dark(#fdf6d0,#3a2318);
-  --danger:light-dark(#fffaf2,#bc4230);          /* supprimer : en contour le jour, plein la nuit */
-  --danger-texte:light-dark(#b83a24,#f4ead2);
-  --danger-trait:light-dark(#b83a24,#f4ead2);
-  --renommer:#5c3a28;                            /* « Renommer », sous une carte qui glisse */
-  --coche:#b83a24;                               /* cases cochées */
-  --lien:light-dark(#b83a24,#d3cf6c);
-  --vagues:light-dark(#b83a24,#e4ff97);          /* souligné en vagues sous un titre */
-  --reussite:#4f7d4a;                            /* rond de la coche dans un message */
-  --reussite-doux:light-dark(rgba(188,66,48,.14),rgba(211,207,108,.2));
+  --agir:light-dark(#cc3048,#d13a52);
+  --principal:light-dark(#cc3048,#d13a52);       /* bouton principal */
+  --principal-texte:#ffffff;
+  --danger:light-dark(#ffffff,#3a1f2d);          /* supprimer : en contour, pour ne pas ressembler au bouton principal */
+  --danger-texte:light-dark(#a81f3a,#ffb3c1);
+  --danger-trait:light-dark(#a81f3a,#ffb3c1);
+  --renommer:#7d4a58;                            /* « Renommer », sous une carte qui glisse */
+  --coche:#cc3048;                               /* cases cochées */
+  --lien:light-dark(#a81f3a,#ffb3c1);
+  --vagues:light-dark(#cc3048,#ffe98f);          /* souligné en vagues sous un titre */
+  --reussite:#3f8a5c;                            /* rond de la coche dans un message */
+  --reussite-doux:light-dark(rgba(204,48,72,.14),rgba(255,179,193,.2));
 
   /* Être ici : ce qui est choisi */
-  --ici:light-dark(#fcaa67,#c9b2f2);             /* onglet actif de la barre du bas */
-  --ici-filtre:light-dark(#fcaa67,#5c3a28);
-  --ici-onglet:light-dark(#f7dcc7,#a8d19a);      /* Notes / Photos */
+  --ici:#ffe98f;             /* onglet actif de la barre du bas */
+  --ici-filtre:#ffe98f;
+  --ici-onglet:#ffe98f;      /* Notes / Photos */
 
   /* Une couleur par sujet */
-  --motif:light-dark(#ffffc7,#ffd75e);
-  --temps:light-dark(#fcaa67,#ffd75e);
-  --temps-bouton:light-dark(#fcaa67,#f4ead2);
-  --laine:light-dark(#ffffc7,#ffd75e);
-  --ravelry:#548687;
-  --ravelry-texte:#fff;
-  --avatar:light-dark(#548687,#c9b2f2);
-  --statut:light-dark(#f7dcc7,#4a2e20);
-  --anglais:light-dark(#ffffc7,#6b4632);         /* abréviation anglaise, puis française */
-  --francais:light-dark(#f7dcc7,#5c3a28);
-  --etiquette:light-dark(#fbf3e4,#f4ead2);       /* étiquettes du bandeau ; la première est plus vive */
-  --etiquette-1:light-dark(#ffffc7,#e4ff97);
-  --fini:light-dark(#2e2220,#d3cf6c);
-  --fini-texte:light-dark(#fdf6d0,#3a2318);
-  --a-jour:light-dark(#f7dcc7,#a8d19a);          /* pastille « tout est sauvegardé » */
+  --motif:light-dark(#ffccd6,#ffb8c7);
+  --temps:#bfdcf8;
+  --temps-bouton:#bfdcf8;
+  --laine:#dccbf7;
+  --ravelry:light-dark(#ffccd6,#8a3a55);
+  --ravelry-texte:light-dark(#5a1a2b,#fdeef0);
+  --avatar:light-dark(#bfdcf8,#3f5a86);
+  --statut:light-dark(#ffe98f,#5b4590);
+  --serie:light-dark(#ffe98f,#472838);          /* jours d'affilée */
+  --indice:light-dark(#8a5a67,#c9a3b0);          /* exemple grisé dans un champ vide */
+  --anglais:light-dark(#ffe98f,#5b4590);         /* abréviation anglaise, puis française */
+  --francais:light-dark(#ffccd6,#8a3a55);
+  --etiquette:light-dark(#ffffff,#fdeef0);       /* étiquettes du bandeau ; la première est plus vive */
+  --etiquette-1:#ffe98f;
+  --fini:light-dark(#5a1a2b,#dccbf7);
+  --fini-texte:light-dark(#ffffff,#4a1524);
+  --a-jour:#cdeccb;          /* pastille « tout est sauvegardé » */
 
-  /* Projets : fonds des vignettes, à tour de rôle ; statuts dans les stats */
-  --vignette-1:light-dark(#f7dcc7,#a8d19a);
-  --vignette-2:light-dark(#fcaa67,#ffd75e);
-  --vignette-3:light-dark(#efc58a,#c9b2f2);
-  --part-encours:#fcaa67;--part-pause:#efc84f;--part-fini:#548687;--part-detricote:#6b4632;
+  /* Projets : aplat à gauche des cartes, à tour de rôle ; statuts dans les stats */
+  --vignette-1:light-dark(#bfdcf8,#3f5a86);
+  --vignette-2:light-dark(#ffe98f,#80601f);
+  --vignette-3:light-dark(#ffccd6,#8a3a55);
+  --vignette-4:light-dark(#dccbf7,#5b4590);
+  --part-encours:#ff9fb2;--part-pause:#ffe07a;--part-fini:#8dbdf0;--part-detricote:light-dark(#5a1a2b,#a56a8a);
 
   /* Scotch, en alternance */
-  --scotch-1:rgba(226,206,164,.92);
-  --scotch-2:rgba(255,248,170,.95);
-  --scotch-bord:rgba(46,34,32,.12);
-  --scotch-note-1:light-dark(rgba(226,206,164,.92),rgba(228,255,151,.9));
-  --scotch-note-2:light-dark(rgba(255,248,170,.95),rgba(201,178,242,.9));
+  --scotch-1:rgba(255,236,150,.93);
+  --scotch-2:rgba(255,255,255,.88);
+  --scotch-bord:rgba(90,26,43,.12);
+  --scotch-note-1:rgba(255,233,143,.95);
+  --scotch-note-2:rgba(220,203,247,.95);
 
   /* Familles de couleurs des laines (laines.js) : la vraie couleur de la pelote, pas celle de l'application */
-  --laine-vert:#6f8f62;--laine-bleu:#5f83ab;--laine-violet:#a48bc0;--laine-rose:#e8a9ad;--laine-orange:#f3a05c;--laine-rouge:#b83a24;
-  --laine-jaune:#efc84f;--laine-marron:#7b5136;--laine-beige:#cfae85;--laine-gris:#a5a19c;--laine-noir:#3a3636;--laine-blanc:#f7f1e3;
-  --pelote-trait:#2e2220;                        /* contour de la pelote dessinée */
+  --laine-vert:#76b07a;--laine-bleu:#6ea6ea;--laine-violet:#b295ea;--laine-rose:#ff9fb2;--laine-orange:#ff9d5c;--laine-rouge:#cc3048;
+  --laine-jaune:#ffd34d;--laine-marron:#7b5136;--laine-beige:#cfae85;--laine-gris:#a5a19c;--laine-noir:#3a3636;--laine-blanc:#f7f1e3;
+  --pelote-trait:light-dark(#5a1a2b,#fdeef0);                        /* contour de la pelote dessinée */
   --laine-sans:#ded3c2;--laine-melange:#d8b4c4;
   --laine-multicolore:conic-gradient(var(--laine-rouge),var(--laine-jaune),var(--laine-vert),var(--laine-bleu),var(--laine-violet),var(--laine-rouge));
 
   /* Dessins (icons/doodle) : trait et aplats décalés. Reportés dans les SVG par scripts/couleurs.js ; les fichiers « -creme » prennent la valeur sombre. */
-  --dessin-trait:light-dark(#2e2220,#f4ead2);
-  --dessin-aplat-1:#fcaa67;                      /* tasse, mètre, bouton, chrono */
-  --dessin-aplat-2:#efc58a;                      /* pelote, profil, nuage, photo */
-  --dessin-aplat-3:#f7dcc7;                      /* aiguilles, crayon, marqueur */
-  --dessin-aplat-4:#548687;                      /* carnet, motif, grands dessins du bandeau */
-  --dessin-accent:#b83a24;
-  --dessin-blanc:#fffaf2;
-  --dessin-page:light-dark(#fffaf2,#5c3a28);
-  --dessin-bande:light-dark(#fbf3e4,#3a2318);
-  --dessin-reflet:light-dark(#f3d9bf,#3a2318);
+  --dessin-trait:light-dark(#5a1a2b,#fdeef0);
+  --dessin-aplat-1:light-dark(#ffe07a,#c4902c);                      /* tasse, mètre, bouton, chrono */
+  --dessin-aplat-2:light-dark(#ffb3c1,#cf5f7c);                      /* pelote, profil, nuage, photo */
+  --dessin-aplat-3:light-dark(#ffd3db,#b0708f);                      /* aiguilles, crayon, marqueur */
+  --dessin-aplat-4:light-dark(#ff9fb2,#cf5f7c);                      /* carnet, motif, grands dessins du bandeau */
+  --dessin-accent:light-dark(#cc3048,#ff8fa3);
+  --dessin-blanc:#ffffff;
+  --dessin-page:light-dark(#ffffff,#5a3446);
+  --dessin-bande:light-dark(#ffffff,#3d2b5e);
+  --dessin-reflet:light-dark(#cbe3fa,#3f5a86);
 
-  /* Texture « grille de diagramme » : le quadrillage du bandeau, de jour seulement (composants.css) */
-  --grille:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='50' height='50' viewBox='0 0 50 50'%3E%3Cpath d='M10 0v50M20 0v50M30 0v50M40 0v50M0 10h50M0 20h50M0 30h50M0 40h50' stroke='%233a2318' stroke-opacity='.05' stroke-width='1'/%3E%3Cpath d='M.5 0v50M0 .5h50' stroke='%233a2318' stroke-opacity='.1' stroke-width='1'/%3E%3C/svg%3E");
+  /* Texture « grille de diagramme » : le quadrillage du bandeau, plus léger la nuit (composants.css) */
+  --grille:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='50' height='50' viewBox='0 0 50 50'%3E%3Cpath d='M10 0v50M20 0v50M30 0v50M40 0v50M0 10h50M0 20h50M0 30h50M0 40h50' stroke='%23fff' stroke-opacity='.4' stroke-width='1'/%3E%3Cpath d='M.5 0v50M0 .5h50' stroke='%23fff' stroke-opacity='.75' stroke-width='1'/%3E%3C/svg%3E");
 }
