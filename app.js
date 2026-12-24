@@ -506,7 +506,7 @@ $('rowMinus').onclick = () => {
 $('motifPlus').onclick = () => { cur.motif.rep++; cur.motif.ligne = 1; noterRang(); render(); save(); M.roule($('motif'), 1); };
 $('motifMinus').onclick = () => { if (cur.motif.rep > 1) { cur.motif.rep--; cur.motif.ligne = 1; noterRang(); render(); save(); M.roule($('motif'), -1); } };
 M.sensible($('rowPlus'), $('rowMinus'), $('motifPlus'), $('motifMinus'), $('timeBtn'),
-  $('navProjets'), $('navLaines'), $('navOutils'), $('navProfil'), $('pAjouter'), $('new'), $('ravImport'), $('lAjouter'), $('stashVoir'));
+  $('navProjets'), $('navLaines'), $('navOutils'), $('navProfil'), $('pAjouter'), $('new'), $('ravImport'), $('lAjouter'), $('stashVoir'), $('tricotVoir'));
 $('motifSet').onclick = async () => {
   const m = cur.motif;
   const r = await ask({title: 'Réglages du motif',
@@ -1056,24 +1056,50 @@ function record(jours) {
 }
 async function renderStats(projets) {
   projets = projets || await S.listProjets();
-  const st = lireStats(), J = st.jours, auj = J[jourCle(Date.now())] || {o: 0, r: 0};
-  const n = serie(J), best = record(J);
+  const st = lireStats(), J = st.jours, n = serie(J);
   $('serie').textContent = n;
   $('serieLbl').textContent = mot(n, 'jour') + ' d\'affilée';
   $('serieTxt').textContent = !n ? 'Ouvre ton carnet aujourd\'hui pour gagner une pelote.'
-    : 'Tu gagnes une pelote chaque jour où tu ouvres ton carnet.' + (best > n ? ` Ton record : ${best} ${mot(best, 'jour')} d'affilée.` : n > 1 ? ' C\'est ton record !' : '');
+    : 'Tu gagnes une pelote chaque jour où tu ouvres ton carnet.';
   const jl = ['D', 'L', 'M', 'M', 'J', 'V', 'S'], d = new Date(); d.setHours(12); d.setDate(d.getDate() - 6);
   const sem = [];
   for (let i = 0; i < 7; i++) { const k = jourCle(d), v = J[k]; sem.push({l: jl[d.getDay()], on: !!v, auj: i === 6}); d.setDate(d.getDate() + 1); }
   /* Un jour où le carnet a été ouvert = une pelote ; sinon, un rond vide. */
   $('semaine').innerHTML = sem.map(x => `<li class="${x.on ? 'on' : ''}${x.auj ? ' auj' : ''}"><span class="jour" role="img" aria-label="${x.on ? 'Jour compté' : 'Jour sans carnet'}">${x.on ? '<i class="ico yarn"></i>' : ''}</span><small>${x.l}</small></li>`).join('');
-  chiffre('stRangsJour', auj.r, 'rang', ' aujourd\'hui');
-  chiffre('stVisites', auj.o, 'visite', ' aujourd\'hui');
-  chiffre('stRangs', projets.reduce((a, p) => a + p.rangs, 0), 'rang', ' en tout');
   $('stTemps').textContent = fmtDur(projets.reduce((a, p) => a + elapsed(p), 0));
+  chiffre('stRangs', projets.reduce((a, p) => a + p.rangs, 0), 'rang');
   chiffre('stProjets', projets.length, 'projet');
-  chiffre('stJours', Object.keys(J).length, 'jour', ' de tricot');
 }
+/* Temps tricoté depuis un instant : les séances commencées après, chrono en cours compris.
+ * Le temps d'avant le journal n'a pas de vraie date, il ne compte que dans le total. */
+const tempsDepuis = (projets, t0) => Math.max(0, projets.reduce((a, {temps: t}) =>
+  a + t.journal.reduce((b, e) => b + (!e.avant && e.debut >= t0 ? e.ms : 0), 0) + (t.depuis >= t0 ? Date.now() - t.depuis : 0), 0));
+const TEINTES = {encours: '#fcaa67', pause: '#efc84f', fini: '#548687', detricote: '#6b4632'};
+/* Le détail des stats, dans la même feuille que « Mon stash en chiffres ». */
+async function detailStats() {
+  const projets = await S.listProjets(), J = lireStats().jours, somme = (t, f) => t.reduce((a, x) => a + f(x), 0);
+  const jour = new Date(); jour.setHours(0, 0, 0, 0);
+  const sem = new Date(jour); sem.setDate(sem.getDate() - 6);
+  const auj = J[jourCle(jour)] || {o: 0, r: 0}, sept = Object.keys(J).filter(k => k >= jourCle(sem)).map(k => J[k]);
+  const n = serie(J), best = record(J), nbJours = Object.keys(J).length;
+  const cases = t => `<div class="chiffres">${t.map(([v, l]) => `<div><b>${v}</b><small>${l}</small></div>`).join('')}</div>`;
+  const rangs = v => [v, mot(v, 'rang')];
+  const statuts = Object.keys(STATUTS).map(k => [k, projets.filter(p => p.statut === k).length]).filter(x => x[1]);
+  /* Par projet : le temps ; tant qu'aucun chrono n'a tourné, les rangs. Les cinq premiers, puis le reste ensemble. */
+  const T = somme(projets, elapsed), val = T ? elapsed : p => p.rangs, dire = v => T ? fmtDur(v) : `${v} ${mot(v, 'rang')}`;
+  const tri = projets.map(p => ({nom: p.nom, v: val(p)})).filter(x => x.v >= (T ? 30000 : 1)).sort((a, b) => b.v - a.v), reste = tri.length > 6 ? tri.splice(5) : [];
+  if (reste.length) tri.push({nom: `${reste.length} autres projets`, v: somme(reste, x => x.v)});
+  const maxi = Math.max(...tri.map(x => x.v));
+  feuille(`<h2>Mon tricot en chiffres</h2>${cases([[fmtDur(T), 'de tricot'], rangs(somme(projets, p => p.rangs)), [projets.length, mot(projets.length, 'projet')]])}
+    <h3>Aujourd’hui</h3>${cases([[fmtDur(tempsDepuis(projets, +jour)), 'de tricot'], rangs(auj.r), [auj.o, mot(auj.o, 'visite')]])}
+    <h3>Ces 7 derniers jours</h3>${cases([[fmtDur(tempsDepuis(projets, +sem)), 'de tricot'], rangs(somme(sept, d => d.r || 0)), [sept.length, mot(sept.length, 'jour') + ' de tricot']])}
+    <h3>Jours de tricot</h3>${cases([[n, mot(n, 'jour') + ' d\'affilée'], [best, mot(best, 'jour') + ', ton record'], [nbJours, mot(nbJours, 'jour') + ' en tout']])}
+    ${tri.length ? `<h3>${T ? 'Temps' : 'Rangs'} par projet</h3><ul class="barres">${tri.map(x => `<li><div><span>${esc(x.nom)}</span><b>${dire(x.v)}</b></div><span class="bar"><i style="width:${x.v / maxi * 100}%"></i></span></li>`).join('')}</ul>` : ''}
+    ${statuts.length ? `<h3>Où en sont mes projets</h3><span class="bande" aria-hidden="true">${statuts.map(([k, v]) => `<i style="flex:${v};background:${TEINTES[k]}"></i>`).join('')}</span><ul class="legende">${statuts.map(([k, v]) => `<li><i style="background:${TEINTES[k]}"></i>${STATUTS[k]}<b>${v}</b></li>`).join('')}</ul>` : ''}
+    <div class="btns" style="margin-top:22px"><button id="dFermer" class="big">Fermer</button></div>`);
+  $('dFermer').onclick = fermerFeuille;
+}
+$('tricotVoir').onclick = detailStats;
 
 /* ---------- Écran Laines (laines.js) ---------- */
 const ecranLaines = window.creerLaines({$, esc, mot, toast, cocherTout, ask, cancelBtn, feuille, fermerFeuille, reduire: shrink, connecter: ravConnecter, ravErreur,
@@ -1089,7 +1115,7 @@ async function showLaines(force) {
 }
 
 /* ---------- Écran Outils (outils.js) ---------- */
-window.creerOutils({$, esc, toast, feuille, marque: M.marque, guide: () => showGuide()});
+window.creerOutils({$, esc, toast, feuille, fermerFeuille, marque: M.marque, calme: M.calme, guide: () => showGuide()});
 function showOutils() {   // la vue s'appelle « boite » : la classe « outils » est déjà celle des barres de recherche
   cur = null; stopTick(); fermerSwipe(); masquerRappel();
   montrer('boite');

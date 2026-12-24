@@ -180,7 +180,9 @@ textarea:focus,input:focus{outline:3px solid var(--acc);outline-offset:1px}
 
 /* ---------- Fenêtres ---------- */
 .dlg{position:fixed;inset:0;z-index:35;background:rgba(42,25,17,.6);display:flex;align-items:flex-end;justify-content:center}
-.sheet{background:var(--bg);width:100%;max-width:560px;border-radius:12px 12px 0 0;padding:0 18px calc(22px + var(--safe-b));max-height:92vh;overflow:auto}
+/* Hauteur prise sur la fenêtre elle-même et non en vh : dans l’application installée, iOS compte 47 px de trop en vh et le haut
+   de la feuille passait sous la barre d’état. Les 20 px gardent le titre et la croix sous la zone floutée. */
+.sheet{background:var(--bg);width:100%;max-width:560px;border-radius:12px 12px 0 0;padding:0 18px calc(22px + var(--safe-b));max-height:min(92%,calc(100% - var(--safe-t) - 20px));overflow:auto}
 .sheet h2{margin:0 0 12px;font:800 26px/1.15 var(--titre)}
 .sheet p{margin:0 0 14px;color:var(--mute)}
 .sheet input[type=text],.sheet input[type=number],.sheet input[type=url],.sheet input[type=date]{width:100%;font:inherit;font-size:18px;padding:12px;border-radius:8px;border:1.5px solid var(--line);background:var(--card);color:var(--ink);margin:4px 0 14px;min-height:50px}
@@ -238,10 +240,10 @@ pre.journal{white-space:pre-wrap;overflow-wrap:anywhere;font:14px/1.5 ui-monospa
 .rhead strong{font:800 26px/1.15 var(--titre);overflow-wrap:anywhere}
 .rhead .ct span:last-child{color:var(--mute);font-size:15px}
 .chiffres{display:grid;grid-template-columns:repeat(3,1fr);background:var(--soft);border-radius:8px}
-.chiffres div,.tuiles div{display:grid;justify-items:center;text-align:center;padding:10px 4px}
+.chiffres div{display:grid;justify-items:center;text-align:center;padding:10px 4px}
 .chiffres div+div{border-left:1px solid var(--line)}
-.chiffres b,.tuiles b{font:800 26px/1.1 var(--titre);font-variant-numeric:lining-nums}
-.chiffres small,.tuiles small{color:var(--mute);font-size:13px;line-height:1.2}
+.chiffres b{font:800 26px/1.1 var(--titre);font-variant-numeric:lining-nums}
+.chiffres small{color:var(--mute);font-size:13px;line-height:1.2}
 .ravcard .link{justify-self:center}
 a.big{text-decoration:none}
 .ravcard a.big{background:var(--card);box-shadow:0 0 0 1.5px var(--line)}
@@ -260,9 +262,6 @@ a.big{text-decoration:none}
 .semaine small{font-size:13px;font-weight:700;color:var(--mute)}
 .semaine li.auj small{color:var(--ink)}
 .semaine em{position:absolute;top:-2px;font:normal 600 11px/1 var(--texte);color:var(--mute);display:none}
-.tuiles{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
-.tuiles div{background:var(--soft);border-radius:8px;padding:12px 4px}
-.tuiles b{font-size:24px}
 
 .etat{display:flex;gap:12px;align-items:center;padding:12px;border-radius:8px;background:var(--soft)}
 .etat strong{display:block;font:800 19px/1.2 var(--titre)}

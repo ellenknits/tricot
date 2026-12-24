@@ -15,3 +15,7 @@ header.boite .yarn{--img:url(icons/doodle/grand-metre.svg)}
 .sheet .conv input[type=text]{margin:4px 0 0;min-height:60px;font:600 28px/1 var(--titre);font-variant-numeric:lining-nums;text-align:center}
 .sheet .conv+.hint{margin:12px 0 6px;font-size:15px}
 .conv+.hint b{font-size:20px;line-height:1;color:var(--ink)}
+
+/* ---------- Page qui monte avant l'ouverture d'un site ---------- */
+.site{height:calc(92vh - 74px - var(--safe-b));display:grid;align-content:center;justify-items:center;gap:14px}
+.site .ico{width:72px;height:72px;animation:tourne 1.6s linear infinite}
