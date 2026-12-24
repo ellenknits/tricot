@@ -171,10 +171,19 @@ const save = () => S.saveProjet(cur);
 
 /* ---------- Liste des projets ---------- */
 /* ---------- Navigation : onglets du bas (Projets / Laines / Outils / Profil) et vue projet ---------- */
-let vue = 'liste';
+let vue = '';   // rien d'affiché tant que le carnet s'ouvre
+/* Projet affiché en ce moment, et hauteur de la page. iOS ferme souvent l'application en arrière-plan (une vidéo suffit)
+ * et la relance à son adresse de départ : on s'en sert pour revenir au même endroit. Vide sur les autres écrans. */
+const OUVERT = 'tricot-ouvert';
+const lireOuvert = () => { try { return JSON.parse(localStorage.getItem(OUVERT)) || {}; } catch (e) { return {}; } };
+function retenirOuvert() {
+  try { if (vue === 'projet' && cur) localStorage.setItem(OUVERT, JSON.stringify({id: cur.id, y: document.body.style.position === 'fixed' ? pageY : window.scrollY})); else localStorage.removeItem(OUVERT); } catch (e) {}
+}
+document.addEventListener('visibilitychange', () => { if (vue && document.visibilityState === 'hidden') retenirOuvert(); });
+addEventListener('pagehide', () => { if (vue) retenirOuvert(); });
 const ONGLETS = {liste: 'navProjets', laines: 'navLaines', boite: 'navOutils', profil: 'navProfil'};
 function montrer(v) {
-  const avant = vue; vue = v;
+  const avant = vue; vue = v; retenirOuvert();
   $('list-view').hidden = v !== 'liste'; $('laines-view').hidden = v !== 'laines'; $('boite-view').hidden = v !== 'boite'; $('profil-view').hidden = v !== 'profil'; $('proj-view').hidden = v !== 'projet';
   $('tabbar').hidden = v === 'projet';
   for (const [x, id] of Object.entries(ONGLETS)) {
@@ -288,6 +297,7 @@ const AUTONOME = navigator.standalone === true || matchMedia('(display-mode: sta
  * s'il en manque, réafficher la page oblige iOS à la remesurer. */
 function recaler() {
   const k = 'tricot-hauteur-' + innerWidth, max = +localStorage.getItem(k) || 0, b = document.body;
+  if ($('ouverture') && !$('ouverture').classList.contains('fini')) return;   // réafficher la page relancerait l'animation d'ouverture : leverRideau s'en charge
   if (innerHeight >= max) { if (innerHeight > max) localStorage.setItem(k, innerHeight); return; }
   if (max - innerHeight <= 4 || !$('dlg').hidden || /^(INPUT|TEXTAREA)$/.test(document.activeElement.tagName)) return;
   const y = window.scrollY;
@@ -446,7 +456,8 @@ $('new').onclick = async () => {
 };
 
 /* ---------- Vue projet ---------- */
-async function open(id) {
+/* `y` : hauteur à retrouver quand le projet se rouvre tout seul au démarrage. */
+async function open(id, y = 0) {
   const p = await S.getProjet(id);
   if (!p) return showList();
   const avant = vue;
@@ -459,10 +470,10 @@ async function open(id) {
   $('back').hidden = $('menu').hidden = false;
   history.replaceState(null, '', '#p-' + id);
   render(); renderRavelry(); renderInfos(); renderNotes(); tab(false); startTick();
-  window.scrollTo(0, 0); keepAwake();
+  window.scrollTo(0, y); keepAwake();
   /* Depuis la liste, la page entre par la droite et la recouvre : le geste de retour, à l'envers. */
   if (avant === 'liste' && etroit() && !M.calme()) { retourSuit(innerWidth); retourLache(false); }
-  else if (avant !== 'projet') M.arrive($('proj-view'), 0, 12, 340);
+  else if (avant && avant !== 'projet') M.arrive($('proj-view'), 0, 12, 340);
   await loadPhotos();
 }
 $('back').onclick = retour;
@@ -1202,11 +1213,23 @@ $('rappelOui').onclick = async () => {
 
 /* ---------- Démarrage ---------- */
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
-const h = location.hash.match(/^#p-(.+)$/);
+/* Le mini écran d'ouverture laisse la pelote finir de rouler, puis s'efface. Il n'attend jamais plus que le carnet lui-même. */
+async function leverRideau() {
+  const o = $('ouverture'); if (!o) return;
+  if (o.getAnimations) await Promise.race([Promise.all(o.getAnimations({subtree: true}).map(a => a.finished)).catch(() => {}), new Promise(r => setTimeout(r, 1000))]);
+  o.classList.add('fini');
+  if (AUTONOME) recaler();
+  await M.anime(o, [{opacity: 1}, {opacity: 0}], 220, {fill: 'forwards'});
+  o.remove();
+}
+/* L'adresse dit où on était (rechargement) ; sinon, l'application a été relancée et on reprend le projet resté ouvert.
+ * Pas au retour de Ravelry (?code=…) : la suite se passe sur le profil. */
+const repris = lireOuvert(), adresse = location.hash.match(/^#p-(.+)$/);
+const h = adresse ? adresse[1] : !location.hash && !/[?&](code|error)=/.test(location.search) ? repris.id : null;
 noterVisite();
 /* Retour de la page d'autorisation Ravelry (?code=…) */
 R.finirConnexion().then(u => { if (u) { toast('Compte Ravelry connecté : ' + u, true); showProfil().then(() => majProfilRavelry(true)); } }, e => { toast(e.message); showList(); });
-(h ? open(h[1]) : location.hash === '#profil' ? showProfil() : location.hash === '#laines' ? showLaines() : location.hash === '#outils' ? Promise.resolve(showOutils()) : showList()).then(() => verifierOublis()).then(() => setTimeout(peutRappeler, 1500)).catch(() => { $('empty').hidden = false; $('empty').textContent = 'Le stockage de ce navigateur est indisponible (navigation privée ?).'; });
+(h ? open(h, h === repris.id ? repris.y || 0 : 0).catch(() => showList()) : location.hash === '#profil' ? showProfil() : location.hash === '#laines' ? showLaines() : location.hash === '#outils' ? Promise.resolve(showOutils()) : showList()).then(leverRideau).then(() => verifierOublis()).then(() => setTimeout(peutRappeler, 1500)).catch(() => { leverRideau(); $('empty').hidden = false; $('empty').textContent = 'Le stockage de ce navigateur est indisponible (navigation privée ?).'; });
 keepAwake();
 R.entretenir().then(() => { if (vue === 'profil' && !R.connecte()) renderRavCard(null); });
 }
