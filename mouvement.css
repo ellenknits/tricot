@@ -47,13 +47,13 @@ body.glisse :is(#proj-view,#top){box-shadow:calc(-1*var(--fin)) 0 0 var(--trait)
 #ouverture{position:fixed;inset:0;z-index:50;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;padding-bottom:6vh;background:var(--band);color:light-dark(var(--chocolat),var(--creme))}
 #ouverture svg{width:190px;height:auto;overflow:visible}
 #ouverture p{margin:0;font:800 22px/1.2 var(--titre);letter-spacing:-.02em;font-variation-settings:"SOFT" 100,"WONK" 0;animation:ouvre-titre .45s .12s var(--doux) backwards}
-#ouverture .fil{stroke:var(--terracotta);stroke-width:3;stroke-dasharray:100;animation:ouvre-fil .8s var(--doux) backwards}
+#ouverture .fil{stroke:var(--terracotta);stroke-width:3;stroke-dasharray:100 120;animation:ouvre-fil .8s var(--doux) backwards}
 #ouverture .fond{fill:#efc58a}
 #ouverture .tour{stroke:currentColor;stroke-width:2.2}
 #ouverture .roule{animation:ouvre-roule .8s var(--doux) backwards}
 #ouverture .tourne{transform-origin:134px 48px;animation:ouvre-tourne .8s var(--doux) backwards}
 #ouverture.fini *{animation:none}
-@keyframes ouvre-fil{from{stroke-dashoffset:100}}
+@keyframes ouvre-fil{from{stroke-dashoffset:102}}
 @keyframes ouvre-roule{from{transform:translateX(-112px)}}
 @keyframes ouvre-tourne{from{transform:rotate(-235deg)}}
 @keyframes ouvre-titre{from{opacity:0;transform:translateY(6px)}}
