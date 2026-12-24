@@ -67,7 +67,7 @@ function ouvrirSite(o) {
 const OUTILS = [
   {nom: 'Convertir une mesure', texte: 'Inches et centimètres', ico: 'metre', ouvrir: convertisseur},
   {nom: 'Substituer une laine', texte: 'Trouver une laine équivalente', ico: 'yarn', lien: 'https://yarnsub.com/'},
-  {nom: 'Comprendre une abréviation', texte: 'De l\'anglais au français', ico: 'aiguilles', ouvrir: guide},
+  {nom: 'Comprendre une technique', texte: 'Abréviations anglaises et françaises', ico: 'aiguilles', ouvrir: guide},
 ];
 /* Un vrai lien vers un autre site : depuis l'écran d'accueil, iOS l'ouvre par-dessus l'application, avec un bouton pour revenir.
  * Pas d'étiquette `marque` dessus : elle prendrait le toucher à la place du lien. */
