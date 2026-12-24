@@ -9,13 +9,27 @@ Lien : https://ellenknits.github.io/tricot/
 
 - `store.js` : seule couche qui lit et écrit les données (aujourd'hui IndexedDB sur le téléphone).
   Pour brancher une base externe plus tard (ex. Supabase), on écrit un autre adaptateur avec les mêmes fonctions.
-- `app.js` : interface (compteurs, chrono, notes, journal, photos, sauvegarde).
+- `app.js` : interface (compteurs, chrono, notes, journal, photos, sauvegarde) et registres `ONGLETS` et `PAGES`.
 - `ravelry.js` : bouton « Se connecter avec Ravelry » (OAuth 2.1 + PKCE) et import des projets.
   Les jetons de chacun restent dans son navigateur. Chaque projet a un champ `ravelry` (lien, id, modèle, laine, aiguilles…).
-- `laines.js` et `laines.css` : espace Laines (stash) : résumé, stats, recherche, import depuis Ravelry, ajout.
-- `outils.js` et `outils.css` : onglet Outils (menu, convertisseur inches / centimètres, lien vers YarnSub).
+- `laines.js` : espace Laines (stash) : résumé, stats, recherche, import depuis Ravelry, ajout.
+- `outils.js` : onglet Outils (menu, convertisseur inches / centimètres, lien vers YarnSub).
+- `techniques.js` : liste des techniques et de leurs abréviations.
 - `mouvement.js` et `mouvement.css` : animations et petite sensation dans la main (interrupteur natif d'iOS). Rien ne bouge avec « Réduire les animations ».
   Le mini écran d'ouverture est en haut de `index.html`, son style à la fin de `mouvement.css`.
 - `worker/ravelry-oauth.js` : Cloudflare Worker qui garde le secret client Ravelry et échange le code contre des jetons.
   Le secret est réglé dans Cloudflare, jamais dans ce dépôt. Son adresse va dans `WORKER` en haut de `ravelry.js`.
 - `sw.js` : fonctionnement hors ligne. Changer `V` à chaque mise à jour.
+
+## Design system
+
+- `couleurs.css` : toutes les couleurs, nommées par leur rôle, en clair et en sombre. Aucune couleur ailleurs.
+  Après un changement : `node scripts/couleurs.js` les recopie dans les dessins, `index.html` et le manifeste ;
+  `node scripts/couleurs.js --verif` signale un oubli.
+- `composants.css` et `composants.js` : cartes, boutons, étiquettes, filtres, listes, feuilles, messages, chiffres.
+  Les gestes (retour en glissant, feuille à tirer, carte qui glisse) viennent avec, par `Composants.gestes`.
+- `ecrans.css` : ce qui n'appartient qu'à un seul écran.
+- `mouvement.css` : quatre réponses au toucher, pas une de plus : s'enfonce, se tasse, pâlit, se colore.
+- Ajouter une page : un `<main id="…" class="page" hidden>` dans `index.html` et une ligne dans `PAGES` (`app.js`).
+  Elle a alors l'ouverture animée, la flèche et le retour en glissant.
+- Tout nouveau fichier s'ajoute à `FILES` dans `sw.js`.

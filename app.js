@@ -1,104 +1,13 @@
 {
 'use strict';
-const $ = id => document.getElementById(id);
-/* Accord en français : le mot prend un « s » à partir de 2 (0 rang, 1 rang, 1,5 pelote, 2 rangs). */
-const mot = (n, m) => m + (Math.abs(+n) >= 2 ? 's' : '');
+const C = window.Composants;   // feuilles, cartes, listes, gestes : composants.js
+const {$, esc, mot, toast, ask, cancelBtn, feuille, fermerFeuille} = C;
 /* Un chiffre et son étiquette accordée : <b id="…">3</b><small>rangs en tout</small> */
 const chiffre = (id, n, m, suite = '') => { $(id).textContent = n; $(id).nextElementSibling.textContent = mot(n, m) + suite; };
-const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const M = window.Mouvement;   // animations et petite sensation dans la main
 const S = window.Store;   // toute la lecture/écriture passe par store.js
 
-/* ---------- Petits outils d'interface ---------- */
-let toastT;
-/* `ok` : c'est une réussite, on ajoute la coche verte. */
-function toast(msg, ok) {
-  const t = $('toast'); t.textContent = msg; t.classList.toggle('ok', !!ok); t.classList.add('on');
-  clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove('on'), Math.max(2200, msg.length * 60));   // un long message reste plus longtemps
-}
-/* Fenêtre du bas. Un bouton avec `act` lance act() tout de suite (dans le geste) sans fermer. */
-function ask({title = '', text = '', html = '', fields = [], buttons = [{label: 'OK', value: true, cls: 'primary'}]}) {
-  return new Promise(res => {
-    M.oublierFantome();
-    $('dlgBody').innerHTML = (title ? `<h2>${esc(title)}</h2>` : '') + (text ? `<p>${esc(text)}</p>` : '') + html +
-      fields.map((f, i) => `<label for="f${i}">${esc(f.label)}</label><input id="f${i}" type="${f.type || 'text'}" ${f.type === 'number' ? 'inputmode="numeric" min="0"' : ''} value="${esc(f.value ?? '')}" placeholder="${esc(f.placeholder || '')}" autocomplete="off" autocapitalize="${f.type === 'url' ? 'off' : 'sentences'}">`).join('');
-    $('dlgBtns').classList.toggle('menu', buttons.length > 3);   // un menu : des lignes, pas une pile de gros boutons
-    $('dlgBtns').innerHTML = buttons.map((b, i) => `<button class="big ${b.cls || ''}" data-i="${i}">${esc(b.label)}</button>`).join('');
-    M.sensible(...$('dlgBtns').querySelectorAll('.primary'));
-    $('dlg').hidden = false; bloquerPage(true);
-    const sh = $('dlg').firstElementChild; sh.scrollTop = 0; sh.style.transform = '';
-    const first = $('f0'); if (first) setTimeout(() => { first.focus(); first.select && first.select(); }, 340);   // une fois la feuille montée, sinon iOS fait défiler la page vers le champ
-    const done = v => { M.sortirFeuille($('dlg')); $('dlg').hidden = true; bloquerPage(false); fermerDlg = null; $('dlgBtns').onclick = $('dlgBody').onclick = null; $('dlg').onkeydown = null; res(v); };
-    fermerDlg = () => done(null);
-    /* Un élément data-pick dans le contenu choisit sa valeur (listes à toucher). */
-    $('dlgBody').onclick = e => { const b = e.target.closest('[data-pick]'); if (b) done(b.dataset.pick); };
-    const vals = () => fields.map((f, i) => $('f' + i).value);
-    $('dlgBtns').onclick = e => {
-      const b = e.target.closest('button'); if (!b) return;
-      const bt = buttons[+b.dataset.i];
-      if (bt.act) return bt.act();
-      done(bt.value === false || bt.value == null ? null : (fields.length ? vals() : bt.value));
-    };
-    $('dlg').onkeydown = e => {
-      if (e.key === 'Escape') done(null);
-      else if (e.key === 'Enter' && fields.length) { e.preventDefault(); done(vals()); }
-    };
-  });
-}
-/* Vitesse du doigt en px/ms sur les 90 dernières millisecondes : un petit coup vif suffit, sans aller au bout du geste. */
-function vitesse() {
-  const pts = [];
-  return {
-    note(x) { const t = performance.now(); pts.push({x, t}); while (pts.length > 2 && t - pts[0].t > 90) pts.shift(); },
-    lire() { const a = pts[0], b = pts[pts.length - 1]; return !a || b.t === a.t || performance.now() - b.t > 90 ? 0 : (b.x - a.x) / (b.t - a.t); }
-  };
-}
-/* Feuille du bas façon iOS : la page dessous ne bouge plus, on ferme avec la croix,
- * en touchant le fond, ou en tirant la feuille vers le bas (depuis la poignée ou quand elle est en haut). */
-let fermerDlg = null, pageY = 0;
-/* Feuille au contenu libre (espace Laines) : les boutons sont dans le contenu. */
-function feuille(html) {
-  M.oublierFantome();
-  $('dlgBody').innerHTML = html; $('dlgBtns').innerHTML = '';
-  $('dlgBody').onclick = $('dlgBtns').onclick = null; $('dlg').onkeydown = e => { if (e.key === 'Escape') fermerFeuille(); };
-  M.sensible(...$('dlgBody').querySelectorAll('.big.primary'));
-  $('dlg').hidden = false; bloquerPage(true);
-  const sh = $('dlg').firstElementChild; sh.scrollTop = 0; sh.style.transform = '';
-  fermerDlg = fermerFeuille;
-}
-function fermerFeuille() { M.sortirFeuille($('dlg')); $('dlg').hidden = true; $('dlgBody').innerHTML = ''; $('dlg').onkeydown = null; fermerDlg = null; bloquerPage(false); }
-function bloquerPage(on) {
-  const b = document.body;
-  if (on && b.style.position !== 'fixed') { pageY = window.scrollY; Object.assign(b.style, {position: 'fixed', top: -pageY + 'px', left: '0', right: '0'}); }
-  else if (!on && b.style.position === 'fixed') { Object.assign(b.style, {position: '', top: '', left: '', right: ''}); window.scrollTo(0, pageY); }
-}
-$('dlgX').onclick = () => fermerDlg && fermerDlg();
-$('dlg').addEventListener('click', e => { if (e.target === $('dlg') && fermerDlg) fermerDlg(); });
-(() => {
-  const sh = $('dlg').firstElementChild; let g = null;
-  sh.addEventListener('touchstart', e => {
-    const t = e.touches[0];
-    g = {y: t.clientY, dy: 0, v: vitesse(), poignee: !!e.target.closest('.poignee'), haut: sh.scrollTop <= 0, tire: false};
-    g.v.note(0);
-  }, {passive: true});
-  sh.addEventListener('touchmove', e => {
-    if (!g) return;
-    const dy = e.touches[0].clientY - g.y;
-    if (!g.tire) { if (dy > 8 && (g.poignee || (g.haut && sh.scrollTop <= 0))) g.tire = true; else if (Math.abs(dy) > 8) { g = null; return; } else return; }
-    e.preventDefault(); g.dy = Math.max(0, dy); g.v.note(dy);
-    sh.style.transition = 'none'; sh.style.transform = `translateY(${g.dy}px)`;
-  }, {passive: false});
-  sh.addEventListener('touchend', () => {
-    if (!g || !g.tire) { g = null; return; }
-    const v = g.v.lire(), ferme = g.dy > 110 || (g.dy > 24 && v > .5); g = null;
-    sh.style.transition = '';
-    if (ferme && fermerDlg) fermerDlg();   // la copie de la feuille finit la descente
-    else sh.style.transform = '';
-  });
-  /* Le fond ne défile jamais : seul le contenu de la feuille bouge */
-  $('dlg').addEventListener('touchmove', e => { if (!e.target.closest('.sheet')) e.preventDefault(); }, {passive: false});
-})();
-const cancelBtn = {label: 'Annuler', value: false};
+/* ---------- Mise en forme ---------- */
 const fmtTime = ms => { const s = Math.floor(ms / 1000); return `${Math.floor(s / 3600)}:${String(Math.floor(s / 60) % 60).padStart(2, '0')}:${String(s % 60).padStart(2, '0')}`; };
 const fmtDur = ms => { const m = Math.round(ms / 60000), h = Math.floor(m / 60); return h ? `${h} h ${String(m % 60).padStart(2, '0')}` : `${m} min`; };
 const fmtDate = t => new Date(t).toLocaleString('fr-FR', {day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit'});
@@ -132,7 +41,7 @@ let cur = null;      // projet ouvert
 let urls = [];       // URLs d'images à libérer
 let photoList = [];
 const vignettes = new Map();   // photo de couverture déjà montrée : id de projet -> {cle, url}, pour réafficher la liste sans clignoter
-const PELOTE = '<i class="ico yarn def" aria-hidden="true"></i>';
+const PELOTE = C.PELOTE;
 let ravCherche = new Set();   // projets Ravelry déjà interrogés pour leur photo pendant cette visite
 async function fillThumbs(projets) {
   for (const p of projets) {
@@ -177,46 +86,72 @@ let vue = '';   // rien d'affiché tant que le carnet s'ouvre
 const OUVERT = 'tricot-ouvert';
 const lireOuvert = () => { try { return JSON.parse(localStorage.getItem(OUVERT)) || {}; } catch (e) { return {}; } };
 function retenirOuvert() {
-  try { if (vue === 'projet' && cur) localStorage.setItem(OUVERT, JSON.stringify({id: cur.id, y: document.body.style.position === 'fixed' ? pageY : window.scrollY})); else localStorage.removeItem(OUVERT); } catch (e) {}
+  try { if (vue === 'projet' && cur) localStorage.setItem(OUVERT, JSON.stringify({id: cur.id, y: C.hauteurPage()})); else localStorage.removeItem(OUVERT); } catch (e) {}
 }
 document.addEventListener('visibilitychange', () => { if (vue && document.visibilityState === 'hidden') retenirOuvert(); });
 addEventListener('pagehide', () => { if (vue) retenirOuvert(); });
-const ONGLETS = {liste: 'navProjets', laines: 'navLaines', boite: 'navOutils', profil: 'navProfil'};
+/* Les écrans. Un onglet a son bouton en bas ; une page s'ouvre par-dessus un onglet, avec une flèche, et repart en glissant vers la droite.
+ * Pour ajouter une page : un <main id="…" class="page" hidden> dans index.html, une ligne dans PAGES, et c'est tout :
+ * l'entrée, le retour, la hauteur retrouvée et le rafraîchissement suivent. On l'ouvre avec ouvrirPage('son nom').
+ *   de : l'onglet d'où elle vient ; barre : la barre du bas reste affichée ; afficher : la remplit ; adresse : pour y revenir au rechargement. */
+const ONGLETS = {
+  liste: {ecran: 'list-view', bouton: 'navProjets', ouvrir: y => showList(y)},
+  laines: {ecran: 'laines-view', bouton: 'navLaines', titre: 'Laines', adresse: '#laines', ouvrir: (y, force) => showLaines(y, force)},
+  boite: {ecran: 'boite-view', bouton: 'navOutils', titre: 'Outils', adresse: '#outils', ouvrir: y => showOutils(y)},   // « boite » : la classe « outils » est celle des barres de recherche
+  profil: {ecran: 'profil-view', bouton: 'navProfil', titre: 'Mon profil', adresse: '#profil', ouvrir: y => showProfil(y)},
+};
+const PAGES = {
+  projet: {ecran: 'proj-view', de: 'liste', retour: 'Retour aux projets', ouvrir: () => open(cur.id)},
+  guide: {ecran: 'guide-view', de: 'boite', retour: 'Retour aux outils', barre: true, titre: 'Liste des techniques', adresse: '#abreviations', afficher: () => ecranGuide.afficher(), ouvrir: () => ouvrirPage('guide')},
+};
+const ECRANS = {...ONGLETS, ...PAGES};
+const hauteurs = {};   // hauteur de chaque onglet au moment d'ouvrir une page, pour la retrouver au retour
 function montrer(v) {
-  const avant = vue; vue = v; retenirOuvert();
-  $('list-view').hidden = v !== 'liste'; $('laines-view').hidden = v !== 'laines'; $('boite-view').hidden = v !== 'boite'; $('guide-view').hidden = v !== 'guide'; $('profil-view').hidden = v !== 'profil'; $('proj-view').hidden = v !== 'projet';
-  $('tabbar').hidden = v === 'projet';
-  for (const [x, id] of Object.entries(ONGLETS)) {
-    const la = v === x || (v === 'guide' && x === 'boite');   // le guide fait partie de l'onglet Outils
-    $(id).classList.toggle('on', la);
-    if (la) $(id).setAttribute('aria-current', 'page'); else $(id).removeAttribute('aria-current');
+  const avant = vue, page = PAGES[v], onglet = page ? page.de : v; vue = v; retenirOuvert();
+  for (const [x, e] of Object.entries(ECRANS)) $(e.ecran).hidden = x !== v;
+  $('tabbar').hidden = !!page && !page.barre;
+  for (const [x, {bouton}] of Object.entries(ONGLETS)) {
+    $(bouton).classList.toggle('on', x === onglet);
+    if (x === onglet) $(bouton).setAttribute('aria-current', 'page'); else $(bouton).removeAttribute('aria-current');
   }
-  if (v !== 'projet') { $('back').hidden = $('menu').hidden = true; $('top').className = 'home ' + v; }
-  else masquerRappel();
+  $('back').hidden = !page; $('menu').hidden = v !== 'projet';
+  if (page) { $('back').setAttribute('aria-label', page.retour); masquerRappel(); }
+  $('top').className = page ? 'top' : 'home ' + v;
   if (avant !== v && ONGLETS[avant] && ONGLETS[v]) {   // d'un onglet à l'autre : l'étiquette glisse, l'écran arrive du même côté
-    const ordre = Object.keys(ONGLETS), sens = Math.sign(ordre.indexOf(v) - ordre.indexOf(avant));
-    M.etiquette($(ONGLETS[avant]), $(ONGLETS[v]));
-    M.anime($(ONGLETS[v]).querySelector('.ico'), [{scale: .8}, {scale: 1.08, offset: .5}, {scale: 1}], 340);
-    M.arrive($(v === 'liste' ? 'list-view' : v + '-view'), sens * 18);
+    const ordre = Object.keys(ONGLETS), sens = Math.sign(ordre.indexOf(v) - ordre.indexOf(avant)), b = $(ONGLETS[v].bouton);
+    M.etiquette($(ONGLETS[avant].bouton), b);
+    M.anime(b.querySelector('.ico'), [{scale: .8}, {scale: 1.08, offset: .5}, {scale: 1}], 340);
+    M.arrive($(ONGLETS[v].ecran), sens * 18);
     M.arrive($('top').querySelector('.wrap'), sens * 8);
   }
 }
-$('navProjets').onclick = () => { if (vue === 'liste') window.scrollTo({top: 0, behavior: 'smooth'}); else showList(); };
-$('navLaines').onclick = () => { if (vue === 'laines') window.scrollTo({top: 0, behavior: 'smooth'}); else showLaines(); };
-$('navOutils').onclick = () => { if (vue === 'boite') window.scrollTo({top: 0, behavior: 'smooth'}); else showOutils(); };
-$('navProfil').onclick = () => { if (vue === 'profil') window.scrollTo({top: 0, behavior: 'smooth'}); else showProfil(); };
+/* Le début commun à tous les écrans, sauf la liste et le projet qui ont leur propre titre. */
+function entete(v) {
+  cur = null; stopTick(); G.fermerCarte(); masquerRappel();
+  montrer(v);
+  $('title').textContent = ECRANS[v].titre; $('sub').textContent = '';
+  history.replaceState(null, '', ECRANS[v].adresse);
+}
+/* Fait entrer la page qu'on vient de montrer. Depuis son onglet : par la droite, par-dessus. Depuis ailleurs : elle monte un peu. */
+function animerPage(v, avant) {
+  if (avant === PAGES[v].de) G.entrer(); else if (avant && avant !== v) M.arrive($(PAGES[v].ecran), 0, 12, 340);
+}
+function ouvrirPage(v) {
+  const avant = vue, y = window.scrollY;
+  if (avant !== v) hauteurs[PAGES[v].de] = avant === PAGES[v].de ? y : 0;
+  entete(v); PAGES[v].afficher();
+  window.scrollTo(0, 0); animerPage(v, avant);
+}
+for (const [v, o] of Object.entries(ONGLETS)) $(o.bouton).onclick = () => { if (vue === v) window.scrollTo({top: 0, behavior: 'smooth'}); else o.ouvrir(0); };
 
 /* Statuts d'un projet, dans l'ordre des filtres. */
 const STATUTS = {encours: 'En cours', pause: 'En pause', fini: 'Terminé', detricote: 'Détricoté'};
 const PLURIEL = {encours: 'En cours', pause: 'En pause', fini: 'Terminés', detricote: 'Détricotés'};
 let projetsVus = [], pFiltre = 'encours', pDemande = '';
 const plat = t => String(t || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
-let listeY = 0;   // hauteur de la liste au moment d'ouvrir un projet, pour la retrouver au retour
 /* `t` : le vrai bandeau, ou sa copie pendant le geste de retour. */
 function bandeauListe(t) {
   const n = projetsVus.length, actifs = projetsVus.filter(p => p.statut === 'encours').length;
-  t.className = 'home liste';
-  t.querySelector('#back').hidden = t.querySelector('#menu').hidden = true;
   t.querySelector('#title').textContent = 'Carnet de tricot';
   t.querySelector('#sub').innerHTML = n
     ? `<span class="stat"><b>${actifs}</b> en cours</span><span class="stat"><b>${fmtDur(projetsVus.reduce((a, p) => a + elapsed(p), 0))}</b> de tricot</span>`
@@ -230,22 +165,21 @@ function remplirListe() {
   listerProjets();
 }
 async function showList(y = 0) {
-  cur = null; stopTick(); fermerSwipe();
+  cur = null; stopTick(); G.fermerCarte();
   projetsVus = await S.listProjets();
-  bandeauListe($('top'));
   montrer('liste');
+  bandeauListe($('top'));
   remplirListe();
   if (location.hash) history.replaceState(null, '', location.pathname);
   window.scrollTo(0, y);
 }
 function listerProjets() {
-  fermerSwipe();
+  G.fermerCarte();
   const nb = k => projetsVus.filter(p => p.statut === k).length;
   if (pFiltre && pFiltre !== 'encours' && !nb(pFiltre)) pFiltre = 'encours';
   if (pFiltre === 'encours' && !nb('encours')) pFiltre = '';   // rien en cours : on montre tout plutôt qu'une page vide
   const choix = Object.keys(STATUTS).filter(k => k === 'encours' || nb(k));
-  $('pFiltres').innerHTML = [...choix.map(k => [k, PLURIEL[k], nb(k)]), ['', 'Tous', projetsVus.length]]
-    .map(([k, t, x]) => `<button data-statut="${k}" aria-pressed="${pFiltre === k}">${t}<small>${x}</small></button>`).join('');
+  $('pFiltres').innerHTML = C.filtres([...choix.map(k => ({v: k, nom: PLURIEL[k], n: nb(k)})), {v: '', nom: 'Tous', n: projetsVus.length}], pFiltre);
   const mots = plat(pDemande).split(/\s+/).filter(Boolean), tri = $('pTri').value;
   /* Une recherche regarde dans tous les projets, quel que soit le filtre. */
   const v = projetsVus.filter(p => mots.length ? mots.every(x => plat([p.nom, p.ravelry.modele, ...(p.ravelry.laines || [])].join(' ')).includes(x)) : !pFiltre || p.statut === pFiltre);
@@ -255,13 +189,12 @@ function listerProjets() {
   $('projects').innerHTML = v.map(p => {
     const m = p.motif, t = elapsed(p), encours = p.statut === 'encours';
     const infos = [encours ? '' : STATUTS[p.statut], encours || p.rangs ? 'Rang ' + p.rangs : '', encours && m.parMotif ? `motif ${m.ligne}/${m.parMotif}` : '', encours || t ? fmtDur(t) : '', p.temps.depuis ? 'chrono en marche' : ''].filter(Boolean).join(' · ');
-    return `<li class="swipe"><div class="actions"><button class="act ren" data-ren="${esc(p.id)}" tabindex="-1">Renommer</button><button class="act del" data-del="${esc(p.id)}" tabindex="-1">Supprimer</button></div><button class="pcard" data-id="${esc(p.id)}">
-    <span class="thumb" data-ph="${esc(p.id)}">${vignettes.has(p.id) ? `<img src="${esc(vignettes.get(p.id).url)}" alt="">` : PELOTE}${p.temps.depuis ? '<i class="live"></i>' : ''}</span>
-    <span class="ct"><strong>${esc(p.nom)}</strong><span>${infos}</span></span>${M.marque}</button></li>`;
+    const photo = vignettes.has(p.id) ? `<img src="${esc(vignettes.get(p.id).url)}" alt="">` : PELOTE;
+    return C.carteGlissante({id: p.id, titre: p.nom, texte: infos, vignette: C.vignette(photo + (p.temps.depuis ? '<i class="live"></i>' : ''), `data-ph="${esc(p.id)}"`)});
   }).join('');
   fillThumbs(v);
 }
-$('pFiltres').onclick = e => { const b = e.target.closest('[data-statut]'); if (!b) return; pFiltre = b.dataset.statut; pDemande = $('pCherche').value = ''; listerProjets(); M.derouler($('projects').children); };
+C.brancherFiltres($('pFiltres'), v => { pFiltre = v; pDemande = $('pCherche').value = ''; listerProjets(); return $('projects').children; });
 $('pCherche').oninput = e => { pDemande = e.target.value; listerProjets(); };
 $('pTri').onchange = listerProjets;
 $('pAjouter').onclick = async () => {
@@ -271,9 +204,9 @@ $('pAjouter').onclick = async () => {
 };
 $('projects').onclick = async e => {
   const b = e.target.closest('button'); if (!b) return;
-  if (b.dataset.ren) { fermerSwipe(); return renommer(b.dataset.ren); }
-  if (b.dataset.del) { fermerSwipe(); return supprimer(b.dataset.del); }
-  if (ouvert) { fermerSwipe(); return; }   // un toucher referme la carte ouverte
+  if (b.dataset.ren) { G.fermerCarte(); return renommer(b.dataset.ren); }
+  if (b.dataset.del) { G.fermerCarte(); return supprimer(b.dataset.del); }
+  if (G.fermerCarte()) return;   // un toucher referme la carte ouverte
   open(b.dataset.id);
 };
 async function renommer(id) {
@@ -288,9 +221,7 @@ async function supprimer(id) {
   }
 }
 
-/* ---------- Gestes : glisser une carte vers la gauche (Renommer / Supprimer),
- *            glisser depuis le bord gauche de l'écran pour revenir aux projets ---------- */
-const LARGE_ACTIONS = 200, SEUIL_TIRER = 90;
+/* ---------- Gestes (composants.js) ---------- */
 /* Dans Safari, tirer pour rafraîchir existe déjà ; on l'ajoute pour l'appli posée sur l'écran d'accueil. */
 const AUTONOME = navigator.standalone === true || matchMedia('(display-mode: standalone)').matches || /[?&]autonome/.test(location.search);
 /* Sur l'écran d'accueil, iOS se trompe parfois de hauteur d'écran (après un rechargement ou le clavier) :
@@ -313,158 +244,41 @@ if (AUTONOME) {
 /* Une nouvelle version vient d'être installée pendant que la page était ouverte. */
 let nouvelle = false;
 if ('serviceWorker' in navigator && navigator.serviceWorker.controller) navigator.serviceWorker.addEventListener('controllerchange', () => { nouvelle = true; });
-/* Tirer pour rafraîchir : une pelote descend sous le bandeau et tourne pendant que l'écran se met à jour.
- * La page entière n'est rechargée que s'il y a une nouvelle version (c'est le rechargement qui fait remonter la barre du bas). */
-function tirer(dy) {
-  const el = $('tirer'), d = Math.min(130, dy * .55);
-  el.hidden = false; el.style.transition = 'none';
-  el.style.transform = `translate(-50%, ${d}px) rotate(${dy * 1.6}deg)`;
-  el.classList.toggle('pret', dy > SEUIL_TIRER);
-}
-async function lacher(ok) {
-  const el = $('tirer'); el.style.transition = '';
-  if (!ok) { el.style.transform = ''; setTimeout(() => { el.hidden = true; }, 250); return; }
-  el.classList.add('tourne'); el.style.transform = 'translate(-50%, 70px)';
+/* Tirer pour rafraîchir. La page entière n'est rechargée que s'il y a une nouvelle version (c'est le rechargement qui fait remonter la barre du bas). */
+async function rafraichir() {
   try {
     const r = await navigator.serviceWorker.getRegistration();
     if (r) await Promise.race([r.update(), new Promise(z => setTimeout(z, 1500))]);
-    if (nouvelle || !r || r.installing || r.waiting) return location.reload();
+    if (nouvelle || !r || r.installing || r.waiting) { location.reload(); return false; }
   } catch (e) {}   // hors ligne : on réaffiche ce qui est sur le téléphone
-  await (vue === 'projet' ? open(cur.id) : vue === 'profil' ? showProfil() : vue === 'laines' ? showLaines(true) : vue === 'boite' ? showOutils() : vue === 'guide' ? showGuide() : showList());
-  el.classList.remove('tourne', 'pret'); el.style.transform = '';
-  setTimeout(() => { el.hidden = true; }, 250);
+  await ECRANS[vue].ouvrir(0, true);
 }
-/* Copie de la liste (bandeau, projets, barre du bas), posée sous la page d'un projet. */
-function copieListe(y) {
-  const t = $('top').cloneNode(true), l = $('list-view').cloneNode(true), b = $('tabbar').cloneNode(true);
-  bandeauListe(t); t.removeAttribute('style'); l.hidden = b.hidden = false;
-  b.querySelectorAll('button').forEach(x => x.classList.toggle('on', x.id === 'navProjets'));
-  for (const id of ['pCherche', 'pTri']) l.querySelector('#' + id).value = $(id).value;
-  return M.copier([t, l], b, y);
-}
-/* Copie de l'écran Outils, posée sous une page ouverte depuis cet onglet. */
-let outilsY = 0;
-function copieOutils() {
-  const t = $('top').cloneNode(true), l = $('boite-view').cloneNode(true);
-  t.className = 'home boite'; t.removeAttribute('style'); l.hidden = false;
+/* Copie de l'onglet d'où vient une page (bandeau, contenu, barre du bas), posée dessous pendant qu'elle glisse. */
+function copierOnglet(v, page) {
+  const o = ONGLETS[v], t = $('top').cloneNode(true), l = $(o.ecran).cloneNode(true), b = $('tabbar').cloneNode(true);
+  t.className = 'home ' + v; t.removeAttribute('style');
   t.querySelector('#back').hidden = t.querySelector('#menu').hidden = true;
-  t.querySelector('#title').textContent = 'Outils'; t.querySelector('#sub').textContent = '';
-  const b = $('tabbar').cloneNode(true); b.style.visibility = 'hidden';   // la vraie barre reste affichée par-dessus
-  return M.copier([t, l], b, outilsY);
+  if (v === 'liste') bandeauListe(t); else { t.querySelector('#title').textContent = o.titre; t.querySelector('#sub').textContent = ''; }
+  l.hidden = b.hidden = false;
+  if (page.barre) b.style.visibility = 'hidden';   // la vraie barre reste affichée par-dessus
+  b.querySelectorAll('button').forEach(x => x.classList.toggle('on', x.id === o.bouton));
+  l.querySelectorAll('input,select').forEach(x => { x.value = $(x.id).value; });
+  M.copier([t, l], b, hauteurs[v] || 0);
 }
-/* Retour en glissant vers la droite n'importe où sur la page, ou avec la flèche :
- * la page suit le doigt, l'écran d'où elle vient est déjà visible dessous et avance avec elle.
- * Toute page ouverte par-dessus un onglet s'inscrit ici : `page` (son écran), `dessous` (la copie à montrer), `revenir`. */
-const PAGES = {
-  projet: {page: 'proj-view', revenir: () => showList(listeY), dessous() {
-    const i = projetsVus.findIndex(p => p.id === cur.id);
-    if (i < 0) projetsVus.push(cur); else projetsVus[i] = cur;
-    remplirListe(); copieListe(listeY);
-  }},
-  guide: {page: 'guide-view', revenir: () => showOutils(outilsY), dessous: copieOutils},
-};
-let retourX = null, surPage = null;   // null : pas de retour en cours ; surPage : la page qui glisse
-const enPage = () => [$(surPage.page), $('top')];
-const etroit = () => innerWidth <= 720;   // sur grand écran la page ne couvre pas toute la largeur : retour simple
-function retourSuit(x) {
-  if (retourX === null) {
-    surPage = PAGES[vue]; surPage.dessous(); document.body.classList.add('glisse');
-  }
-  retourX = Math.max(0, x);
-  const p = Math.min(1, retourX / innerWidth), c = $('copie');
-  enPage().forEach(el => { el.style.transform = `translateX(${retourX}px)`; });
-  c.style.transform = `translateX(${(p - 1) * 25}%)`; c.lastElementChild.style.opacity = (1 - p) * .16;
-}
-function rangerPage() { retourX = null; document.body.classList.remove('glisse'); enPage().forEach(el => { el.style.transform = ''; }); }
-let enRetour = false;   // la page finit de glisser : on n'accepte plus de geste
-async function retourLache(ok, v = 0) {
-  const L = innerWidth, de = retourX, a = ok ? L : 0, c = $('copie'), voile = c.lastElementChild;
-  /* Plus le geste est vif, plus la fin est courte. */
-  const duree = Math.round(Math.max(160, Math.min(340, Math.abs(a - de) / Math.max(1.1, Math.abs(v)))));
-  const depart = [c.style.transform, voile.style.opacity];
-  enRetour = true;
-  try {
-    retourSuit(a);
-    await Promise.all([...enPage().map(el => M.anime(el, [{transform: `translateX(${de}px)`}, {transform: `translateX(${a}px)`}], duree)),
-      M.anime(c, [{transform: depart[0]}, {transform: c.style.transform}], duree), M.anime(voile, [{opacity: depart[1]}, {opacity: voile.style.opacity}], duree)]);
-    if (ok) await surPage.revenir();
-  } finally { rangerPage(); enRetour = false; }
-  /* Le vrai écran est en place sous sa copie : on laisse ses photos s'afficher avant d'enlever la copie. */
-  if (ok) await new Promise(r => setTimeout(r, 90));
-  if ($('copie') === c) M.retirerCopie();
-}
-function retour() {
-  if (enRetour) return;
-  if (M.calme() || !etroit()) return PAGES[vue].revenir();
-  retourSuit(0); return retourLache(true);
-}
-/* La page entre par la droite et recouvre l'écran d'où elle vient : le geste de retour, à l'envers. */
-function entrerPage() { retourSuit(innerWidth); retourLache(false); }
-let ouvert = null;   // carte projet ouverte (actions visibles)
-function fermerSwipe() { if (ouvert) { ouvert.style.transform = ''; ouvert.closest('.swipe').classList.remove('ouvert'); ouvert = null; } }
-/* Après un glissement, ignore le clic que le navigateur enverrait dans la foulée. Safari n'en envoie souvent aucun :
- * on n'attend pas plus longtemps, sinon c'est le toucher suivant qui serait perdu. */
-function avalerClic(el) {
-  const non = ev => { ev.stopPropagation(); ev.preventDefault(); };
-  el.addEventListener('click', non, {once: true, capture: true});
-  setTimeout(() => el.removeEventListener('click', non, {capture: true}), 80);
-}
-(() => {
-  let g = null;   // geste en cours
-  document.addEventListener('touchstart', e => {
-    g = null;
-    if (e.touches.length !== 1 || enRetour || !$('dlg').hidden || !$('viewer').hidden) return;
-    const t = e.touches[0], carte = e.target.closest('.swipe .pcard');
-    if (ouvert && !e.target.closest('.swipe.ouvert')) fermerSwipe();
-    g = {x: t.clientX, y: t.clientY, dx: 0, dy: 0, sens: null, haut: window.scrollY <= 0, carte, v: vitesse(), bord: !!PAGES[vue] && etroit() && !e.target.closest('textarea,input,.filtres'), cible: e.target, base: carte && carte === ouvert ? -LARGE_ACTIONS : 0};
-    g.v.note(0);
-  }, {passive: true});
-  document.addEventListener('touchmove', e => {
-    if (!g) return;
-    const t = e.touches[0], dx = t.clientX - g.x, dy = t.clientY - g.y;
-    g.v.note(dx);
-    if (!g.sens) { if (Math.abs(dx) < 8 && Math.abs(dy) < 8) return; g.sens = Math.abs(dx) > Math.abs(dy) ? 'h' : 'v'; g.x0 = dx; }
-    if (g.sens === 'v') {   // tirer vers le bas en haut de page : recharger
-      if (!g.haut || dy <= 0 || !AUTONOME) return;
-      e.preventDefault(); g.dy = dy; tirer(dy); return;
-    }
-    g.dx = dx - g.x0;   // on compte depuis le moment où le geste est reconnu : la page ne saute pas
-    if (g.bord && (g.dx > 0 || retourX !== null)) {
-      if (e.cancelable) e.preventDefault(); retourSuit(g.dx);
-    } else if (g.carte) {
-      if (e.cancelable) e.preventDefault();
-      let x = g.base + g.dx;   // au-delà des boutons, ou vers la droite, la carte résiste
-      if (x > 0) x *= .15; else if (x < -LARGE_ACTIONS) x = -LARGE_ACTIONS + (x + LARGE_ACTIONS) * .2;
-      g.carte.closest('.swipe').classList.add('tire');
-      g.carte.style.transition = 'none'; g.carte.style.transform = `translateX(${x}px)`;
-    }
-  }, {passive: false});
-  const finir = annule => {
-    if (g && g.sens === 'v' && g.dy) { const ok = !annule && g.dy > SEUIL_TIRER; g = null; return lacher(ok); }
-    if (!g || g.sens !== 'h') { g = null; return; }
-    const {dx, carte, bord, base, cible} = g, v = g.v.lire(); g = null;
-    if (bord) {
-      if (retourX === null) return;
-      avalerClic(cible);
-      retourLache(!annule && (v > .35 || (v > -.2 && dx > innerWidth * .33)), v);
-      return;
-    }
-    if (!carte) return;
-    carte.style.transition = ''; carte.closest('.swipe').classList.remove('tire');
-    avalerClic(carte);
-    /* Un petit coup vif décide ; sinon, un cinquième du chemin suffit dans un sens comme dans l'autre. */
-    const ouvre = annule ? !!base : Math.abs(v) > .2 ? v < 0 : base ? dx < LARGE_ACTIONS / 5 : dx < -LARGE_ACTIONS / 5;
-    if (ouvre) {
-      if (ouvert && ouvert !== carte) fermerSwipe();
-      carte.style.transform = `translateX(${-LARGE_ACTIONS}px)`; carte.closest('.swipe').classList.add('ouvert'); ouvert = carte;
-    } else {
-      carte.style.transform = ''; carte.closest('.swipe').classList.remove('ouvert');
-      if (ouvert === carte) ouvert = null;
-    }
-  };
-  document.addEventListener('touchend', () => finir(false));
-  document.addEventListener('touchcancel', () => finir(true));
-})();
+const G = C.gestes({
+  rafraichir: AUTONOME ? rafraichir : null,
+  page() {
+    const p = PAGES[vue]; if (!p) return null;
+    return {ecran: p.ecran, revenir: () => ONGLETS[p.de].ouvrir(hauteurs[p.de] || 0), dessous() {
+      if (vue === 'projet') {   // la liste montre déjà les derniers rangs
+        const i = projetsVus.findIndex(x => x.id === cur.id);
+        if (i < 0) projetsVus.push(cur); else projetsVus[i] = cur;
+        remplirListe();
+      }
+      copierOnglet(p.de, p);
+    }};
+  }});
+C.photoEnGrand($('viewer'), () => $('viewerClose').onclick());
 $('ravImport').onclick = () => ravImporter();
 $('new').onclick = async () => {
   const r = await ask({title: 'Nouveau projet', fields: [{label: 'Nom du projet', placeholder: 'ex. Pull torsadé'}],
@@ -481,21 +295,19 @@ async function open(id, y = 0) {
   const p = await S.getProjet(id);
   if (!p) return showList();
   const avant = vue;
-  if (avant !== 'projet') listeY = avant === 'liste' ? window.scrollY : 0;
+  if (avant !== 'projet') hauteurs.liste = avant === 'liste' ? window.scrollY : 0;
   if (!projetsVus.length) projetsVus = await S.listProjets();   // ouvert directement : la liste doit être prête pour le retour
   cur = p;
   $('title').textContent = p.nom; $('statut').textContent = STATUTS[p.statut];
   montrer('projet');
-  $('top').className = 'top'; $('sub').textContent = '';
-  $('back').hidden = $('menu').hidden = false; $('back').setAttribute('aria-label', 'Retour aux projets');
+  $('sub').textContent = '';
   history.replaceState(null, '', '#p-' + id);
   render(); renderRavelry(); renderInfos(); renderNotes(); tab(false); startTick();
   window.scrollTo(0, y); keepAwake();
-  if (avant === 'liste' && etroit() && !M.calme()) entrerPage();
-  else if (avant && avant !== 'projet') M.arrive($('proj-view'), 0, 12, 340);
+  animerPage('projet', avant);
   await loadPhotos();
 }
-$('back').onclick = retour;
+$('back').onclick = G.retour;
 
 function render() {
   const p = cur, m = p.motif;
@@ -609,7 +421,7 @@ async function demanderOubli(p, pause) {
 }
 let verif = null;   // question en cours
 async function verifierOublis(seul, pause) {
-  if (verif) { if (fermerDlg) fermerDlg(); await verif; }   // question restée ouverte en arrière-plan : on la repose avec les bonnes durées
+  if (verif) { C.fermer(); await verif; }   // question restée ouverte en arrière-plan : on la repose avec les bonnes durées
   if (!$('dlg').hidden || !$('viewer').hidden) return;
   verif = (async () => {
     let change = false;
@@ -790,15 +602,11 @@ async function ravChoisir(titre) {
   try { liste = await R.projets(); } catch (e) { ravErreur(e); return null; }
   if (!liste.length) { toast('Aucun projet sur ton compte Ravelry'); return null; }
   const deja = new Set((await S.listProjets()).map(p => String(p.ravelry.id)));
-  const html = `<ul class="ravlist">${liste.map(p => {
-    const ph = p.first_photo && (p.first_photo.square_url || p.first_photo.small_url);
-    const st = statutRav(p.status_name), debut = dateRav(p.started);
-    return `<li><button data-pick="${esc(p.id)}"><span class="thumb">${ph ? `<img src="${esc(ph)}" alt="" loading="lazy">` : '<i class="ico yarn def" aria-hidden="true"></i>'}</span>
-      <span class="ct"><strong>${esc(p.name)}</strong>
-      ${deja.has(String(p.id)) ? '<span class="deja"><i aria-hidden="true">✓</i>Déjà dans ton carnet</span>' : ''}
-      ${debut ? `<span>Commencé le ${esc(debut)}</span>` : ''}</span>
-      ${st ? `<span class="pill ${st.c}">${esc(st.t)}</span>` : ''}</button></li>`;
-  }).join('')}</ul>`;
+  const html = C.choix(liste.map(p => {
+    const ph = p.first_photo && (p.first_photo.square_url || p.first_photo.small_url), st = statutRav(p.status_name), debut = dateRav(p.started);
+    return C.ligneChoix(`data-pick="${esc(p.id)}"`, `${C.vignette(ph ? `<img src="${esc(ph)}" alt="" loading="lazy">` : PELOTE)}<span class="ct"><strong>${esc(p.name)}</strong>
+      ${deja.has(String(p.id)) ? '<span class="deja"><i aria-hidden="true">✓</i>Déjà dans ton carnet</span>' : ''}${debut ? `<span>Commencé le ${esc(debut)}</span>` : ''}</span>${st ? `<span class="pill ${st.c}">${esc(st.t)}</span>` : ''}`);
+  }));
   $('toast').classList.remove('on');
   const id = await ask({title: titre, html, buttons: [cancelBtn]});
   return id || null;
@@ -821,8 +629,6 @@ async function ravRemplir(p, info, avecNotes) {
   await S.saveProjet(p);
 }
 /* Import groupé : les projets Ravelry absents du carnet, rangés par statut et cochés d'avance. */
-/* Case « Tout » d'un groupe : cochée, vide, ou un trait quand le choix est partiel. */
-function cocherTout(t, g) { const n = g.filter(i => i.checked).length; t.checked = n === g.length; t.indeterminate = n > 0 && n < g.length; }
 async function ravImporter() {
   toast('Chargement de tes projets Ravelry…');
   let liste;
@@ -832,16 +638,16 @@ async function ravImporter() {
   $('toast').classList.remove('on');
   if (!liste.length) return toast(total ? 'Tous tes projets Ravelry sont déjà dans ton carnet' : 'Aucun projet sur ton compte Ravelry');
   const groupes = Object.keys(STATUTS).map(k => [k, liste.filter(p => S.statutDe(p.status_name) === k)]).filter(g => g[1].length);
-  feuille(`<h2>Importer de Ravelry</h2><p>Décoche ce que tu ne veux pas dans ton carnet.</p>${groupes.map(([k, ps]) => `<label class="igroupe"><h3>${PLURIEL[k]} <small>${ps.length}</small></h3>${ps.length > 1 ? `<span>Tout</span><input type="checkbox" data-tout="${k}" aria-label="${PLURIEL[k]} : tout cocher">` : ''}</label><ul class="choix">${ps.map(p => {
+  feuille(`<h2>Importer de Ravelry</h2><p>Décoche ce que tu ne veux pas dans ton carnet.</p>${groupes.map(([k, ps]) => C.titreGroupe(PLURIEL[k], ps.length, `data-tout="${k}"`) + C.choix(ps.map(p => {
     const ph = p.first_photo && (p.first_photo.square_url || p.first_photo.small_url), d = dateRav(p.started);
-    return `<li><label><span class="thumb">${ph ? `<img src="${esc(ph)}" alt="" loading="lazy">` : '<i class="ico yarn def" aria-hidden="true"></i>'}</span><span class="ct"><strong>${esc(p.name)}</strong>${d ? `<span>Commencé le ${esc(d)}</span>` : ''}</span><input type="checkbox" value="${esc(p.id)}" data-k="${k}" checked aria-label="${esc(p.name)}"></label></li>`;
-  }).join('')}</ul>`).join('')}<div class="btns ibas"><button id="iOk" class="big primary"></button></div>`);
+    return C.ligneCase(`value="${esc(p.id)}" data-k="${k}"`, p.name, C.vignette(ph ? `<img src="${esc(ph)}" alt="" loading="lazy">` : PELOTE) + C.texteCarte(p.name, d && 'Commencé le ' + d));
+  }))).join('')}<div class="btns ibas"><button id="iOk" class="big primary"></button></div>`);
   const b = $('iOk'), cases = [...$('dlgBody').querySelectorAll('.choix input')], touts = [...$('dlgBody').querySelectorAll('[data-tout]')];
   const du = k => cases.filter(i => i.dataset.k === k);
   const maj = () => {
     const n = cases.filter(i => i.checked).length;
     b.disabled = !n; b.textContent = n ? `Importer ${n} ${mot(n, 'projet')}` : 'Rien à importer';
-    touts.forEach(t => cocherTout(t, du(t.dataset.tout)));
+    touts.forEach(t => C.cocherTout(t, du(t.dataset.tout)));
   };
   cases.forEach(i => { i.onchange = maj; });
   touts.forEach(t => { t.onchange = () => { du(t.dataset.tout).forEach(i => { i.checked = t.checked; }); maj(); }; });
@@ -1092,7 +898,6 @@ async function renderStats(projets) {
  * Le temps d'avant le journal n'a pas de vraie date, il ne compte que dans le total. */
 const tempsDepuis = (projets, t0) => Math.max(0, projets.reduce((a, {temps: t}) =>
   a + t.journal.reduce((b, e) => b + (!e.avant && e.debut >= t0 ? e.ms : 0), 0) + (t.depuis >= t0 ? Date.now() - t.depuis : 0), 0));
-const TEINTES = {encours: '#fcaa67', pause: '#efc84f', fini: '#548687', detricote: '#6b4632'};
 /* Le détail des stats, dans la même feuille que « Mon stash en chiffres ». */
 async function detailStats() {
   const projets = await S.listProjets(), J = lireStats().jours, somme = (t, f) => t.reduce((a, x) => a + f(x), 0);
@@ -1100,76 +905,44 @@ async function detailStats() {
   const sem = new Date(jour); sem.setDate(sem.getDate() - 6);
   const auj = J[jourCle(jour)] || {o: 0, r: 0}, sept = Object.keys(J).filter(k => k >= jourCle(sem)).map(k => J[k]);
   const n = serie(J), best = record(J), nbJours = Object.keys(J).length;
-  const cases = t => `<div class="chiffres">${t.map(([v, l]) => `<div><b>${v}</b><small>${l}</small></div>`).join('')}</div>`;
+  const cases = C.chiffres;
   const rangs = v => [v, mot(v, 'rang')];
   const statuts = Object.keys(STATUTS).map(k => [k, projets.filter(p => p.statut === k).length]).filter(x => x[1]);
   /* Par projet : le temps ; tant qu'aucun chrono n'a tourné, les rangs. Les cinq premiers, puis le reste ensemble. */
   const T = somme(projets, elapsed), val = T ? elapsed : p => p.rangs, dire = v => T ? fmtDur(v) : `${v} ${mot(v, 'rang')}`;
   const tri = projets.map(p => ({nom: p.nom, v: val(p)})).filter(x => x.v >= (T ? 30000 : 1)).sort((a, b) => b.v - a.v), reste = tri.length > 6 ? tri.splice(5) : [];
   if (reste.length) tri.push({nom: `${reste.length} autres projets`, v: somme(reste, x => x.v)});
-  const maxi = Math.max(...tri.map(x => x.v));
   feuille(`<h2>Mon tricot en chiffres</h2>${cases([[fmtDur(T), 'de tricot'], rangs(somme(projets, p => p.rangs)), [projets.length, mot(projets.length, 'projet')]])}
     <h3>Aujourd’hui</h3>${cases([[fmtDur(tempsDepuis(projets, +jour)), 'de tricot'], rangs(auj.r), [auj.o, mot(auj.o, 'visite')]])}
     <h3>Ces 7 derniers jours</h3>${cases([[fmtDur(tempsDepuis(projets, +sem)), 'de tricot'], rangs(somme(sept, d => d.r || 0)), [sept.length, mot(sept.length, 'jour') + ' de tricot']])}
     <h3>Jours de tricot</h3>${cases([[n, mot(n, 'jour') + ' d\'affilée'], [best, mot(best, 'jour') + ', ton record'], [nbJours, mot(nbJours, 'jour') + ' en tout']])}
-    ${tri.length ? `<h3>${T ? 'Temps' : 'Rangs'} par projet</h3><ul class="barres">${tri.map(x => `<li><div><span>${esc(x.nom)}</span><b>${dire(x.v)}</b></div><span class="bar"><i style="width:${x.v / maxi * 100}%"></i></span></li>`).join('')}</ul>` : ''}
-    ${statuts.length ? `<h3>Où en sont mes projets</h3><span class="bande" aria-hidden="true">${statuts.map(([k, v]) => `<i style="flex:${v};background:${TEINTES[k]}"></i>`).join('')}</span><ul class="legende">${statuts.map(([k, v]) => `<li><i style="background:${TEINTES[k]}"></i>${STATUTS[k]}<b>${v}</b></li>`).join('')}</ul>` : ''}
+    ${tri.length ? `<h3>${T ? 'Temps' : 'Rangs'} par projet</h3>${C.barres(tri.map(x => ({...x, dire: dire(x.v)})))}` : ''}
+    ${statuts.length ? `<h3>Où en sont mes projets</h3>${C.parts(statuts.map(([k, v]) => ({nom: STATUTS[k], v, dire: v, couleur: `var(--part-${k})`})))}` : ''}
     <div class="btns" style="margin-top:22px"><button id="dFermer" class="big">Fermer</button></div>`);
   $('dFermer').onclick = fermerFeuille;
 }
 $('tricotVoir').onclick = detailStats;
 
 /* ---------- Écran Laines (laines.js) ---------- */
-const ecranLaines = window.creerLaines({$, esc, mot, toast, cocherTout, ask, cancelBtn, feuille, fermerFeuille, reduire: shrink, connecter: ravConnecter, ravErreur,
+const ecranLaines = window.creerLaines({reduire: shrink, connecter: ravConnecter, ravErreur,
   noterModif: () => localStorage.setItem(MODIF, Date.now()), visible: () => vue === 'laines'});
-async function showLaines(force) {
-  cur = null; stopTick(); fermerSwipe(); masquerRappel();
-  montrer('laines');
-  $('title').textContent = 'Laines';
-  $('sub').textContent = '';
-  history.replaceState(null, '', '#laines');
-  window.scrollTo(0, 0);
+async function showLaines(y = 0, force) {
+  entete('laines');
   await ecranLaines.afficher(force === true);
-}
-
-/* ---------- Écran Outils (outils.js) ---------- */
-window.creerOutils({$, esc, toast, feuille, fermerFeuille, marque: M.marque, calme: M.calme, guide: () => showGuide()});
-function showOutils(y = 0) {   // la vue s'appelle « boite » : la classe « outils » est déjà celle des barres de recherche
-  cur = null; stopTick(); fermerSwipe(); masquerRappel();
-  montrer('boite');
-  $('title').textContent = 'Outils';
-  $('sub').textContent = '';
-  history.replaceState(null, '', '#outils');
   window.scrollTo(0, y);
 }
 
-/* ---------- Abréviations des patrons (techniques.js) ---------- */
-const ecranGuide = window.creerTechniques({$, esc, derouler: M.derouler});
-function showGuide() {
-  const avant = vue;
-  if (avant === 'boite') outilsY = window.scrollY;
-  cur = null; stopTick(); fermerSwipe(); masquerRappel();
-  montrer('guide');
-  $('top').className = 'top'; $('back').hidden = false;
-  $('back').setAttribute('aria-label', 'Retour aux outils');
-  $('title').textContent = 'Liste des techniques';
-  $('sub').textContent = '';
-  history.replaceState(null, '', '#abreviations');
-  ecranGuide.afficher();
-  window.scrollTo(0, 0);
-  if (avant === 'boite') { if (etroit() && !M.calme()) entrerPage(); else M.arrive($('guide-view'), 24); }
-}
+/* ---------- Écran Outils (outils.js) ---------- */
+window.creerOutils({guide: () => ouvrirPage('guide')});
+function showOutils(y = 0) { entete('boite'); window.scrollTo(0, y); }
+const ecranGuide = window.creerTechniques();   // ouvert par ouvrirPage('guide')
 
 /* ---------- Écran Profil ---------- */
-async function showProfil() {
-  cur = null; stopTick(); fermerSwipe(); masquerRappel();
-  montrer('profil');
-  $('title').textContent = 'Mon profil';
-  $('sub').textContent = '';
-  history.replaceState(null, '', '#profil');
+async function showProfil(y = 0) {
+  entete('profil');
   const projets = await S.listProjets();
   renderRavCard(projets); renderStats(projets); renderSave(projets);
-  window.scrollTo(0, 0);
+  window.scrollTo(0, y);
   majProfilRavelry();
 }
 
@@ -1291,7 +1064,7 @@ const h = adresse ? adresse[1] : !location.hash && !/[?&](code|error)=/.test(loc
 noterVisite();
 /* Retour de la page d'autorisation Ravelry (?code=…) */
 R.finirConnexion().then(u => { if (u) { toast('Compte Ravelry connecté : ' + u, true); showProfil().then(() => majProfilRavelry(true)); } }, e => { toast(e.message); showList(); });
-(h ? open(h, h === repris.id ? repris.y || 0 : 0).catch(() => showList()) : location.hash === '#profil' ? showProfil() : location.hash === '#laines' ? showLaines() : location.hash === '#outils' ? Promise.resolve(showOutils()) : location.hash === '#abreviations' ? Promise.resolve(showGuide()) : showList()).then(leverRideau).then(() => verifierOublis()).then(() => setTimeout(peutRappeler, 1500)).catch(() => { leverRideau(); $('empty').hidden = false; $('empty').textContent = 'Le stockage de ce navigateur est indisponible (navigation privée ?).'; });
+(h ? open(h, h === repris.id ? repris.y || 0 : 0).catch(() => showList()) : Promise.resolve((Object.values(ECRANS).find(e => e.adresse && e.adresse === location.hash) || ONGLETS.liste).ouvrir(0))).then(leverRideau).then(() => verifierOublis()).then(() => setTimeout(peutRappeler, 1500)).catch(() => { leverRideau(); $('empty').hidden = false; $('empty').textContent = 'Le stockage de ce navigateur est indisponible (navigation privée ?).'; });
 keepAwake();
 R.entretenir().then(() => { if (vue === 'profil' && !R.connecte()) renderRavCard(null); });
 }
