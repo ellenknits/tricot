@@ -3,7 +3,7 @@
  * Pour ajouter un outil : une entrée de plus dans OUTILS, avec `ouvrir` (une fonction qui ouvre sa feuille) ou `lien` (un site).
  */
 'use strict';
-window.creerOutils = ({$, esc, toast, feuille, marque}) => {
+window.creerOutils = ({$, esc, toast, feuille, marque, guide}) => {
 
 /* ---------- Inches et centimètres ---------- */
 const CM = 2.54;
@@ -48,6 +48,7 @@ function convertisseur() {
 }
 
 const OUTILS = [
+  {nom: 'Guide des techniques', texte: 'Gestes et abréviations, en dessins', ico: 'aiguilles', ouvrir: guide},
   {nom: 'Inches et centimètres', texte: 'Convertir une mesure', ico: 'metre', ouvrir: convertisseur},
   {nom: 'Substituer une laine', texte: 'Trouver une laine proche sur YarnSub', ico: 'yarn', lien: 'https://yarnsub.com/'},
 ];

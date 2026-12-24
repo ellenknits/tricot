@@ -184,11 +184,12 @@ addEventListener('pagehide', () => { if (vue) retenirOuvert(); });
 const ONGLETS = {liste: 'navProjets', laines: 'navLaines', boite: 'navOutils', profil: 'navProfil'};
 function montrer(v) {
   const avant = vue; vue = v; retenirOuvert();
-  $('list-view').hidden = v !== 'liste'; $('laines-view').hidden = v !== 'laines'; $('boite-view').hidden = v !== 'boite'; $('profil-view').hidden = v !== 'profil'; $('proj-view').hidden = v !== 'projet';
+  $('list-view').hidden = v !== 'liste'; $('laines-view').hidden = v !== 'laines'; $('boite-view').hidden = v !== 'boite'; $('guide-view').hidden = v !== 'guide'; $('profil-view').hidden = v !== 'profil'; $('proj-view').hidden = v !== 'projet';
   $('tabbar').hidden = v === 'projet';
   for (const [x, id] of Object.entries(ONGLETS)) {
-    $(id).classList.toggle('on', v === x);
-    if (v === x) $(id).setAttribute('aria-current', 'page'); else $(id).removeAttribute('aria-current');
+    const la = v === x || (v === 'guide' && x === 'boite');   // le guide fait partie de l'onglet Outils
+    $(id).classList.toggle('on', la);
+    if (la) $(id).setAttribute('aria-current', 'page'); else $(id).removeAttribute('aria-current');
   }
   if (v !== 'projet') { $('back').hidden = $('menu').hidden = true; $('top').className = 'home ' + v; }
   else masquerRappel();
@@ -329,7 +330,7 @@ async function lacher(ok) {
     if (r) await Promise.race([r.update(), new Promise(z => setTimeout(z, 1500))]);
     if (nouvelle || !r || r.installing || r.waiting) return location.reload();
   } catch (e) {}   // hors ligne : on réaffiche ce qui est sur le téléphone
-  await (vue === 'projet' ? open(cur.id) : vue === 'profil' ? showProfil() : vue === 'laines' ? showLaines(true) : vue === 'boite' ? showOutils() : showList());
+  await (vue === 'projet' ? open(cur.id) : vue === 'profil' ? showProfil() : vue === 'laines' ? showLaines(true) : vue === 'boite' ? showOutils() : vue === 'guide' ? showGuide() : showList());
   el.classList.remove('tourne', 'pret'); el.style.transform = '';
   setTimeout(() => { el.hidden = true; }, 250);
 }
@@ -467,7 +468,7 @@ async function open(id, y = 0) {
   $('title').textContent = p.nom; $('statut').textContent = STATUTS[p.statut];
   montrer('projet');
   $('top').className = 'top'; $('sub').textContent = '';
-  $('back').hidden = $('menu').hidden = false;
+  $('back').hidden = $('menu').hidden = false; $('back').setAttribute('aria-label', 'Retour aux projets');
   history.replaceState(null, '', '#p-' + id);
   render(); renderRavelry(); renderInfos(); renderNotes(); tab(false); startTick();
   window.scrollTo(0, y); keepAwake();
@@ -476,7 +477,7 @@ async function open(id, y = 0) {
   else if (avant && avant !== 'projet') M.arrive($('proj-view'), 0, 12, 340);
   await loadPhotos();
 }
-$('back').onclick = retour;
+$('back').onclick = () => vue === 'guide' ? showOutils() : retour();
 
 function render() {
   const p = cur, m = p.motif;
@@ -1088,7 +1089,7 @@ async function showLaines(force) {
 }
 
 /* ---------- Écran Outils (outils.js) ---------- */
-window.creerOutils({$, esc, toast, feuille, marque: M.marque});
+window.creerOutils({$, esc, toast, feuille, marque: M.marque, guide: () => showGuide()});
 function showOutils() {   // la vue s'appelle « boite » : la classe « outils » est déjà celle des barres de recherche
   cur = null; stopTick(); fermerSwipe(); masquerRappel();
   montrer('boite');
@@ -1096,6 +1097,22 @@ function showOutils() {   // la vue s'appelle « boite » : la classe « outils 
   $('sub').textContent = '';
   history.replaceState(null, '', '#outils');
   window.scrollTo(0, 0);
+}
+
+/* ---------- Guide des techniques (techniques.js) ---------- */
+const ecranGuide = window.creerTechniques({$, esc, feuille, derouler: M.derouler});
+function showGuide() {
+  const avant = vue;
+  cur = null; stopTick(); fermerSwipe(); masquerRappel();
+  montrer('guide');
+  $('top').className = 'top'; $('back').hidden = false;
+  $('back').setAttribute('aria-label', 'Retour aux outils');
+  $('title').textContent = 'Guide des techniques';
+  $('sub').textContent = '';
+  history.replaceState(null, '', '#techniques');
+  ecranGuide.afficher();
+  window.scrollTo(0, 0);
+  if (avant === 'boite') M.arrive($('guide-view'), 24);
 }
 
 /* ---------- Écran Profil ---------- */
@@ -1229,7 +1246,7 @@ const h = adresse ? adresse[1] : !location.hash && !/[?&](code|error)=/.test(loc
 noterVisite();
 /* Retour de la page d'autorisation Ravelry (?code=…) */
 R.finirConnexion().then(u => { if (u) { toast('Compte Ravelry connecté : ' + u, true); showProfil().then(() => majProfilRavelry(true)); } }, e => { toast(e.message); showList(); });
-(h ? open(h, h === repris.id ? repris.y || 0 : 0).catch(() => showList()) : location.hash === '#profil' ? showProfil() : location.hash === '#laines' ? showLaines() : location.hash === '#outils' ? Promise.resolve(showOutils()) : showList()).then(leverRideau).then(() => verifierOublis()).then(() => setTimeout(peutRappeler, 1500)).catch(() => { leverRideau(); $('empty').hidden = false; $('empty').textContent = 'Le stockage de ce navigateur est indisponible (navigation privée ?).'; });
+(h ? open(h, h === repris.id ? repris.y || 0 : 0).catch(() => showList()) : location.hash === '#profil' ? showProfil() : location.hash === '#laines' ? showLaines() : location.hash === '#outils' ? Promise.resolve(showOutils()) : location.hash === '#techniques' ? Promise.resolve(showGuide()) : showList()).then(leverRideau).then(() => verifierOublis()).then(() => setTimeout(peutRappeler, 1500)).catch(() => { leverRideau(); $('empty').hidden = false; $('empty').textContent = 'Le stockage de ce navigateur est indisponible (navigation privée ?).'; });
 keepAwake();
 R.entretenir().then(() => { if (vue === 'profil' && !R.connecte()) renderRavCard(null); });
 }

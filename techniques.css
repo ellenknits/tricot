@@ -1,0 +1,35 @@
+/* Guide des techniques (techniques.js), dans la charte de collage.css. */
+.tfamille{margin-top:18px}
+.tfamille h2{font:800 20px/1.2 var(--titre);font-variation-settings:"SOFT" 100;margin:0 0 8px}
+.tfamille ul{list-style:none;margin:0;padding:0;border:1.25px solid var(--trait);border-radius:var(--r);background:var(--card);overflow:hidden}
+.tfamille li+li{border-top:1px solid var(--line)}
+.tfamille button{display:flex;align-items:center;gap:10px;width:100%;min-height:58px;padding:8px 12px;text-align:start;background:none;border:0;color:inherit;font:inherit}
+.tfamille button:active{background:var(--soft)}
+.tfamille .ct{flex:1;min-width:0;display:grid}
+.tfamille .ct strong{font:600 16px/1.25 var(--texte);letter-spacing:0;white-space:normal}
+.tfamille .ct span{font-size:13px;color:var(--mute)}
+.tmini{display:grid;gap:3px;justify-items:end;flex:none}
+.tmini b{font-size:13px;line-height:1;font-weight:600;padding:4px 6px;border-radius:4px;background:light-dark(#f7dcc7,#5c3a28)}
+.tmini .en{background:light-dark(#ffffc7,#6b4632)}
+
+/* ---------- Fiche ---------- */
+.tabrev{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:10px;margin:0 0 12px}
+.tabrev div{padding:8px 12px;border:1.25px solid var(--trait);border-radius:var(--r);background:light-dark(#f7dcc7,#5c3a28)}
+.tabrev .en{background:light-dark(#ffffc7,#6b4632)}
+.tabrev span,.tabrev small{display:block;font-size:13px;line-height:1.35}
+.tabrev b{display:block;font:700 20px/1.3 var(--titre)}
+.tetapes{list-style:none;margin:14px 0 0;padding:0;display:grid;gap:18px;counter-reset:e}
+.tetapes li{counter-increment:e}
+.tetapes p{margin:8px 0 0;padding-left:34px;position:relative;font-size:16px;line-height:1.4}
+.tetapes p::before{content:counter(e);position:absolute;left:0;top:-1px;width:24px;height:24px;border:1.25px solid var(--trait);border-radius:50%;background:light-dark(#fcaa67,#5c3a28);font:700 14px/22px var(--texte);text-align:center}
+.tdessin{border:1.25px solid var(--trait);border-radius:var(--r);background:light-dark(#fffaf2,#3a2318);overflow:hidden;--o:light-dark(#2e2220,#1c110c)}
+.tdessin svg{display:block;width:100%;height:auto}
+.tdessin path{fill:none;stroke-linejoin:round}
+.tdessin .o{stroke:var(--o);stroke-width:13.5}
+.tdessin .n,.tdessin .t,.tdessin .b{stroke-width:10.7}
+.tdessin .n{stroke:light-dark(#fdf0cf,#f4ead2)}.tdessin .t{stroke:#fcaa67}.tdessin .b{stroke:#548687}
+.tdessin path.a{fill:light-dark(#e2cea4,#c9ae7c);stroke:var(--o);stroke-width:1.5}
+.tcouleurs{display:flex;align-items:center;gap:6px;margin:14px 0 0;font-size:13px}
+.tcouleurs i{width:18px;height:10px;border:1.25px solid var(--trait);border-radius:5px;background:#fcaa67}
+.tcouleurs i.b{background:#548687;margin-left:12px}
+.tsavoir{margin:14px 0 8px;padding-top:12px;border-top:1.5px dashed var(--trait);font-size:15px;line-height:1.4}
