@@ -67,10 +67,10 @@ function ouvrirSite(o) {
 
 const OUTILS = [
   {nom: 'Convertir une mesure', texte: 'Inches et centimètres', ico: 'metre', ouvrir: convertisseur},
-  {nom: 'Substituer une laine', texte: 'Trouver une laine équivalente', ico: 'yarn', lien: 'https://yarnsub.com/'},
+  {nom: 'Substituer une laine', sujet: 'laine', texte: 'Trouver une laine équivalente', ico: 'yarn', lien: 'https://yarnsub.com/'},
   {nom: 'Liste des techniques', texte: 'Abréviations anglaises et françaises', ico: 'aiguilles', ouvrir: guide},
 ];
-$('outilsListe').innerHTML = OUTILS.map((o, i) => `<li>${C.carte({titre: o.nom, texte: o.texte, lien: o.lien, vignette: C.vignette(C.icone(o.ico)), attrs: `data-outil="${i}"`})}</li>`).join('');
+$('outilsListe').innerHTML = OUTILS.map((o, i) => `<li>${C.carte({titre: o.nom, texte: o.texte, lien: o.lien, vignette: C.vignette(C.icone(o.ico), o.sujet ? `data-sujet="${o.sujet}"` : ''), attrs: `data-outil="${i}"`})}</li>`).join('');
 $('outilsListe').onclick = e => {
   const b = e.target.closest('[data-outil]'); if (!b) return;
   const o = OUTILS[b.dataset.outil];
