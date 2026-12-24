@@ -60,8 +60,6 @@
   --indice:light-dark(#86605c,#c4a99d);          /* exemple grisé dans un champ vide */
   --anglais:light-dark(#ffe98f,#6b5224);         /* abréviation anglaise, puis française */
   --francais:light-dark(#ffdcc2,#7a4630);
-  --etiquette:light-dark(#ffffff,#fdeef0);       /* étiquettes du bandeau ; la première est plus vive */
-  --etiquette-1:#bfdcf8;
   --fini:light-dark(#5a1a2b,#ffd0ab);
   --fini-texte:light-dark(#ffffff,#4a1524);
   --a-jour:#cdeccb;          /* pastille « tout est sauvegardé » */
