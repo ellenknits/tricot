@@ -1060,16 +1060,19 @@ async function renderSave(projets) {
   $('saveFichier').hidden = !NUAGE;
 }
 async function sauvegarder(ou) {
+  // La sauvegarde iCloud remplace la précédente : un carnet vide ne doit pas l'écraser.
+  if ((await etatSauvegarde()).rien) return toast('Rien à sauvegarder pour l\'instant');
   if (NUAGE && ou === 'nuage') {
     const etapes = appareil === 'android'
       ? 'Dans la feuille de partage, choisis « Drive », puis le dossier où ranger le fichier.'
-      : 'Dans la feuille de partage, choisis « Enregistrer dans Fichiers », puis « iCloud Drive » (un dossier « Tricot » par exemple).';
+      : 'Dans la feuille de partage, choisis « Enregistrer dans Fichiers », puis « iCloud Drive » (toujours le même dossier, « Tricot » par exemple). Si l\'iPhone dit que le fichier existe déjà, touche « Remplacer ».';
     if (!await ask({title: 'Sauvegarder dans ' + NUAGE, text: etapes, buttons: [{label: 'Continuer', value: true, cls: 'primary'}, cancelBtn]})) return;
   }
   toast('Préparation…');
   const data = await S.exportAll();
   data.stats = lireStats();
-  const d = new Date(), name = `tricot-${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}.json`;
+  // iCloud : toujours le même nom, pour remplacer la sauvegarde d'avant. Ailleurs : daté (Drive ne remplace pas).
+  const d = new Date(), name = ou === 'nuage' && NUAGE === 'iCloud Drive' ? 'carnet-de-tricot.json' : `tricot-${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}.json`;
   const file = new File([JSON.stringify(data)], name, {type: 'application/json'});
   const fini = () => {
     localStorage.setItem(SAUVE, JSON.stringify({t: Date.now(), ou: ou === 'nuage' && NUAGE ? NUAGE : 'fichier'}));
@@ -1091,7 +1094,7 @@ $('restore').onclick = () => {
     try {
       const data = JSON.parse(await f.text());
       if (data.app !== 'tricot') throw 0;
-      if (!await ask({title: 'Restaurer ?', text: `La sauvegarde contient ${data.projets.length} ${mot(data.projets.length, 'projet')} et ${(data.laines || []).length} ${mot((data.laines || []).length, 'laine')}. Ce qui est déjà dans ton carnet est mis à jour, le reste ne bouge pas.`, buttons: [{label: 'Restaurer', value: true, cls: 'primary'}, cancelBtn]})) return;
+      if (!await ask({title: 'Restaurer ?', text: `La sauvegarde${data.date ? ' du ' + new Date(data.date).toLocaleDateString('fr-FR', {day: 'numeric', month: 'long', year: 'numeric'}) + ' à ' + fmtHeure(data.date) : ''} contient ${data.projets.length} ${mot(data.projets.length, 'projet')} et ${(data.laines || []).length} ${mot((data.laines || []).length, 'laine')}. Ce qui est déjà dans ton carnet est mis à jour, le reste ne bouge pas.`, buttons: [{label: 'Restaurer', value: true, cls: 'primary'}, cancelBtn]})) return;
       await S.importAll(data); S.persist();
       if (data.stats && data.stats.jours) {   // on fusionne les stats sans perdre celles de ce téléphone
         const st = lireStats();
