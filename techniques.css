@@ -13,6 +13,7 @@
 .tmini .en{background:light-dark(#ffffc7,#6b4632)}
 
 /* ---------- Fiche ---------- */
+.tabrev[hidden]{display:none}
 .tabrev{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:10px;margin:0 0 12px}
 .tabrev div{padding:8px 12px;border:1.25px solid var(--trait);border-radius:var(--r);background:light-dark(#f7dcc7,#5c3a28)}
 .tabrev .en{background:light-dark(#ffffc7,#6b4632)}
@@ -29,7 +30,10 @@
 .tdessin .n,.tdessin .t,.tdessin .b{stroke-width:10.7}
 .tdessin .n{stroke:light-dark(#fdf0cf,#f4ead2)}.tdessin .t{stroke:#fcaa67}.tdessin .b{stroke:#548687}
 .tdessin path.a{fill:light-dark(#e2cea4,#c9ae7c);stroke:var(--o);stroke-width:1.5}
-.tcouleurs{display:flex;align-items:center;gap:6px;margin:14px 0 0;font-size:13px}
+.tetapes+.tcouleurs{display:flex;flex-wrap:wrap;gap:4px 16px;margin:16px 0 0;font-size:13px}
 .tcouleurs i{width:18px;height:10px;border:1.25px solid var(--trait);border-radius:5px;background:#fcaa67}
-.tcouleurs i.b{background:#548687;margin-left:12px}
-.tsavoir{margin:14px 0 8px;padding-top:12px;border-top:1.5px dashed var(--trait);font-size:15px;line-height:1.4}
+.tcouleurs i.b{background:#548687}
+.tcouleurs span{display:flex;align-items:center;gap:6px}
+.tdessin .d{fill:#f7dcc7;stroke:var(--o);stroke-width:1.5}.tdessin .ongle{fill:#fffaf2;stroke:var(--o);stroke-width:1.2}
+.tdessin .f{stroke:light-dark(#b83a24,#ff9a80);stroke-width:3.5;stroke-dasharray:7 5}.tdessin .fp{fill:light-dark(#b83a24,#ff9a80)}
+.sheet .tsavoir{margin:14px 0 8px;padding-top:12px;border-top:1.5px dashed var(--trait);font-size:15px;line-height:1.4}

@@ -13,12 +13,13 @@ class Fil{ // courbe Catmull-Rom ; t entier = point de controle
 }
 // un rang : mailles {x,tx(tete),y,c}; 9 points par maille
 const PM=9;
-function rang(ms,{g=0,d=0,h=1.85}={}){const p=[],c=[];ms.forEach((m,i)=>{const w=m.w||W,x=m.x,t=m.tx??x,y=m.y,k=m.h||h,av=ms[i-1],ap=ms[i+1],
+function rang(ms,{g=0,d=0,h=1.85}={}){const p=[],c=[];ms.forEach((m,i)=>{const w=m.w||W,x=m.x,t=m.tx??x,y=m.y,k=m.h||h,z=m.tors?-1:1,c8=m.lc||.8,av=ms[i-1],ap=ms[i+1],
     l=av?(x-av.x)/2:w/2+0,r=ap?(ap.x-x)/2:w/2;
     const lx=u=>x+(t-x)*u;
     if(!i)p.push([x-l-g,y]);
-    p.push([x-l*.62,y-H*.1],[lx(.05)-w*.13,y-H*.5],[lx(.8)-w*.35,y-H*(k-.5)],[lx(1)-w*.265,y-H*(k-.12)],[t,y-H*k],[lx(1)+w*.265,y-H*(k-.12)],[lx(.8)+w*.35,y-H*(k-.5)],[lx(.05)+w*.13,y-H*.5],[x+r*.62,y-H*.1]);
-    p.push(ap?[x+r,y+H*.06]:[x+r+d,y]);
+    const n=m.n||(m.tors?.16:.13),jg=av&&av.joint||0,jd=m.joint||0; // joint : deux boucles soudees plus haut que leur base
+    p.push([x-l*.62,y-H*(.1+jg)],[lx(.05)-w*n,y-H*.5],[lx(c8)-z*w*.35,y-H*(k-.5)],[lx(1)-z*w*.265,y-H*(k-.12)],[t,y-H*k],[lx(1)+z*w*.265,y-H*(k-.12)],[lx(c8)+z*w*.35,y-H*(k-.5)],[lx(.05)+w*n,y-H*.5],[x+r*.62,y-H*(.1+jd)]);
+    p.push(ap?[x+r,y+H*(.06-jd)]:[x+r+d,y]);
   });
   // chaque maille occupe 10 intervalles
   const fil=new Fil(p,t=>(ms[Math.min(ms.length-1,Math.floor(t/10))].c)||'n');fil.ms=ms;return fil}
@@ -30,7 +31,10 @@ function autour(fil,t,len){let a=t,b=t,s=0,p=fil.at(t);while(s<len&&a>0){a=Math.
 // Le fil neuf passe derriere les jambes du rang du dessous, puis devant sa tete :
 // tous les rangs a plat (le plus haut dessous), puis on repose le haut de chaque maille par-dessus.
 const NU=1.93,MU=8.07;
-const hauts=(r,a=NU,b=MU)=>(r.ordre||r.ms.map((_,i)=>i)).map(i=>r.trait(i*10+a,i*10+b)).join('');
+const hauts=(r,a=NU,b=MU)=>(r.ordre||r.ms.map((_,i)=>i)).map(i=>{const m=r.ms[i],t=(u,v)=>r.trait(i*10+u,i*10+v);
+  if(m.env&&a===NU)return t(0,a)+(m.env==='g'?'':t(b,10)); // maille envers : le bas passe devant, la tete du dessous reste devant
+  if(m.tors)return m.tors>0?t(a,5)+t(5,b):t(5,b)+t(a,5); // tors 1 : le brin parti de droite est devant ; -1 : celui de gauche
+  return t(a,b)}).join('');
 const tissu=rs=>[...rs].reverse().map(r=>r.trait()).join('')+rs.slice(1).map(r=>hauts(r)).join('');
 function aiguille(x1,y1,x2,y2,e=15,cl='a'){ // pointe en (x2,y2)
   const a=Math.atan2(y2-y1,x2-x1),n=[-Math.sin(a)*e/2,Math.cos(a)*e/2],u=[Math.cos(a),Math.sin(a)],P=26,b=[x2-u[0]*P,y2-u[1]*P],q=(p,s,k=0,m=1)=>f(p[0]+n[0]*s*m-u[0]*k)+' '+f(p[1]+n[1]*s*m-u[1]*k);
