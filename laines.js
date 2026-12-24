@@ -4,30 +4,31 @@
  * La forme d'une laine est décrite en haut de store.js.
  */
 'use strict';
-window.creerLaines = ({$, esc, mot, toast, cocherTout, ask, cancelBtn, feuille, fermerFeuille, reduire, connecter, ravErreur, noterModif, visible}) => {
-const S = window.Store, R = window.Ravelry;
+window.creerLaines = ({reduire, connecter, ravErreur, noterModif, visible}) => {
+const S = window.Store, R = window.Ravelry, C = window.Composants;
+const {$, esc, mot, toast, ask, cancelBtn, feuille, fermerFeuille} = C;
 const AUSSI = 'tricot-laines-ravelry';   // dernier choix de « Ajouter aussi sur Ravelry » : oui ou non
 const CACHE = 'tricot-ravelry-stash';   // laines vues sur Ravelry : {t, liste: [{id, nom, marque, couleur, famille, photo}]}
 
 /* ---------- Couleurs : une famille par laine (nom, teinte, mots français et anglais, nom chez Ravelry) ---------- */
 const FAMILLES = [
-  ['Multicolore', 'conic-gradient(#b83a24,#efc84f,#6f8f62,#5f83ab,#a48bc0,#b83a24)', /multi|variegat|rainbow|arc.?en.?ciel/, ''],
-  ['Vert', '#6f8f62', /green|vert|moss|mousse|olive|sage|sauge|forest|for[eê]t|kaki|khaki|mint|menthe/, 'Green'],
-  ['Bleu', '#5f83ab', /blue|bleu|navy|marine|teal|canard|turquoise|jean|denim|indigo|p[eé]trole/, 'Blue'],
-  ['Violet', '#a48bc0', /blue-purple|purple|violet|lilas|lilac|lavand|lavender|prune|plum|mauve|aubergine/, 'Purple'],
-  ['Rose', '#e8a9ad', /pink|\brose\b|\brosa\b|blush|fuchsia|magenta|saumon|salmon/, 'Pink'],
-  ['Orange', '#f3a05c', /orange|abricot|apricot|rouille|rust|peach|p[eê]che|corail|coral|terracotta/, 'Orange'],
-  ['Rouge', '#b83a24', /\bred\b|rouge|bordeaux|burgundy|wine|cherry|cerise|brique|brick/, 'Red'],
-  ['Jaune', '#efc84f', /yellow|jaune|moutarde|mustard|\bgold|\bdor[eé]|curry|citron|lemon/, 'Yellow'],
-  ['Marron', '#7b5136', /brown|marron|chocolat|coffee|caf[eé]|chestnut|noisette|cognac/, 'Brown'],
-  ['Beige', '#cfae85', /beige|camel|sand|sable|\btan\b|oat|avoine|caramel/, ''],
-  ['Gris', '#a5a19c', /gr[ae]y|gris|ardoise|slate|silver|argent|charcoal|anthracite/, 'Gray'],
-  ['Noir', '#3a3636', /black|\bnoire?\b/, 'Black'],
-  ['Blanc', '#f7f1e3', /white|blanc|[eé]cru|cream|cr[eè]me|ivory|ivoire|natural|naturel|undyed/, 'White'],
+  ['Multicolore', 'var(--laine-multicolore)', /multi|variegat|rainbow|arc.?en.?ciel/, ''],
+  ['Vert', 'var(--laine-vert)', /green|vert|moss|mousse|olive|sage|sauge|forest|for[eê]t|kaki|khaki|mint|menthe/, 'Green'],
+  ['Bleu', 'var(--laine-bleu)', /blue|bleu|navy|marine|teal|canard|turquoise|jean|denim|indigo|p[eé]trole/, 'Blue'],
+  ['Violet', 'var(--laine-violet)', /blue-purple|purple|violet|lilas|lilac|lavand|lavender|prune|plum|mauve|aubergine/, 'Purple'],
+  ['Rose', 'var(--laine-rose)', /pink|\brose\b|\brosa\b|blush|fuchsia|magenta|saumon|salmon/, 'Pink'],
+  ['Orange', 'var(--laine-orange)', /orange|abricot|apricot|rouille|rust|peach|p[eê]che|corail|coral|terracotta/, 'Orange'],
+  ['Rouge', 'var(--laine-rouge)', /\bred\b|rouge|bordeaux|burgundy|wine|cherry|cerise|brique|brick/, 'Red'],
+  ['Jaune', 'var(--laine-jaune)', /yellow|jaune|moutarde|mustard|\bgold|\bdor[eé]|curry|citron|lemon/, 'Yellow'],
+  ['Marron', 'var(--laine-marron)', /brown|marron|chocolat|coffee|caf[eé]|chestnut|noisette|cognac/, 'Brown'],
+  ['Beige', 'var(--laine-beige)', /beige|camel|sand|sable|\btan\b|oat|avoine|caramel/, ''],
+  ['Gris', 'var(--laine-gris)', /gr[ae]y|gris|ardoise|slate|silver|argent|charcoal|anthracite/, 'Gray'],
+  ['Noir', 'var(--laine-noir)', /black|\bnoire?\b/, 'Black'],
+  ['Blanc', 'var(--laine-blanc)', /white|blanc|[eé]cru|cream|cr[eè]me|ivory|ivoire|natural|naturel|undyed/, 'White'],
 ];
 const SANS = 'Sans couleur';
-const teinte = f => (FAMILLES.find(x => x[0] === f) || [0, '#ded3c2'])[1];
-const uni = f => { const c = teinte(f); return c[0] === '#' ? c : '#d8b4c4'; };   // une seule couleur, pour la pelote dessinée
+const teinte = f => (FAMILLES.find(x => x[0] === f) || [0, 'var(--laine-sans)'])[1];
+const uni = f => f === 'Multicolore' ? 'var(--laine-melange)' : teinte(f);   // une seule couleur, pour la pelote dessinée
 const devine = t => { const f = FAMILLES.find(x => x[2].test(String(t || '').toLowerCase())); return f ? f[0] : ''; };
 
 /* ---------- Petits outils ---------- */
@@ -43,7 +44,7 @@ const parts = (t, cle) => {
   t.forEach(l => { const k = cle(l); if (!o.has(k)) o.set(k, []); o.get(k).push(l); });
   return [...o].map(([nom, liste]) => ({nom, liste, g: total(liste)})).sort((a, b) => b.g - a.g || b.liste.length - a.liste.length);
 };
-const pelote = c => `<svg viewBox="0 0 32 32" fill="none" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 4.6c6.4-.3 11.5 4.6 11.3 11.1-.2 6.2-5.2 10.9-11.4 10.8C9.6 26.4 4.7 21.5 4.8 15.3 5 9.4 9.9 4.9 16 4.6" fill="${c}" transform="translate(1.8 1.6)"/><g stroke="#2e2220" stroke-width="1.7"><path d="M16 4.6c6.4-.3 11.5 4.6 11.3 11.1-.2 6.2-5.2 10.9-11.4 10.8C9.6 26.4 4.7 21.5 4.8 15.3 5 9.4 9.9 4.9 16 4.6z"/><path d="M7.2 10.4c4.6 1.8 9.4 7 11.4 15.6"/><path d="M12 5.4c4 3.2 7.4 9 8.4 14.6"/><path d="M5.4 18.4c5-1.6 12.4-1.4 20.6 1.8"/><path d="M16.4 26.4c2.8 2.4 7 2.6 11 .4"/></g></svg>`;
+const pelote = c => `<svg viewBox="0 0 32 32" fill="none" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 4.6c6.4-.3 11.5 4.6 11.3 11.1-.2 6.2-5.2 10.9-11.4 10.8C9.6 26.4 4.7 21.5 4.8 15.3 5 9.4 9.9 4.9 16 4.6" style="fill:${c}" transform="translate(1.8 1.6)"/><g style="stroke:var(--pelote-trait)" stroke-width="1.7"><path d="M16 4.6c6.4-.3 11.5 4.6 11.3 11.1-.2 6.2-5.2 10.9-11.4 10.8C9.6 26.4 4.7 21.5 4.8 15.3 5 9.4 9.9 4.9 16 4.6z"/><path d="M7.2 10.4c4.6 1.8 9.4 7 11.4 15.6"/><path d="M12 5.4c4 3.2 7.4 9 8.4 14.6"/><path d="M5.4 18.4c5-1.6 12.4-1.4 20.6 1.8"/><path d="M16.4 26.4c2.8 2.4 7 2.6 11 .4"/></g></svg>`;
 
 /* ---------- Photos : une photo du téléphone passe avant celle de Ravelry ---------- */
 const urls = new Map();   // id de laine -> adresse blob:
@@ -58,7 +59,7 @@ const dessin = (l, src = image(l)) => pelote(uni(l.famille)) + (src ? `<img src=
 /* Image impossible à ouvrir : la pelote dessinée est déjà dessous. */
 document.addEventListener('error', e => { if (e.target.tagName === 'IMG' && e.target.closest('.lphoto,.lvign')) e.target.remove(); }, true);
 const vign = (l, src) => `<span class="thumb lvign">${dessin(l, src)}</span>`;
-const lignes = l => `<strong>${esc(l.nom)}</strong><span>${esc([l.marque, l.couleur].filter(Boolean).join(' · '))}</span>`;
+const lignes = l => C.texteCarte(l.nom, [l.marque, l.couleur].filter(Boolean).join(' · '));
 const quantite = l => [l.pelotes ? s(l.pelotes, 'pelote') : '', l.grammes ? poids(l.grammes) : ''].filter(Boolean).join(' · ');
 
 /* ---------- Ce qu'il y a sur Ravelry ---------- */
@@ -85,18 +86,22 @@ async function afficher(force) {
   resume(); filtres(); stock();
   majRavelry(force);
 }
-const bande = p => `<span class="bande" aria-hidden="true">${p.map(x => `<i style="flex:${x.g || x.liste.length};background:${teinte(x.nom)}"></i>`).join('')}</span>`;
-function resume() {
+/* Les trois chiffres du stash, sur la carte et en haut des stats. */
+function resumer() {
   const n = laines.length, pel = laines.reduce((a, l) => a + (l.pelotes || 0), 0);
+  return C.chiffres([[poids(total(laines)), 'de laine'], [n, mot(n, 'référence')], [nb(pel), mot(pel, 'pelote')]]);
+}
+function resume() {
+  const n = laines.length;
   $('stashVide').hidden = !!n; $('stashStats').hidden = !n;
-  if (n) $('stashStats').innerHTML = `<span class="chiffres"><span><b>${poids(total(laines))}</b><small>de laine</small></span><span><b>${n}</b><small>${mot(n, 'référence')}</small></span><span><b>${nb(pel)}</b><small>${mot(pel, 'pelote')}</small></span></span>`;
+  if (n) $('stashStats').innerHTML = resumer();
   $('stashVoir').hidden = !n;
 }
 function filtres() {
   const coul = parts(laines, fam);
   if (filtre && !coul.some(x => x.nom === filtre)) filtre = '';
   $('lFiltres').hidden = coul.length < 2; $('lRanger').hidden = $('lCherche').hidden = !laines.length;
-  $('lFiltres').innerHTML = `<button data-fam="" aria-pressed="${!filtre}">Toutes</button>` + coul.map(x => `<button data-fam="${esc(x.nom)}" aria-pressed="${filtre === x.nom}"><i style="background:${teinte(x.nom)}"></i>${esc(x.nom)}</button>`).join('');
+  $('lFiltres').innerHTML = C.filtres([{v: '', nom: 'Toutes'}, ...coul.map(x => ({v: x.nom, nom: x.nom, couleur: teinte(x.nom)}))], filtre);
 }
 function stock() {
   const mots = demande.split(/\s+/).map(simple).filter(Boolean), tri = $('lTri').value, c = lireCache();
@@ -106,20 +111,19 @@ function stock() {
     : [{nom: '', liste: v.sort(tri === 'poids' ? (a, b) => (b.grammes || 0) - (a.grammes || 0) : (a, b) => b.cree - a.cree)}];
   $('stock').innerHTML = !laines.length ? '' : !v.length ? '<p class="lvide">Aucune laine ne correspond.</p>' : groupes.map(g =>
     (g.nom ? `<h2 class="lgroupe">${esc(g.nom)}<small>${s(g.liste.length, 'laine')} · ${poids(g.g)}</small></h2>` : '') +
-    `<ul class="lgrille">${g.liste.map(l => `<li><button data-id="${esc(l.id)}"><span class="lphoto" style="background:${uni(l.famille)}55">${dessin(l)}${surRavelry(l, c) ? '<span class="rpast" role="img" aria-label="Aussi sur Ravelry">R</span>' : ''}</span><strong>${esc(l.nom)}</strong><span class="li">${esc(l.couleur || l.marque || '')}</span><span class="li">${l.grammes ? poids(l.grammes) : quantite(l)}</span>${window.Mouvement.marque}</button></li>`).join('')}</ul>`).join('');
+    `<ul class="lgrille">${g.liste.map(l => `<li><button data-id="${esc(l.id)}"><span class="lphoto" style="--teinte:${uni(l.famille)}">${dessin(l)}${surRavelry(l, c) ? '<span class="rpast" role="img" aria-label="Aussi sur Ravelry">R</span>' : ''}</span><strong>${esc(l.nom)}</strong><span class="li">${esc(l.couleur || l.marque || '')}</span><span class="li">${l.grammes ? poids(l.grammes) : quantite(l)}</span>${window.Mouvement.marque}</button></li>`).join('')}</ul>`).join('');
 }
 
 /* ---------- Stats ---------- */
 function stats() {
-  const T = total(laines), n = laines.length, pel = laines.reduce((a, l) => a + (l.pelotes || 0), 0), c = lireCache();
+  const T = total(laines), n = laines.length, c = lireCache();
   const coul = parts(laines, fam), marq = parts(laines, l => l.marque || 'Sans marque');
   const part = x => Math.round((T ? x.g / T : x.liste.length / n) * 100) + ' %';
-  const maxi = Math.max(...marq.map(x => T ? x.g : x.liste.length));
   const deux = c ? laines.filter(l => surRavelry(l, c)).length : 0;
-  feuille(`<h2>Mon stash en chiffres</h2><div class="chiffres"><div><b>${poids(T)}</b><small>de laine</small></div><div><b>${n}</b><small>${mot(n, 'référence')}</small></div><div><b>${nb(pel)}</b><small>${mot(pel, 'pelote')}</small></div></div>
-    <h3>Par couleur</h3>${bande(coul)}<ul class="legende">${coul.map(x => `<li><i style="background:${teinte(x.nom)}"></i>${esc(x.nom)}<b>${part(x)}</b></li>`).join('')}</ul>
-    <h3>Par marque</h3><ul class="barres">${marq.map(x => `<li><div><span>${esc(x.nom)}</span><b>${T ? poids(x.g) : s(x.liste.length, 'laine')}</b></div><span class="bar"><i style="width:${(T ? x.g : x.liste.length) / maxi * 100}%"></i></span></li>`).join('')}</ul>
-    ${c ? `<h3>Avec Ravelry</h3><div class="chiffres"><div><b>${deux}</b><small>aux deux endroits</small></div><div><b>${manquantes(c).length}</b><small>seulement sur Ravelry</small></div><div><b>${n - deux}</b><small>seulement dans ton carnet</small></div></div>` : ''}
+  feuille(`<h2>Mon stash en chiffres</h2>${resumer()}
+    <h3>Par couleur</h3>${C.parts(coul.map(x => ({nom: x.nom, v: x.g || x.liste.length, dire: part(x), couleur: teinte(x.nom)})))}
+    <h3>Par marque</h3>${C.barres(marq.map(x => ({nom: x.nom, v: T ? x.g : x.liste.length, dire: T ? poids(x.g) : s(x.liste.length, 'laine')})))}
+    ${c ? `<h3>Avec Ravelry</h3>${C.chiffres([[deux, 'aux deux endroits'], [manquantes(c).length, 'seulement sur Ravelry'], [n - deux, 'seulement dans ton carnet']])}` : ''}
     <div class="btns" style="margin-top:22px"><button id="lFermer" class="big">Fermer</button></div>`);
   $('lFermer').onclick = fermerFeuille;
 }
@@ -133,10 +137,10 @@ async function importer() {
   $('toast').classList.remove('on');
   const c = lireCache(), m = manquantes(c);
   if (!m.length) return toast(c.liste.length ? 'Tout ton stash Ravelry est déjà ici' : 'Ton stash Ravelry est vide', !!c.liste.length);
-  feuille(`<button class="lretour" id="lRet">‹ Retour</button><h2>Importer de Ravelry</h2><p>Décoche ce que tu ne veux pas dans ton carnet.</p>${m.length > 1 ? `<label class="igroupe"><h3>Laines <small>${m.length}</small></h3><span>Tout</span><input id="lTout" type="checkbox" aria-label="Tout cocher"></label>` : ''}<ul class="choix">${m.map(x => `<li><label>${vign(x, x.photo)}<span class="ct">${lignes(x)}</span><input type="checkbox" value="${esc(x.id)}" checked aria-label="${esc(x.nom)}"></label></li>`).join('')}</ul><div class="btns ibas"><button id="lOk" class="big primary"></button></div>`);
+  feuille(`<button class="lretour" id="lRet">‹ Retour</button><h2>Importer de Ravelry</h2><p>Décoche ce que tu ne veux pas dans ton carnet.</p>${C.titreGroupe('Laines', m.length, 'id="lTout"')}${C.choix(m.map(x => C.ligneCase(`value="${esc(x.id)}"`, x.nom, vign(x, x.photo) + lignes(x))))}<div class="btns ibas"><button id="lOk" class="big primary"></button></div>`);
   $('lRet').onclick = chercher;
   const b = $('lOk'), cases = [...$('dlgBody').querySelectorAll('.choix input')], tout = $('lTout');
-  const maj = () => { if (tout) cocherTout(tout, cases); const n = cases.filter(i => i.checked).length; b.disabled = !n; b.textContent = n ? 'Importer ' + s(n, 'laine') : 'Rien à importer'; };
+  const maj = () => { if (tout) C.cocherTout(tout, cases); const n = cases.filter(i => i.checked).length; b.disabled = !n; b.textContent = n ? 'Importer ' + s(n, 'laine') : 'Rien à importer'; };
   cases.forEach(i => { i.onchange = maj; }); maj();
   if (tout) tout.onchange = () => { cases.forEach(i => { i.checked = tout.checked; }); maj(); };
   b.onclick = async () => {
@@ -173,7 +177,6 @@ const vierge = () => { neuf = null; reprise = null; cherche = {q: '', res: []}; 
 const recommencer = () => { vierge(); chercher(); };
 const enTete = (n, retour = true) => `<div class="lhaut">${retour ? '<button class="lretour" id="lRet">‹ Retour</button>' : ''}<button class="lretour" id="lZero"${n === 1 ? ' hidden' : ''}>Recommencer</button></div><span class="letape">Étape ${n} sur 3</span>`;
 const brancherZero = () => { $('lZero').onclick = recommencer; };
-const ligneChoix = (attr, i, contenu) => `<li><button data-${attr}="${i}">${contenu}</button></li>`;
 function chercher() {
   reprise = chercher; photoNeuf = null;
   neuf = {nom: '', marque: '', couleur: '', famille: '', pelotes: 1, grammes: null, parPelote: null, photo: '', ravelry: {id: null, yarn: null}, couleurs: []};
@@ -182,7 +185,7 @@ function chercher() {
   feuille(`<span class="letape">Étape 1 sur 3</span><h2>Quelle laine&nbsp;?</h2><label for="lq">Nom ou marque</label><input id="lq" type="text" value="${esc(cherche.q)}" placeholder="Ex. kid silk" autocomplete="off" autocorrect="off"><p id="lEtat" class="hint" role="status"></p><ul id="lRes" class="choix"></ul><div class="btns"><button id="lMain" class="big">Je ne la trouve pas, je la saisis</button>${boutonImport()}</div>`);
   brancherImport();
   let minuteur, tour = 0;
-  const montrerRes = () => { $('lRes').innerHTML = cherche.res.map((y, i) => ligneChoix('y', i, `${vign(y, y.photo)}<span class="ct">${lignes(y)}</span>`)).join(''); };
+  const montrerRes = () => { $('lRes').innerHTML = cherche.res.map((y, i) => C.ligneChoix(`data-y="${i}"`, `${vign(y, y.photo)}${lignes(y)}`)).join(''); };
   montrerRes();
   $('lq').oninput = () => {
     clearTimeout(minuteur); const q = $('lq').value.trim(), t = ++tour; cherche.q = q;
@@ -246,7 +249,7 @@ function couleur(attente) {
 /* Couleurs connues de Ravelry pour cette laine : les plus tricotées d'abord, puis filtrées par ce qu'on écrit. */
 function couleurs() {
   const q = simple($('lCoul').value), v = neuf.couleurs.filter(c => simple(c).includes(q) && c !== neuf.couleur).slice(0, q ? 12 : 6);
-  $('lCouls').innerHTML = v.map(c => ligneChoix('c', esc(c), `<span class="ct"><strong>${esc(c)}</strong></span>`)).join('');
+  $('lCouls').innerHTML = v.map(c => C.ligneChoix(`data-c="${esc(c)}"`, C.texteCarte(c))).join('');
 }
 /* Pelotes, poids et photo : même bloc pour l'ajout et la modification. Renvoie une fonction qui donne la nouvelle photo, ou null. */
 const champs = (l, blob) => `<label>Nombre de pelotes</label><div class="pelotes"><button type="button" id="lMoins" class="big" aria-label="Une pelote de moins">−</button><b id="lNb" aria-live="polite">${nb(l.pelotes || 0)}</b><button type="button" id="lPlus" class="big" aria-label="Une pelote de plus">+</button></div>
@@ -278,7 +281,7 @@ function details() {
   if (neuf.grammes == null && neuf.parPelote) neuf.grammes = Math.round(neuf.pelotes * neuf.parPelote);
   reprise = details;
   const enLigne = R.pret && R.connecte(), lie = !!neuf.ravelry.yarn;
-  feuille(`${enTete(3)}<div class="choisi">${vign(neuf, neuf.photo)}<span class="ct">${lignes(neuf)}</span></div>${champs(neuf, photoNeuf)}
+  feuille(`${enTete(3)}<div class="choisi">${vign(neuf, neuf.photo)}${lignes(neuf)}</div>${champs(neuf, photoNeuf)}
     ${enLigne ? `<label class="lbascule"><span>Ajouter aussi sur Ravelry<small>${lie ? 'Avec la couleur, les pelotes, le poids et la photo' : 'Possible seulement pour une laine trouvée par la recherche'}</small></span><input id="lAussi" type="checkbox" role="switch" ${lie && localStorage.getItem(AUSSI) !== 'non' ? 'checked' : ''} ${lie ? '' : 'disabled'}></label>` : ''}
     <div class="btns"><button id="lFin" class="big primary">Ajouter</button><button id="lEncore" class="big">Ajouter, puis une autre</button></div>`);
   brancherZero();
@@ -302,7 +305,7 @@ function details() {
 function fiche(l) {
   const sur = surRavelry(l, lireCache());
   const infos = [['Poids', l.grammes ? poids(l.grammes) : ''], ['Pelotes', l.pelotes ? s(l.pelotes, 'pelote') : ''], ['Couleur', l.famille], ['Bain', l.bain], ['Notes', l.notes], ['Ravelry', sur ? 'Aussi dans ton stash' : 'Dans ton carnet seulement']].filter(x => x[1]);
-  feuille(`<div class="choisi">${vign(l)}<span class="ct">${lignes(l)}</span></div><dl class="fichel">${infos.map(([k, v]) => `<dt>${k}</dt><dd>${esc(v)}</dd>`).join('')}</dl>
+  feuille(`<div class="choisi">${vign(l)}${lignes(l)}</div><dl class="fichel">${infos.map(([k, v]) => `<dt>${k}</dt><dd>${esc(v)}</dd>`).join('')}</dl>
     <div class="btns"><button id="lModif" class="big primary">Modifier</button>${!sur && l.ravelry.yarn && R.pret && R.connecte() ? '<button id="lEnvoi" class="big">Ajouter aussi sur Ravelry</button>' : ''}${sur && !l.ravelry.photo && (l.aPhoto || l.ravelry.photo === false && l.photo) && R.pret && R.connecte() ? '<button id="lEnvPh" class="big">Envoyer la photo sur Ravelry</button>' : ''}<button id="lSuppr" class="link">Supprimer</button></div>`);
   $('lModif').onclick = () => modifier(l);
   $('lSuppr').onclick = () => supprimer(l);
@@ -382,7 +385,7 @@ $('stashVoir').onclick = stats;
 $('lAjouter').onclick = () => (reprise || chercher)();
 $('lCherche').oninput = e => { demande = e.target.value; stock(); };
 $('lTri').onchange = stock;
-$('lFiltres').onclick = e => { const b = e.target.closest('[data-fam]'); if (!b) return; filtre = b.dataset.fam; $('lFiltres').querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', x === b)); stock(); window.Mouvement.derouler($('stock').querySelectorAll('.lgroupe,.lgrille li')); };
+C.brancherFiltres($('lFiltres'), v => { filtre = v; filtres(); stock(); return $('stock').querySelectorAll('.lgroupe,.lgrille li'); });
 $('stock').onclick = e => { const b = e.target.closest('[data-id]'); if (b) fiche(laines.find(l => l.id === b.dataset.id)); };
 
 return {afficher, oublierRavelry: () => localStorage.removeItem(CACHE)};

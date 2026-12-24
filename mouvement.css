@@ -1,60 +1,79 @@
-/* Mouvements (mouvement.js). Chargé en dernier. Tout reste court et léger : 150 à 340 ms. */
-:root{--doux:cubic-bezier(.32,.72,0,1)}
+/* Mouvements des composants (avec mouvement.js). Chargé en dernier. Tout reste court et léger : 150 à 340 ms.
+   Un élément qui se touche prend l'une de ces quatre réponses, et aucune autre :
+   il s'enfonce (il a une ombre pleine), il se tasse (carte, filtre, vignette), il pâlit (texte seul), il se colore (ligne d'un menu). */
+:root{--doux-mvt:cubic-bezier(.32,.72,0,1)}
 
 /* ---------- Sous le doigt ---------- */
-.pcard,.addcard,.filtres button,.lgrille .lphoto,.tabbar button,.hdrbtn,.x,.link{transition:scale .22s var(--doux),opacity .15s}
-.swipe .pcard{transition:transform .34s var(--doux),scale .22s var(--doux)}
-.swipe:not(.tire) .pcard:active,.addcard:active{scale:.98}
-.filtres button:active{scale:.95}
+/* 1. S'enfonce */
+.big,.go,.outils button,.statut,#photos button,.rbtns .primary{transition:translate .08s,box-shadow .08s}
+:is(.big,.go,.outils button,.statut,#photos button):active{translate:2px 2px;box-shadow:none}
+.plus{transition:translate .08s,box-shadow .08s}
+.plus:active{translate:3px 3px;box-shadow:1px 1px 0 var(--trait)}
+/* 2. Se tasse */
+.pcard,.addcard,.filtres button,.lphoto,.tabbar button,.choix :is(button,label),.familles button{transition:scale .22s var(--doux-mvt)}
+.swipe .pcard{transition:transform .34s var(--doux-mvt),scale .22s var(--doux-mvt)}
+:is(:not(.swipe)>.pcard,.swipe:not(.tire) .pcard,.addcard,.choix :is(button,label)):active{scale:.98}
+.filtres button:active,.tabbar button:active,.familles button:active{scale:.95}
 .lgrille button:active .lphoto{scale:.96}
-.hdrbtn:active,.x:active,.link:active{opacity:.45}
-.outils button,.go{transition:transform .08s,box-shadow .08s}
-.outils button:active{transform:translate(2px,2px);box-shadow:none}
-/* Le doigt va de haut en bas : Safari. De gauche à droite : c'est nous. */
-.pcard,#proj-view,#guide-view{touch-action:pan-y}
+/* 3. Pâlit */
+.hdrbtn,.x,.link,.lretour,.ravlink,.tj-x,#notes .t button,.rbtns button:not(.primary),.tab:not(.on){transition:opacity .15s}
+:is(.hdrbtn,.x,.link,.lretour,.ravlink,.tj-x,#notes .t button,.rbtns button:not(.primary),.tab:not(.on)):active{opacity:.45}
+/* 4. Se colore */
+.btns.menu .big:active{translate:none;background:var(--doux)}
 
-/* ---------- Onglets Notes / Photos : l'étiquette est à part, pour pouvoir glisser ---------- */
-.tab{isolation:isolate}
-.tab.on{background:none;border-color:transparent}
-.tab.on::before{content:"";position:absolute;z-index:-1;inset:calc(-1*var(--fin));background:var(--vert);border:var(--fin) solid var(--chocolat);border-radius:var(--r)}
+.bar i{transition:width .2s}
+.lbascule input,.lbascule input::after{transition:background .15s,transform .15s}
+#toast{transition:.25s}
+.rappel{transition:.3s}
+.tirer{transition:transform .25s}
+.tirer.tourne .ico{animation:tourne .8s linear infinite}
+.site .ico{animation:tourne 1.6s linear infinite}
+@keyframes tourne{to{transform:rotate(360deg)}}
+/* Attire l'œil sur la carte où on vient d'arriver */
+.flash{animation:flash 1.4s ease}
+@keyframes flash{0%,60%{box-shadow:0 0 0 4px var(--agir)}100%{box-shadow:0 0 0 0 transparent}}
+/* Le doigt va de haut en bas : Safari. De gauche à droite : c'est nous. */
+.pcard,.page,.sheet:has(.lretour){touch-action:pan-y}
 
 /* ---------- Feuille du bas et photo en grand ---------- */
 @keyframes fond{from{background-color:transparent}}
 @keyframes monte{from{transform:translateY(100%)}}
 @keyframes zoom{from{opacity:0;scale:.96}}
 .dlg{animation:fond .24s ease-out}
-.dlg .sheet{animation:monte .34s var(--doux);transition:transform .3s var(--doux)}
+.dlg .sheet{animation:monte .34s var(--doux-mvt);transition:transform .3s var(--doux-mvt)}
 .dlg.fantome,.dlg.fantome .sheet{animation:none;pointer-events:none}
-.viewer{animation:zoom .24s var(--doux)}
+.viewer{animation:zoom .24s var(--doux-mvt)}
 
-/* ---------- Passage entre la liste et un projet ---------- */
-#copie{position:fixed;inset:0;z-index:4;overflow:hidden;background:var(--bg);pointer-events:none}
-#copie::before{content:"";position:absolute;top:0;left:0;right:0;height:max(var(--safe-t),2px);background:var(--band);z-index:4}
+/* ---------- Page ouverte par-dessus un onglet : elle entre par la droite, et repart en glissant ---------- */
+#copie{position:fixed;inset:0;z-index:4;overflow:hidden;background:var(--fond);pointer-events:none}
+#copie::before{content:"";position:absolute;top:0;left:0;right:0;height:max(var(--safe-t),2px);background:var(--bandeau);z-index:4}
 #copie .defile{position:absolute;inset:0;overflow:hidden}
 #copie .tabbar{position:absolute}
-#copie .voile{position:absolute;inset:0;z-index:9;background:#2e2220;opacity:0}
+#copie .voile{position:absolute;inset:0;z-index:9;background:var(--voile-page);opacity:0}
 /* Pendant le retour, la page est une feuille opaque posée sur l'écran d'où elle vient. La barre du bas, si elle est là, ne bouge pas */
-body.glisse :is(#proj-view,#guide-view){position:relative;z-index:6;background:var(--bg);min-height:100vh}
+body.glisse .page:not([hidden]){position:relative;z-index:6;background:var(--fond);min-height:100vh}
 body.glisse #top{z-index:7}
 body.glisse>#tabbar{z-index:8}
-body.glisse :is(#proj-view,#guide-view,#top){box-shadow:calc(-1*var(--fin)) 0 0 var(--trait);will-change:transform}
+body.glisse :is(.page,#top){box-shadow:calc(-1*var(--fin)) 0 0 var(--trait);will-change:transform}
 
 /* ---------- Petite sensation dans la main (voir mouvement.js) ---------- */
 #tic{position:fixed;top:0;left:0;z-index:-1;margin:0;opacity:0;pointer-events:none}
 .tic{position:absolute;inset:0;z-index:3;margin:0;touch-action:inherit;cursor:pointer}
-:is(.big,.plus,.go,.link,.outils button,.addcard,.lgrille button):has(>.tic){position:relative}
+:is(button,.big):has(>.tic){position:relative}
 
 /* ---------- Mini écran d'ouverture (index.html, leverRideau dans app.js) ---------- */
-#ouverture{position:fixed;inset:0;z-index:50;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;padding-bottom:6vh;background:var(--band);color:light-dark(var(--chocolat),var(--creme))}
+#ouverture{position:fixed;inset:0;z-index:50;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;padding-bottom:6vh;background:var(--bandeau);color:var(--encre)}
 #ouverture svg{width:190px;height:auto;overflow:visible}
-#ouverture p{margin:0;font:800 22px/1.2 var(--titre);letter-spacing:-.02em;font-variation-settings:"SOFT" 100,"WONK" 0;animation:ouvre-titre .45s .12s var(--doux) backwards}
-#ouverture .fil{stroke:var(--terracotta);stroke-width:3;stroke-dasharray:100 120;animation:ouvre-fil .8s var(--doux) backwards}
-#ouverture .fond{fill:#efc58a}
+#ouverture p{margin:0;font:800 22px/1.2 var(--titre);letter-spacing:-.02em;font-variation-settings:"SOFT" 100,"WONK" 0;animation:ouvre-titre .45s .12s var(--doux-mvt) backwards}
+#ouverture .fil{stroke:var(--agir);stroke-width:3;stroke-dasharray:100 120;animation:ouvre-fil .8s var(--doux-mvt) backwards}
+#ouverture .fond{fill:var(--dessin-aplat-2)}
 #ouverture .tour{stroke:currentColor;stroke-width:2.2}
-#ouverture .roule{animation:ouvre-roule .8s var(--doux) backwards}
-#ouverture .tourne{transform-origin:134px 48px;animation:ouvre-tourne .8s var(--doux) backwards}
+#ouverture .roule{animation:ouvre-roule .8s var(--doux-mvt) backwards}
+#ouverture .tourne{transform-origin:134px 48px;animation:ouvre-tourne .8s var(--doux-mvt) backwards}
 #ouverture.fini *{animation:none}
 @keyframes ouvre-fil{from{stroke-dashoffset:102}}
 @keyframes ouvre-roule{from{transform:translateX(-112px)}}
 @keyframes ouvre-tourne{from{transform:rotate(-235deg)}}
 @keyframes ouvre-titre{from{opacity:0;transform:translateY(6px)}}
+
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}:active{translate:none!important;scale:none!important}}

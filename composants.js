@@ -1,0 +1,323 @@
+/*
+ * Les composants du carnet : ce qu'ils contiennent, et surtout comment ils se comportent. Toutes les pages passent par ici,
+ * pour que les gestes et les animations soient les mêmes partout. Leur dessin est dans composants.css, leurs mouvements dans mouvement.js.
+ *
+ *   Message       toast(texte, reussite)
+ *   Feuille       ask({titre…}) pour une question, feuille(html) pour un contenu libre. Tirer vers le bas ferme ;
+ *                 s'il y a un bouton « ‹ Retour » (.lretour), glisser vers la droite revient à l'étape d'avant.
+ *   Page          gestes({page}) : glisser vers la droite revient à l'écran d'avant, la page suit le doigt.
+ *   Carte         carte({…}) ; carteGlissante({…}) ajoute deux actions découvertes en glissant vers la gauche.
+ *   Listes        filtres, choix, chiffres, barres, parts.
+ *
+ * Tout texte passé à un composant est échappé ici, sauf les champs nommés `html` ou `vignette`.
+ */
+'use strict';
+window.Composants = (() => {
+const M = window.Mouvement;
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+/* Accord en français : le mot prend un « s » à partir de 2 (0 rang, 1 rang, 1,5 pelote, 2 rangs). */
+const mot = (n, m) => m + (Math.abs(+n) >= 2 ? 's' : '');
+
+/* ---------- Message ---------- */
+let toastT;
+/* `ok` : c'est une réussite, on ajoute la coche verte. */
+function toast(msg, ok) {
+  const t = $('toast'); t.textContent = msg; t.classList.toggle('ok', !!ok); t.classList.add('on');
+  clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove('on'), Math.max(2200, msg.length * 60));   // un long message reste plus longtemps
+}
+
+/* ---------- Outils communs aux gestes ---------- */
+/* Vitesse du doigt en px/ms sur les 90 dernières millisecondes : un petit coup vif suffit, sans aller au bout du geste. */
+function vitesse() {
+  const pts = [];
+  return {
+    note(x) { const t = performance.now(); pts.push({x, t}); while (pts.length > 2 && t - pts[0].t > 90) pts.shift(); },
+    lire() { const a = pts[0], b = pts[pts.length - 1]; return !a || b.t === a.t || performance.now() - b.t > 90 ? 0 : (b.x - a.x) / (b.t - a.t); }
+  };
+}
+/* Revenir en arrière : un tiers de la largeur, ou un petit coup vif. Pareil pour une page et pour une étape dans une feuille. */
+const assezPourRevenir = (dx, v) => v > .35 || (v > -.2 && dx > innerWidth * .33);
+/* Après un glissement, ignore le clic que le navigateur enverrait dans la foulée. Safari n'en envoie souvent aucun :
+ * on n'attend pas plus longtemps, sinon c'est le toucher suivant qui serait perdu. */
+function avalerClic(el) {
+  const non = ev => { ev.stopPropagation(); ev.preventDefault(); };
+  el.addEventListener('click', non, {once: true, capture: true});
+  setTimeout(() => el.removeEventListener('click', non, {capture: true}), 80);
+}
+/* Tirer vers le bas pour fermer : feuille du bas et photo en grand.
+ * `peut(e)` : le geste peut partir d'ici ; `versDroite` (facultatif) : ce que fait un glissement vers la droite. */
+function tirerPourFermer(el, {peut, ferme, versDroite}) {
+  let g = null;
+  el.addEventListener('touchstart', e => {
+    const t = e.touches[0];
+    g = e.touches.length === 1 ? {x: t.clientX, y: t.clientY, d: 0, v: vitesse(), peut: peut(e), droite: versDroite && versDroite(e), cible: e.target, sens: null} : null;
+    if (g) g.v.note(0);
+  }, {passive: true});
+  el.addEventListener('touchmove', e => {
+    if (!g) return;
+    const dx = e.touches[0].clientX - g.x, dy = e.touches[0].clientY - g.y;
+    if (!g.sens) {
+      if (Math.abs(dx) < 8 && Math.abs(dy) < 8) return;
+      if (dx > Math.abs(dy) && g.droite) g.sens = 'h';
+      else if (dy > 8 && dy > Math.abs(dx) && g.peut()) g.sens = 'v';
+      else { g = null; return; }
+    }
+    if (e.cancelable) e.preventDefault();
+    g.d = Math.max(0, g.sens === 'h' ? dx : dy); g.v.note(g.d);
+    if (g.sens === 'h') g.droite.suit(g.d);
+    else { el.style.transition = 'none'; el.style.transform = `translateY(${g.d}px)`; }
+  }, {passive: false});
+  const finir = annule => {
+    if (!g || !g.sens) { g = null; return; }
+    const {d, sens, droite, cible} = g, v = g.v.lire(); g = null;
+    if (sens === 'h') droite.lache(!annule && assezPourRevenir(d, v), d);   // avant avalerClic, qui bloquerait aussi son click()
+    avalerClic(cible);
+    if (sens === 'h') return;
+    el.style.transition = '';
+    if (!annule && (d > 110 || (d > 24 && v > .5))) ferme(d); else el.style.transform = '';
+  };
+  el.addEventListener('touchend', () => finir(false));
+  el.addEventListener('touchcancel', () => finir(true));
+}
+
+/* ---------- Feuille du bas ----------
+ * La page dessous ne bouge plus. On ferme avec la croix, en touchant le fond, ou en tirant la feuille vers le bas. */
+const dlg = $('dlg'), corps = $('dlgBody'), bas = $('dlgBtns'), sheet = dlg.firstElementChild;
+let fermerDlg = null, pageY = 0, versArriere = false;
+function bloquerPage(on) {
+  const b = document.body;
+  if (on && b.style.position !== 'fixed') { pageY = window.scrollY; Object.assign(b.style, {position: 'fixed', top: -pageY + 'px', left: '0', right: '0'}); }
+  else if (!on && b.style.position === 'fixed') { Object.assign(b.style, {position: '', top: '', left: '', right: ''}); window.scrollTo(0, pageY); }
+}
+/* Montre la feuille. Si elle était déjà là, on change d'étape : le contenu arrive de la droite, ou de la gauche quand on revient. */
+function montrerFeuille() {
+  const etape = !dlg.hidden;
+  M.oublierFantome();
+  dlg.hidden = false; bloquerPage(true);
+  sheet.scrollTop = 0; sheet.style.transform = corps.style.transform = corps.style.opacity = '';
+  if (etape) M.arrive(corps, versArriere ? -24 : 24);
+  versArriere = false;
+}
+function cacherFeuille() { M.sortirFeuille(dlg); dlg.hidden = true; bloquerPage(false); fermerDlg = null; dlg.onkeydown = null; }
+/* Une question. Rend la valeur du bouton touché (ou les champs), null si on ferme sans choisir.
+ * Un bouton avec `act` lance act() tout de suite (dans le geste) sans fermer. Plus de trois boutons : un menu. */
+function ask({title = '', text = '', html = '', fields = [], buttons = [{label: 'OK', value: true, cls: 'primary'}]}) {
+  return new Promise(res => {
+    corps.innerHTML = (title ? `<h2>${esc(title)}</h2>` : '') + (text ? `<p>${esc(text)}</p>` : '') + html +
+      fields.map((f, i) => `<label for="f${i}">${esc(f.label)}</label><input id="f${i}" type="${f.type || 'text'}" ${f.type === 'number' ? 'inputmode="numeric" min="0"' : ''} value="${esc(f.value ?? '')}" placeholder="${esc(f.placeholder || '')}" autocomplete="off" autocapitalize="${f.type === 'url' ? 'off' : 'sentences'}">`).join('');
+    bas.classList.toggle('menu', buttons.length > 3);
+    bas.innerHTML = buttons.map((b, i) => `<button class="big ${b.cls || ''}" data-i="${i}">${esc(b.label)}</button>`).join('');
+    M.sensible(...bas.querySelectorAll('.primary'));
+    montrerFeuille();
+    const first = $('f0'); if (first) setTimeout(() => { first.focus(); first.select && first.select(); }, 340);   // une fois la feuille montée, sinon iOS fait défiler la page vers le champ
+    const done = v => { cacherFeuille(); bas.onclick = corps.onclick = null; res(v); };
+    fermerDlg = () => done(null);
+    /* Un élément data-pick dans le contenu choisit sa valeur (listes à toucher). */
+    corps.onclick = e => { const b = e.target.closest('[data-pick]'); if (b) done(b.dataset.pick); };
+    const vals = () => fields.map((f, i) => $('f' + i).value);
+    bas.onclick = e => {
+      const b = e.target.closest('button'); if (!b) return;
+      const bt = buttons[+b.dataset.i];
+      if (bt.act) return bt.act();
+      done(bt.value === false || bt.value == null ? null : (fields.length ? vals() : bt.value));
+    };
+    dlg.onkeydown = e => {
+      if (e.key === 'Escape') done(null);
+      else if (e.key === 'Enter' && fields.length) { e.preventDefault(); done(vals()); }
+    };
+  });
+}
+const cancelBtn = {label: 'Annuler', value: false};
+/* Un contenu libre : les boutons sont dans le contenu. Rappeler feuille() change d'étape sans refermer. */
+function feuille(html) {
+  corps.innerHTML = html; bas.innerHTML = ''; corps.onclick = bas.onclick = null;
+  M.sensible(...corps.querySelectorAll('.big.primary'));
+  montrerFeuille();
+  dlg.onkeydown = e => { if (e.key === 'Escape') fermerFeuille(); };
+  fermerDlg = fermerFeuille;
+}
+function fermerFeuille() { cacherFeuille(); corps.innerHTML = ''; }
+const fermer = () => { if (fermerDlg) fermerDlg(); };
+$('dlgX').onclick = fermer;
+dlg.addEventListener('click', e => { if (e.target === dlg) fermer(); });
+/* Le fond ne défile jamais : seul le contenu de la feuille bouge */
+dlg.addEventListener('touchmove', e => { if (!e.target.closest('.sheet')) e.preventDefault(); }, {passive: false});
+/* « ‹ Retour » : l'étape d'avant arrivera par la gauche */
+corps.addEventListener('click', e => { if (e.target.closest('.lretour')) { versArriere = true; setTimeout(() => { versArriere = false; }); } }, {capture: true});
+tirerPourFermer(sheet, {
+  peut: e => { const poignee = !!e.target.closest('.poignee'), haut = sheet.scrollTop <= 0; return () => poignee || (haut && sheet.scrollTop <= 0); },
+  ferme: fermer,   // la copie de la feuille finit la descente
+  versDroite: e => {
+    const b = corps.querySelector('.lretour:not(#lZero):not(:disabled)');
+    if (!b || (e.target === document.activeElement && e.target.matches('input,textarea'))) return null;   // dans un champ où on écrit, le doigt déplace le curseur
+    return {
+      suit: d => { corps.style.transform = `translateX(${d}px)`; corps.style.opacity = 1 - Math.min(.6, d / innerWidth); },
+      lache: (ok, d) => {
+        if (ok) return b.click();
+        corps.style.transform = corps.style.opacity = ''; M.anime(corps, [{transform: `translateX(${d}px)`}, {transform: 'none'}], 220);
+      }};
+  }});
+
+/* ---------- Photo en grand : tirer vers le bas la referme ---------- */
+function photoEnGrand(el, ferme) {
+  tirerPourFermer(el, {peut: () => () => true, ferme: async d => {
+    await M.anime(el, [{transform: `translateY(${d}px)`}, {transform: 'translateY(100%)'}], 220, {fill: 'forwards'});
+    el.style.transform = ''; ferme(); el.getAnimations && el.getAnimations().forEach(a => a.cancel());
+  }});
+}
+
+/* ---------- Cartes ---------- */
+const PELOTE = '<i class="ico yarn def" aria-hidden="true"></i>';
+const icone = n => `<i class="ico ${n} def" aria-hidden="true"></i>`;
+const vignette = (html, attrs = '') => `<span class="thumb" ${attrs}>${html}</span>`;
+const texteCarte = (titre, texte) => `<span class="ct"><strong>${esc(titre)}</strong>${texte ? `<span>${esc(texte)}</span>` : ''}</span>`;
+/* Une carte qui ouvre quelque chose. Avec `lien`, un vrai lien vers un autre site : depuis l'écran d'accueil, iOS l'ouvre par-dessus
+ * l'application, avec un bouton pour revenir. Pas de sensation dessus : son étiquette prendrait le toucher à la place du lien. */
+const carte = ({titre, texte, vignette: v = '', attrs = '', lien}) => lien
+  ? `<a class="pcard" href="${esc(lien)}" target="_blank" rel="noopener" ${attrs}>${v}${texteCarte(titre, texte)}</a>`
+  : `<button class="pcard" ${attrs}>${v}${texteCarte(titre, texte)}${M.marque}</button>`;
+/* La même, avec « Renommer » et « Supprimer » dessous. */
+const carteGlissante = ({id, ...c}) => `<li class="swipe"><div class="actions"><button class="act ren" data-ren="${esc(id)}" tabindex="-1">Renommer</button><button class="act del" data-del="${esc(id)}" tabindex="-1">Supprimer</button></div>${carte({...c, attrs: `data-id="${esc(id)}"`})}</li>`;
+
+/* ---------- Listes ---------- */
+/* Filtres : [{v: valeur, nom, n: nombre (facultatif), couleur (facultative)}]. La valeur touchée est dans data-v. */
+const filtres = (t, actif) => t.map(f => `<button data-v="${esc(f.v)}" aria-pressed="${f.v === actif}">${f.couleur ? `<i style="background:${f.couleur}"></i>` : ''}${esc(f.nom)}${f.n == null ? '' : `<small>${f.n}</small>`}</button>`).join('');
+/* Branche une rangée de filtres : elle garde sa position, et la liste se déroule. `choisir(v)` met la liste à jour et rend ses lignes. */
+function brancherFiltres(el, choisir) {
+  el.onclick = e => { const b = e.target.closest('[data-v]'); if (!b) return; const x = el.scrollLeft; M.derouler(choisir(b.dataset.v)); el.scrollLeft = x; };
+}
+const choix = (lignes, attrs = '') => `<ul class="choix" ${attrs}>${lignes.join('')}</ul>`;
+const ligneChoix = (attrs, html) => `<li><button ${attrs}>${html}</button></li>`;
+const ligneCase = (attrs, nom, html) => `<li><label>${html}<input type="checkbox" ${attrs} checked aria-label="${esc(nom)}"></label></li>`;
+/* Case « Tout » d'un groupe : cochée, vide, ou un trait quand le choix est partiel. */
+const titreGroupe = (nom, n, attrs) => `<label class="igroupe"><h3>${esc(nom)} <small>${n}</small></h3>${n > 1 ? `<span>Tout</span><input type="checkbox" ${attrs} aria-label="${esc(nom)} : tout cocher">` : ''}</label>`;
+function cocherTout(t, g) { const n = g.filter(i => i.checked).length; t.checked = n === g.length; t.indeterminate = n > 0 && n < g.length; }
+
+/* ---------- Chiffres ---------- */
+const chiffres = t => `<div class="chiffres">${t.map(([v, l]) => `<div><b>${esc(v)}</b><small>${esc(l)}</small></div>`).join('')}</div>`;
+/* [{nom, dire: « 3 h 20 », v: 200}] : la plus longue barre remplit la largeur. */
+const barres = t => { const maxi = Math.max(...t.map(x => x.v)); return `<ul class="barres">${t.map(x => `<li><div><span>${esc(x.nom)}</span><b>${esc(x.dire)}</b></div><span class="bar"><i style="width:${x.v / maxi * 100}%"></i></span></li>`).join('')}</ul>`; };
+/* [{nom, dire, v, couleur}] : une bande partagée, et sa légende. */
+const parts = t => `<span class="bande" aria-hidden="true">${t.map(x => `<i style="flex:${x.v};background:${x.couleur}"></i>`).join('')}</span><ul class="legende">${t.map(x => `<li><i style="background:${x.couleur}"></i>${esc(x.nom)}<b>${esc(x.dire)}</b></li>`).join('')}</ul>`;
+
+/* ---------- Gestes de l'écran : revenir d'une page, glisser une carte, tirer pour rafraîchir ----------
+ * `page()` rend la page ouverte par-dessus un onglet, ou null : {ecran: son id, dessous(): pose la copie de l'écran d'avant, revenir()}.
+ * `rafraichir()` : absent si le navigateur le fait déjà. */
+const LARGE_ACTIONS = 200, SEUIL_TIRER = 90;
+const etroit = () => innerWidth <= 720;   // sur grand écran la page ne couvre pas toute la largeur : retour simple
+function gestes({page, rafraichir}) {
+  let retourX = null, sur = null;   // null : pas de retour en cours ; sur : la page qui glisse
+  let enRetour = false;             // la page finit de glisser : on n'accepte plus de geste
+  const enPage = () => [$(sur.ecran), $('top')];
+  /* La page suit le doigt, l'écran d'où elle vient est déjà visible dessous et avance avec elle. */
+  function retourSuit(x) {
+    if (retourX === null) { sur = page(); sur.dessous(); document.body.classList.add('glisse'); }
+    retourX = Math.max(0, x);
+    const p = Math.min(1, retourX / innerWidth), c = $('copie');
+    enPage().forEach(el => { el.style.transform = `translateX(${retourX}px)`; });
+    c.style.transform = `translateX(${(p - 1) * 25}%)`; c.lastElementChild.style.opacity = (1 - p) * .16;
+  }
+  function ranger() { retourX = null; document.body.classList.remove('glisse'); enPage().forEach(el => { el.style.transform = ''; }); }
+  async function retourLache(ok, v = 0) {
+    const L = innerWidth, de = retourX, a = ok ? L : 0, c = $('copie'), voile = c.lastElementChild;
+    /* Plus le geste est vif, plus la fin est courte. */
+    const duree = Math.round(Math.max(160, Math.min(340, Math.abs(a - de) / Math.max(1.1, Math.abs(v)))));
+    const depart = [c.style.transform, voile.style.opacity];
+    enRetour = true;
+    try {
+      retourSuit(a);
+      await Promise.all([...enPage().map(el => M.anime(el, [{transform: `translateX(${de}px)`}, {transform: `translateX(${a}px)`}], duree)),
+        M.anime(c, [{transform: depart[0]}, {transform: c.style.transform}], duree), M.anime(voile, [{opacity: depart[1]}, {opacity: voile.style.opacity}], duree)]);
+      if (ok) await sur.revenir();
+    } finally { ranger(); enRetour = false; }
+    /* Le vrai écran est en place sous sa copie : on laisse ses photos s'afficher avant d'enlever la copie. */
+    if (ok) await new Promise(r => setTimeout(r, 90));
+    if ($('copie') === c) M.retirerCopie();
+  }
+  /* Le même retour, avec la flèche. */
+  function retour() {
+    if (enRetour) return;
+    if (M.calme() || !etroit()) return page().revenir();
+    retourSuit(0); return retourLache(true);
+  }
+  /* La page entre par la droite et recouvre l'écran d'où elle vient : le geste de retour, à l'envers. */
+  function entrer() { if (M.calme() || !etroit()) return; retourSuit(innerWidth); retourLache(false); }
+
+  let ouverte = null;   // carte glissée (actions visibles)
+  function fermerCarte() { if (!ouverte) return false; ouverte.style.transform = ''; ouverte.closest('.swipe').classList.remove('ouvert'); ouverte = null; return true; }
+
+  /* Une pelote descend sous le bandeau et tourne pendant que l'écran se met à jour. */
+  function tirer(dy) {
+    const el = $('tirer'), d = Math.min(130, dy * .55);
+    el.hidden = false; el.style.transition = 'none';
+    el.style.transform = `translate(-50%, ${d}px) rotate(${dy * 1.6}deg)`;
+    el.classList.toggle('pret', dy > SEUIL_TIRER);
+  }
+  async function lacher(ok) {
+    const el = $('tirer'); el.style.transition = '';
+    if (ok) { el.classList.add('tourne'); el.style.transform = 'translate(-50%, 70px)'; if (await rafraichir() === false) return; }   // false : la page se recharge
+    el.classList.remove('tourne', 'pret'); el.style.transform = '';
+    setTimeout(() => { el.hidden = true; }, 250);
+  }
+
+  let g = null;   // geste en cours
+  document.addEventListener('touchstart', e => {
+    g = null;
+    if (e.touches.length !== 1 || enRetour || !dlg.hidden || !$('viewer').hidden) return;
+    const t = e.touches[0], c = e.target.closest('.swipe .pcard');
+    if (ouverte && !e.target.closest('.swipe.ouvert')) fermerCarte();
+    g = {x: t.clientX, y: t.clientY, dx: 0, dy: 0, sens: null, haut: window.scrollY <= 0, carte: c, v: vitesse(), bord: !!page() && etroit() && !e.target.closest('textarea,input,.filtres'), cible: e.target, base: c && c === ouverte ? -LARGE_ACTIONS : 0};
+    g.v.note(0);
+  }, {passive: true});
+  document.addEventListener('touchmove', e => {
+    if (!g) return;
+    const t = e.touches[0], dx = t.clientX - g.x, dy = t.clientY - g.y;
+    g.v.note(dx);
+    if (!g.sens) { if (Math.abs(dx) < 8 && Math.abs(dy) < 8) return; g.sens = Math.abs(dx) > Math.abs(dy) ? 'h' : 'v'; g.x0 = dx; }
+    if (g.sens === 'v') {   // tirer vers le bas en haut de page : recharger
+      if (!g.haut || dy <= 0 || !rafraichir) return;
+      e.preventDefault(); g.dy = dy; tirer(dy); return;
+    }
+    g.dx = dx - g.x0;   // on compte depuis le moment où le geste est reconnu : la page ne saute pas
+    if (g.bord && (g.dx > 0 || retourX !== null)) {
+      if (e.cancelable) e.preventDefault(); retourSuit(g.dx);
+    } else if (g.carte) {
+      if (e.cancelable) e.preventDefault();
+      let x = g.base + g.dx;   // au-delà des boutons, ou vers la droite, la carte résiste
+      if (x > 0) x *= .15; else if (x < -LARGE_ACTIONS) x = -LARGE_ACTIONS + (x + LARGE_ACTIONS) * .2;
+      g.carte.closest('.swipe').classList.add('tire');
+      g.carte.style.transition = 'none'; g.carte.style.transform = `translateX(${x}px)`;
+    }
+  }, {passive: false});
+  const finir = annule => {
+    if (g && g.sens === 'v' && g.dy) { const ok = !annule && g.dy > SEUIL_TIRER; g = null; return lacher(ok); }
+    if (!g || g.sens !== 'h') { g = null; return; }
+    const {dx, carte: c, bord, base, cible} = g, v = g.v.lire(); g = null;
+    if (bord) {
+      if (retourX === null) return;
+      avalerClic(cible);
+      retourLache(!annule && assezPourRevenir(dx, v), v);
+      return;
+    }
+    if (!c) return;
+    c.style.transition = ''; c.closest('.swipe').classList.remove('tire');
+    avalerClic(c);
+    /* Un petit coup vif décide ; sinon, un cinquième du chemin suffit dans un sens comme dans l'autre. */
+    const ouvre = annule ? !!base : Math.abs(v) > .2 ? v < 0 : base ? dx < LARGE_ACTIONS / 5 : dx < -LARGE_ACTIONS / 5;
+    if (ouvre) {
+      if (ouverte && ouverte !== c) fermerCarte();
+      c.style.transform = `translateX(${-LARGE_ACTIONS}px)`; c.closest('.swipe').classList.add('ouvert'); ouverte = c;
+    } else {
+      c.style.transform = ''; c.closest('.swipe').classList.remove('ouvert');
+      if (ouverte === c) ouverte = null;
+    }
+  };
+  document.addEventListener('touchend', () => finir(false));
+  document.addEventListener('touchcancel', () => finir(true));
+  return {retour, entrer, fermerCarte};
+}
+
+return {$, esc, mot, toast, ask, cancelBtn, feuille, fermerFeuille, fermer, hauteurPage: () => document.body.style.position === 'fixed' ? pageY : window.scrollY,
+  photoEnGrand, PELOTE, icone, vignette, texteCarte, carte, carteGlissante, filtres, brancherFiltres, choix, ligneChoix, ligneCase, titreGroupe, cocherTout, chiffres, barres, parts, gestes};
+})();

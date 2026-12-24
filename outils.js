@@ -1,9 +1,10 @@
 /*
  * Onglet Outils : un menu de petits outils pour tricoter. app.js crée l'écran avec window.creerOutils(outils).
- * Pour ajouter un outil : une entrée de plus dans OUTILS, avec `ouvrir` (une fonction qui ouvre sa feuille) ou `lien` (un site).
+ * Pour ajouter un outil : une entrée de plus dans OUTILS, avec `ouvrir` (une fonction qui ouvre sa feuille, ou sa page avec ouvrirPage) ou `lien` (un site).
  */
 'use strict';
-window.creerOutils = ({$, esc, toast, feuille, fermerFeuille, marque, calme, guide}) => {
+window.creerOutils = ({guide}) => {
+const C = window.Composants, {$, esc, toast, feuille, fermerFeuille} = C;
 
 /* ---------- Inches et centimètres ---------- */
 const CM = 2.54;
@@ -69,17 +70,12 @@ const OUTILS = [
   {nom: 'Substituer une laine', texte: 'Trouver une laine équivalente', ico: 'yarn', lien: 'https://yarnsub.com/'},
   {nom: 'Liste des techniques', texte: 'Abréviations anglaises et françaises', ico: 'aiguilles', ouvrir: guide},
 ];
-/* Un vrai lien vers un autre site : depuis l'écran d'accueil, iOS l'ouvre par-dessus l'application, avec un bouton pour revenir.
- * Pas d'étiquette `marque` dessus : elle prendrait le toucher à la place du lien. */
-$('outilsListe').innerHTML = OUTILS.map((o, i) => {
-  const [debut, fin] = o.lien ? [`<a class="pcard" href="${esc(o.lien)}" target="_blank" rel="noopener"`, '</a>'] : ['<button class="pcard"', marque + '</button>'];
-  return `<li>${debut} data-outil="${i}"><span class="thumb"><i class="ico ${o.ico} def" aria-hidden="true"></i></span><span class="ct"><strong>${esc(o.nom)}</strong><span>${esc(o.texte)}</span></span>${fin}</li>`;
-}).join('');
+$('outilsListe').innerHTML = OUTILS.map((o, i) => `<li>${C.carte({titre: o.nom, texte: o.texte, lien: o.lien, vignette: C.vignette(C.icone(o.ico)), attrs: `data-outil="${i}"`})}</li>`).join('');
 $('outilsListe').onclick = e => {
   const b = e.target.closest('[data-outil]'); if (!b) return;
   const o = OUTILS[b.dataset.outil];
   if (o.ouvrir) o.ouvrir();
   else if (navigator.onLine === false) { e.preventDefault(); toast('Il faut du réseau pour ouvrir ce site'); }
-  else if (!calme()) { e.preventDefault(); ouvrirSite(o); }
+  else if (!window.Mouvement.calme()) { e.preventDefault(); ouvrirSite(o); }
 };
 };

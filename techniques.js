@@ -3,7 +3,8 @@
  * Une ligne : nom (nom anglais, en titre), texte (nom français), en et fr (abréviations, à droite) et alias (autres écritures, pour la recherche).
  */
 'use strict';
-window.creerTechniques = ({$, esc, derouler}) => {
+window.creerTechniques = () => {
+const C = window.Composants, {$, esc} = C;
 const FAMILLES = [
   {nom: 'Monter', titre: 'Monter les mailles', liste: [
     {en: 'CO', nom: 'Long-tail cast on', texte: 'Montage à l\'anglaise', alias: 'cast on|longtail'},
@@ -38,18 +39,17 @@ const plat = t => String(t || '').toLowerCase().normalize('NFD').replace(/[\u030
 const cle = t => plat([t.en, t.nom, t.texte, t.fr, t.alias].join('|'));
 let filtre = '';
 
-function lister(anime) {
+function lister() {
   const q = plat($('tCherche').value);
   const groupes = FAMILLES.filter(f => q || !filtre || f.nom === filtre)
     .map(f => ({...f, liste: f.liste.filter(t => !q || cle(t).includes(q))})).filter(f => f.liste.length);
   $('tFiltres').hidden = !!q;
-  $('tFiltres').innerHTML = [['', 'Toutes'], ...FAMILLES.map(f => [f.nom, f.nom])].map(([v, n]) => `<button data-f="${esc(v)}" aria-pressed="${v === filtre}">${esc(n)}</button>`).join('');
+  $('tFiltres').innerHTML = C.filtres([{v: '', nom: 'Toutes'}, ...FAMILLES.map(f => ({v: f.nom, nom: f.nom}))], filtre);
   $('tListe').innerHTML = groupes.map(f => `<section class="tfamille"><h2>${esc(f.titre)}</h2><ul>${f.liste.map(t =>
     `<li><div class="ct"><strong lang="en">${esc(t.nom)}</strong><span>${esc(t.texte)}</span></div><div class="tabr">${t.en ? `<b class="en" lang="en">${esc(t.en)}</b>` : ''}${t.fr ? `<b>${esc(t.fr)}</b>` : ''}</div></li>`).join('')}</ul></section>`).join('')
     || '<p class="lvide">Aucune technique avec ce mot.</p>';
-  if (anime) derouler($('tListe').querySelectorAll('section'));
 }
-$('tCherche').oninput = () => lister(false);
-$('tFiltres').onclick = e => { const b = e.target.closest('[data-f]'); if (!b) return; const x = $('tFiltres').scrollLeft; filtre = b.dataset.f; lister(true); $('tFiltres').scrollLeft = x; };
-return {afficher: () => lister(false)};
+$('tCherche').oninput = lister;
+C.brancherFiltres($('tFiltres'), v => { filtre = v; lister(); return $('tListe').querySelectorAll('section'); });
+return {afficher: lister};
 };

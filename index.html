@@ -14,14 +14,11 @@
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="icon" href="icon-192.png">
 <link rel="manifest" href="manifest.webmanifest">
-<link rel="preload" href="fonts/playfair.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="preload" href="fonts/dmsans.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="preload" href="fonts/playfair-italique.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="app.css">
-<link rel="stylesheet" href="collage.css">
-<link rel="stylesheet" href="laines.css">
-<link rel="stylesheet" href="outils.css">
-<link rel="stylesheet" href="techniques.css">
+<link rel="preload" href="fonts/fraunces.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="fonts/spacegrotesk.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="couleurs.css">
+<link rel="stylesheet" href="composants.css">
+<link rel="stylesheet" href="ecrans.css">
 <link rel="stylesheet" href="mouvement.css">
 </head>
 <body>
@@ -41,7 +38,7 @@
   <div class="wrap">
     <button id="back" class="hdrbtn" aria-label="Retour aux projets" hidden>‹</button>
     <div class="ttl"><h1 id="title">Carnet de tricot</h1><i class="ico soul" aria-hidden="true"></i><p id="sub"></p></div>
-    <i class="ico yarn" aria-hidden="true"></i>
+    <i class="ico dessin" aria-hidden="true"></i>
     <button id="menu" class="hdrbtn" aria-label="Options" hidden>•••</button>
   </div>
 </header>
@@ -50,7 +47,7 @@
   <div id="pOutils" class="outils"><input id="pCherche" type="search" placeholder="Chercher un projet" aria-label="Chercher dans mes projets" autocomplete="off" autocorrect="off"><button id="pAjouter">+ Ajouter</button></div>
   <div id="pFiltres" class="filtres" role="group" aria-label="Filtrer par statut"></div>
   <div id="pRanger" class="ranger"><span id="pCompte" aria-live="polite"></span><label>Ranger par <select id="pTri"><option value="recent">plus récent</option><option value="nom">nom</option><option value="temps">temps passé</option></select></label></div>
-  <ul id="projects"></ul>
+  <ul id="projects" class="pile"></ul>
   <p id="pVide" class="lvide" hidden></p>
   <div id="empty" class="empty" hidden><i class="ico aiguilles" aria-hidden="true"></i><h2>Ton premier projet t'attend</h2><p>Crée un projet pour compter tes rangs, chronométrer ton temps et noter tes avancées.</p></div>
   <section id="newBox" class="newbox" aria-label="Nouveau projet">
@@ -76,10 +73,10 @@
 </main>
 
 <main id="boite-view" hidden>
-  <ul id="outilsListe"></ul>
+  <ul id="outilsListe" class="pile"></ul>
 </main>
 
-<main id="guide-view" hidden>
+<main id="guide-view" class="page" hidden>
   <div class="outils"><input id="tCherche" type="search" placeholder="Technique ou abréviation" aria-label="Chercher une technique ou une abréviation" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false"></div>
   <div id="tFiltres" class="filtres" role="group" aria-label="Filtrer par famille"></div>
   <div id="tListe"></div>
@@ -116,7 +113,7 @@
   </section>
 
   <section id="saveCard" class="pcard2 savecard" aria-label="Sauvegarde">
-    <h2><i class="ico marqueur" aria-hidden="true"></i>Sauvegarde</h2>
+    <h2><i class="ico nuages" aria-hidden="true"></i>Sauvegarde</h2>
     <div id="saveEtat" class="etat"><span class="pastille" aria-hidden="true"></span><div><strong id="saveTitre"></strong><span id="saveDate"></span></div></div>
     <p class="hint">Tes projets, tes laines et tes photos restent sur ce téléphone. Une sauvegarde par semaine, et rien ne se perd.</p>
     <button id="saveCloud" class="big primary"></button>
@@ -125,14 +122,13 @@
   </section>
 </main>
 
-<main id="proj-view" hidden>
+<main id="proj-view" class="page" hidden>
   <section class="counter" aria-label="Compteur de rangs">
     <div class="num"><span id="rows" aria-live="polite">0</span><small id="rowsLbl">rang</small></div>
     <div class="gestes">
       <button id="rowMinus" class="big ghost minus" aria-label="Enlever un rang">−1</button>
       <button id="rowPlus" class="plus" aria-label="Ajouter un rang">+1 rang</button>
     </div>
-    <i class="ico brin" aria-hidden="true"></i>
   </section>
 
   <section class="box motif" aria-label="Compteur de motif">
@@ -212,7 +208,7 @@
 </nav>
 
 <div id="rappel" class="rappel" role="status" hidden>
-  <i class="ico marqueur" aria-hidden="true"></i>
+  <i class="ico nuages" aria-hidden="true"></i>
   <p id="rappelTxt"></p>
   <div class="rbtns"><button id="rappelNon">Plus tard</button><button id="rappelOui" class="primary">Sauvegarder</button></div>
 </div>
@@ -222,6 +218,7 @@
 <script src="store.js"></script>
 <script src="ravelry.js"></script>
 <script src="mouvement.js"></script>
+<script src="composants.js"></script>
 <script src="laines.js"></script>
 <script src="outils.js"></script>
 <script src="techniques.js"></script>
