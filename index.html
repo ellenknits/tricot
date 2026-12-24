@@ -21,6 +21,7 @@
 <link rel="stylesheet" href="collage.css">
 <link rel="stylesheet" href="laines.css">
 <link rel="stylesheet" href="outils.css">
+<link rel="stylesheet" href="techniques.css">
 <link rel="stylesheet" href="mouvement.css">
 </head>
 <body>
@@ -76,6 +77,12 @@
 
 <main id="boite-view" hidden>
   <ul id="outilsListe"></ul>
+</main>
+
+<main id="guide-view" hidden>
+  <div class="outils"><input id="tCherche" type="search" placeholder="Chercher une abréviation" aria-label="Chercher une abréviation" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false"></div>
+  <div id="tFiltres" class="filtres" role="group" aria-label="Filtrer par famille"></div>
+  <div id="tListe"></div>
 </main>
 
 <main id="profil-view" hidden>
@@ -217,6 +224,7 @@
 <script src="mouvement.js"></script>
 <script src="laines.js"></script>
 <script src="outils.js"></script>
+<script src="techniques.js"></script>
 <script src="app.js"></script>
 </body>
 </html>
