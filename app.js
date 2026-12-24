@@ -1133,7 +1133,7 @@ function showGuide() {
   montrer('guide');
   $('top').className = 'top'; $('back').hidden = false;
   $('back').setAttribute('aria-label', 'Retour aux outils');
-  $('title').textContent = 'Abréviations';
+  $('title').textContent = 'Techniques';
   $('sub').textContent = '';
   history.replaceState(null, '', '#abreviations');
   ecranGuide.afficher();
