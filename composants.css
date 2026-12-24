@@ -101,6 +101,7 @@ main{position:relative;max-width:720px;margin:0 auto;padding:16px 16px calc(88px
 .btns{display:grid;gap:10px}
 .pair .big{padding:0}
 /* Bouton qui ouvre l'appareil photo ou les fichiers */
+.horsvue{position:absolute;width:1px;height:1px;opacity:0;overflow:hidden;pointer-events:none}
 .filebtn{position:relative;overflow:hidden}
 .filebtn input{position:absolute;inset:0;opacity:0;font-size:0;cursor:pointer}
 

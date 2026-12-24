@@ -21,10 +21,10 @@ const mot = (n, m) => m + (Math.abs(+n) >= 2 ? 's' : '');
 
 /* ---------- Message ---------- */
 let toastT;
-/* `ok` : c'est une réussite, on ajoute la coche verte. */
-function toast(msg, ok) {
+/* `ok` : c'est une réussite, on ajoute la coche verte. `reste` : le message reste jusqu'au suivant. */
+function toast(msg, ok, reste) {
   const t = $('toast'); t.textContent = msg; t.classList.toggle('ok', !!ok); t.classList.add('on');
-  clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove('on'), Math.max(2200, msg.length * 60));   // un long message reste plus longtemps
+  clearTimeout(toastT); if (!reste) toastT = setTimeout(() => t.classList.remove('on'), Math.max(2200, msg.length * 60));   // un long message reste plus longtemps
 }
 
 /* ---------- Outils communs aux gestes ---------- */
