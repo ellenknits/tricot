@@ -170,12 +170,12 @@ async function fillThumbs(projets) {
 const save = () => S.saveProjet(cur);
 
 /* ---------- Liste des projets ---------- */
-/* ---------- Navigation : onglets du bas (Projets / Laines / Profil) et vue projet ---------- */
+/* ---------- Navigation : onglets du bas (Projets / Laines / Outils / Profil) et vue projet ---------- */
 let vue = 'liste';
-const ONGLETS = {liste: 'navProjets', laines: 'navLaines', profil: 'navProfil'};
+const ONGLETS = {liste: 'navProjets', laines: 'navLaines', boite: 'navOutils', profil: 'navProfil'};
 function montrer(v) {
   const avant = vue; vue = v;
-  $('list-view').hidden = v !== 'liste'; $('laines-view').hidden = v !== 'laines'; $('profil-view').hidden = v !== 'profil'; $('proj-view').hidden = v !== 'projet';
+  $('list-view').hidden = v !== 'liste'; $('laines-view').hidden = v !== 'laines'; $('boite-view').hidden = v !== 'boite'; $('profil-view').hidden = v !== 'profil'; $('proj-view').hidden = v !== 'projet';
   $('tabbar').hidden = v === 'projet';
   for (const [x, id] of Object.entries(ONGLETS)) {
     $(id).classList.toggle('on', v === x);
@@ -193,6 +193,7 @@ function montrer(v) {
 }
 $('navProjets').onclick = () => { if (vue === 'liste') window.scrollTo({top: 0, behavior: 'smooth'}); else showList(); };
 $('navLaines').onclick = () => { if (vue === 'laines') window.scrollTo({top: 0, behavior: 'smooth'}); else showLaines(); };
+$('navOutils').onclick = () => { if (vue === 'boite') window.scrollTo({top: 0, behavior: 'smooth'}); else showOutils(); };
 $('navProfil').onclick = () => { if (vue === 'profil') window.scrollTo({top: 0, behavior: 'smooth'}); else showProfil(); };
 
 /* Statuts d'un projet, dans l'ordre des filtres. */
@@ -318,7 +319,7 @@ async function lacher(ok) {
     if (r) await Promise.race([r.update(), new Promise(z => setTimeout(z, 1500))]);
     if (nouvelle || !r || r.installing || r.waiting) return location.reload();
   } catch (e) {}   // hors ligne : on réaffiche ce qui est sur le téléphone
-  await (vue === 'projet' ? open(cur.id) : vue === 'profil' ? showProfil() : vue === 'laines' ? showLaines(true) : showList());
+  await (vue === 'projet' ? open(cur.id) : vue === 'profil' ? showProfil() : vue === 'laines' ? showLaines(true) : vue === 'boite' ? showOutils() : showList());
   el.classList.remove('tourne', 'pret'); el.style.transform = '';
   setTimeout(() => { el.hidden = true; }, 250);
 }
@@ -493,7 +494,7 @@ $('rowMinus').onclick = () => {
 $('motifPlus').onclick = () => { cur.motif.rep++; cur.motif.ligne = 1; render(); save(); M.roule($('motif'), 1); };
 $('motifMinus').onclick = () => { if (cur.motif.rep > 1) { cur.motif.rep--; cur.motif.ligne = 1; render(); save(); M.roule($('motif'), -1); } };
 M.sensible($('rowPlus'), $('rowMinus'), $('motifPlus'), $('motifMinus'), $('timeBtn'),
-  $('navProjets'), $('navLaines'), $('navProfil'), $('pAjouter'), $('new'), $('ravImport'), $('lAjouter'), $('stashVoir'));
+  $('navProjets'), $('navLaines'), $('navOutils'), $('navProfil'), $('pAjouter'), $('new'), $('ravImport'), $('lAjouter'), $('stashVoir'));
 $('motifSet').onclick = async () => {
   const m = cur.motif;
   const r = await ask({title: 'Réglages du motif',
@@ -1004,6 +1005,17 @@ async function showLaines(force) {
   await ecranLaines.afficher(force === true);
 }
 
+/* ---------- Écran Outils (outils.js) ---------- */
+window.creerOutils({$, esc, feuille, marque: M.marque});
+function showOutils() {   // la vue s'appelle « boite » : la classe « outils » est déjà celle des barres de recherche
+  cur = null; stopTick(); fermerSwipe(); masquerRappel();
+  montrer('boite');
+  $('title').textContent = 'Outils';
+  $('sub').textContent = '';
+  history.replaceState(null, '', '#outils');
+  window.scrollTo(0, 0);
+}
+
 /* ---------- Écran Profil ---------- */
 async function showProfil() {
   cur = null; stopTick(); fermerSwipe(); masquerRappel();
@@ -1120,7 +1132,7 @@ const h = location.hash.match(/^#p-(.+)$/);
 noterVisite();
 /* Retour de la page d'autorisation Ravelry (?code=…) */
 R.finirConnexion().then(u => { if (u) { toast('Compte Ravelry connecté : ' + u, true); showProfil().then(() => majProfilRavelry(true)); } }, e => { toast(e.message); showList(); });
-(h ? open(h[1]) : location.hash === '#profil' ? showProfil() : location.hash === '#laines' ? showLaines() : showList()).then(() => setTimeout(peutRappeler, 1500)).catch(() => { $('empty').hidden = false; $('empty').textContent = 'Le stockage de ce navigateur est indisponible (navigation privée ?).'; });
+(h ? open(h[1]) : location.hash === '#profil' ? showProfil() : location.hash === '#laines' ? showLaines() : location.hash === '#outils' ? Promise.resolve(showOutils()) : showList()).then(() => setTimeout(peutRappeler, 1500)).catch(() => { $('empty').hidden = false; $('empty').textContent = 'Le stockage de ce navigateur est indisponible (navigation privée ?).'; });
 keepAwake();
 R.entretenir().then(() => { if (vue === 'profil' && !R.connecte()) renderRavCard(null); });
 }
