@@ -151,11 +151,8 @@ let projetsVus = [], pFiltre = 'encours', pDemande = '';
 const plat = t => String(t || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
 /* `t` : le vrai bandeau, ou sa copie pendant le geste de retour. */
 function bandeauListe(t) {
-  const n = projetsVus.length, actifs = projetsVus.filter(p => p.statut === 'encours').length;
   t.querySelector('#title').textContent = 'Carnet de tricot';
-  t.querySelector('#sub').innerHTML = n
-    ? `<span class="stat"><b>${actifs}</b> en cours</span><span class="stat"><b>${fmtDur(projetsVus.reduce((a, p) => a + elapsed(p), 0))}</b> de tricot</span>`
-    : 'Compte tes rangs, note tes avancées';
+  t.querySelector('#sub').textContent = projetsVus.length ? '' : 'Compte tes rangs, note tes avancées';
 }
 function remplirListe() {
   const n = projetsVus.length;

@@ -106,11 +106,7 @@ main{position:relative;max-width:720px;margin:0 auto;padding:16px 16px calc(88px
 .filebtn input{position:absolute;inset:0;opacity:0;font-size:0;cursor:pointer}
 
 /* ---------- Étiquettes ---------- */
-.stat,.mh h2,.kicker,.statut{border:var(--bord);border-radius:var(--r);box-shadow:var(--ombre)}
-/* Dans le bandeau : un chiffre et son mot */
-.stat{display:inline-flex;align-items:baseline;gap:4px;padding:4px 8px;white-space:nowrap;border-color:var(--sur-clair);background:var(--etiquette);color:var(--sur-clair);font-size:13px;transform:rotate(1.4deg)}
-.stat:first-child{background:var(--etiquette-1);transform:rotate(-2deg)}
-.stat b{font:800 15px/1 var(--titre);font-variant-numeric:lining-nums}
+.mh h2,.kicker,.statut{border:var(--bord);border-radius:var(--r);box-shadow:var(--ombre)}
 /* Titre d'un encadré : sa couleur dit le sujet */
 .mh{display:flex;justify-content:space-between;align-items:center}
 .mh h2{--sujet:var(--temps);display:flex;align-items:center;gap:5px;padding:2px 9px 2px 5px;border-color:var(--sur-clair);background:var(--sujet);color:var(--sur-clair);font:800 15px/1.2 var(--titre);transform:rotate(-1.5deg)}
