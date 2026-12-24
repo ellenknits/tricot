@@ -58,7 +58,7 @@
 .legende,.barres{list-style:none;margin:12px 0 0;padding:0;display:grid;gap:10px}
 .legende{grid-template-columns:1fr 1fr;gap:10px 18px}
 .legende li{display:flex;align-items:center;gap:8px;font-size:16px}
-.legende b,.barres b{margin-left:auto;white-space:nowrap}
+.legende b,.barres b{flex:none;margin-left:auto;white-space:nowrap}
 .barres div{display:flex;gap:10px;font-size:16px}
 .barres .bar{display:block;margin-top:4px}
 .barres .bar i{background:var(--bleu)}
