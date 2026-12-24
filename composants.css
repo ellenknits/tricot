@@ -110,7 +110,7 @@ main{position:relative;max-width:720px;margin:0 auto;padding:16px 16px calc(88px
 /* Titre d'un encadré : sa couleur dit le sujet */
 .mh{display:flex;justify-content:space-between;align-items:center}
 .mh h2{--sujet:var(--temps);display:flex;align-items:center;gap:5px;padding:2px 9px 2px 5px;border-color:var(--sur-clair);background:var(--sujet);color:var(--sur-clair);font:800 15px/1.2 var(--titre);transform:rotate(-1.5deg)}
-.motif .mh h2{--sujet:var(--motif)}.mh h2:is(.stash *,.stats *){--sujet:var(--laine)}
+.motif .mh h2{--sujet:var(--motif)}.bilan .mh h2{--sujet:var(--laine)}
 .mh .ico{width:20px;height:20px}
 :is(.mh,.tete) .link{margin:-8px 0}
 .ct .kicker{justify-self:start;padding:0 6px;margin-bottom:4px;border:0;background:var(--ravelry);color:var(--ravelry-texte);font:italic 500 13px/1.35 var(--titre);transform:rotate(-1.5deg)}
@@ -170,6 +170,12 @@ main{position:relative;max-width:720px;margin:0 auto;padding:16px 16px calc(88px
 .chiffres>*+*{border-left:1px solid var(--ligne)}
 .chiffres b{font:800 19px/1.1 var(--titre);font-variant-numeric:lining-nums;font-variation-settings:"SOFT" 100,"WONK" 0}
 .chiffres small{color:var(--encre-douce);font-size:13px;line-height:1.2}
+/* Bilan : la carte en haut d'un onglet, trois chiffres et un lien vers le détail (« Mes stats », « Mon stash ») */
+.bilan{margin-top:0;padding:16px}
+.bilan .chiffres{border:0;background:none;margin-top:18px}
+.bilan .chiffres>*{padding:2px 4px}
+.bilan .chiffres b{font-size:22px}
+.bilan .chiffres small{margin-top:4px}
 .bar{height:12px;margin-top:10px;overflow:hidden;border:2px solid var(--trait);border-radius:var(--r);background:var(--carte)}
 .bar i{display:block;width:0;height:100%;background:var(--agir)}
 .bande{display:flex;height:16px;border:var(--bord);border-radius:var(--r);overflow:hidden}

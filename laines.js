@@ -86,7 +86,7 @@ async function afficher(force) {
   resume(); filtres(); stock();
   majRavelry(force);
 }
-/* Les trois chiffres du stash, sur la carte et en haut des stats. */
+/* Les trois chiffres du stash, sur la carte et en haut du détail. */
 function resumer() {
   const n = laines.length, pel = laines.reduce((a, l) => a + (l.pelotes || 0), 0);
   return C.chiffres([[poids(total(laines)), 'de laine'], [n, mot(n, 'référence')], [nb(pel), mot(pel, 'pelote')]]);
