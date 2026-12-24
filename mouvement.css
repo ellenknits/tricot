@@ -16,8 +16,8 @@
 .filtres button:active,.tabbar button:active,.familles button:active{scale:.95}
 .lgrille button:active .lphoto{scale:.96}
 /* 3. Pâlit */
-.hdrbtn,.x,.link,.lretour,.ravlink,.tj-x,#notes .t button,.rbtns button:not(.primary),.tab:not(.on){transition:opacity .15s}
-:is(.hdrbtn,.x,.link,.lretour,.ravlink,.tj-x,#notes .t button,.rbtns button:not(.primary),.tab:not(.on)):active{opacity:.45}
+.hdrbtn,.x,.link,.lretour,.ravlink,.tj-x,#notes .t button,.rbtns button:not(.primary),.ranger select,.tab:not(.on){transition:opacity .15s}
+:is(.hdrbtn,.x,.link,.lretour,.ravlink,.tj-x,#notes .t button,.rbtns button:not(.primary),.ranger select,.tab:not(.on)):active{opacity:.45}
 /* 4. Se colore */
 .btns.menu .big:active{translate:none;background:var(--doux)}
 
