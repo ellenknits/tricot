@@ -493,17 +493,17 @@ $('rowPlus').onclick = () => {
   const p = cur, m = p.motif; p.rangs++;
   if (m.parMotif) { m.ligne++; if (m.ligne > m.parMotif) { m.ligne = 1; m.rep++; toast('Motif terminé, répétition ' + m.rep, true); } }
   if (m.total && m.rep > m.total) toast('Toutes les répétitions sont faites !', true);
-  render(); save(); compter('r', 1);
+  noterRang(); render(); save(); compter('r', 1);
   M.roule($('rows'), 1);
 };
 $('rowMinus').onclick = () => {
   const p = cur, m = p.motif; if (p.rangs <= 0) return;
   p.rangs--; compter('r', -1);
   if (m.parMotif) { m.ligne--; if (m.ligne < 1) { if (m.rep > 1) { m.rep--; m.ligne = m.parMotif; } else m.ligne = 1; } }
-  render(); save(); M.roule($('rows'), -1);
+  noterRang(); render(); save(); M.roule($('rows'), -1);
 };
-$('motifPlus').onclick = () => { cur.motif.rep++; cur.motif.ligne = 1; render(); save(); M.roule($('motif'), 1); };
-$('motifMinus').onclick = () => { if (cur.motif.rep > 1) { cur.motif.rep--; cur.motif.ligne = 1; render(); save(); M.roule($('motif'), -1); } };
+$('motifPlus').onclick = () => { cur.motif.rep++; cur.motif.ligne = 1; noterRang(); render(); save(); M.roule($('motif'), 1); };
+$('motifMinus').onclick = () => { if (cur.motif.rep > 1) { cur.motif.rep--; cur.motif.ligne = 1; noterRang(); render(); save(); M.roule($('motif'), -1); } };
 M.sensible($('rowPlus'), $('rowMinus'), $('motifPlus'), $('motifMinus'), $('timeBtn'),
   $('navProjets'), $('navLaines'), $('navOutils'), $('navProfil'), $('pAjouter'), $('new'), $('ravImport'), $('lAjouter'), $('stashVoir'));
 $('motifSet').onclick = async () => {
@@ -538,13 +538,74 @@ const nouvelId = () => crypto.randomUUID ? crypto.randomUUID() : Date.now().toSt
 const recalcTemps = t => { t.total = Math.max(0, t.journal.reduce((a, e) => a + e.ms, 0)); };
 $('timeBtn').onclick = () => {
   const t = cur.temps;
-  if (t.depuis) {
-    const fin = Date.now(), ms = fin - t.depuis;
-    if (ms >= 1000) t.journal.push({id: nouvelId(), debut: t.depuis, fin, ms});
-    t.depuis = null; recalcTemps(t);
-  } else t.depuis = Date.now();
+  if (oublie(t)) return verifierOublis(cur, true);
+  if (t.depuis) finirSeance(t, Date.now() - t.depuis);
+  else { t.depuis = Date.now(); t.dernier = null; }
   renderTime(); save();
 };
+function finirSeance(t, ms) {
+  if (ms >= 1000) t.journal.push({id: nouvelId(), debut: t.depuis, fin: t.depuis + ms, ms});
+  t.depuis = t.dernier = null; recalcTemps(t);
+}
+
+/* ---------- Chrono oublié : il tourne, mais rien n'a été compté depuis 45 min ----------
+ * iOS ne laisse pas la page prévenir quand elle est fermée : on pose la question au retour
+ * (ouverture, retour au premier plan), ou au prochain toucher sur le compteur ou sur Pause. */
+const OUBLI = 45 * 60000;
+const oublie = t => !!t.depuis && Date.now() - Math.max(t.depuis, t.dernier || 0) >= OUBLI;
+function noterRang() {
+  const t = cur.temps;
+  if (!t.depuis) return;
+  if (oublie(t)) verifierOublis(cur); else t.dernier = Date.now();
+}
+function quand(t) {
+  const hier = new Date(); hier.setDate(hier.getDate() - 1);
+  const jour = new Date(t).toDateString();
+  return (jour === new Date().toDateString() ? '' : jour === hier.toDateString() ? 'hier ' : 'le ' + new Date(t).toLocaleDateString('fr-FR', {day: 'numeric', month: 'short'}) + ' ') + 'à ' + fmtHeure(t);
+}
+const champsDuree = ms => { const m = Math.round(ms / 60000); return [{label: 'Heures', type: 'number', value: Math.floor(m / 60)}, {label: 'Minutes', type: 'number', value: m % 60}]; };
+const lireDuree = r => (Math.max(0, parseInt(r[0], 10) || 0) * 60 + Math.max(0, parseInt(r[1], 10) || 0)) * 60000;
+/* Pose la question pour un projet. Renvoie false si la feuille est fermée sans choix : le chrono continue, on redemandera. */
+async function demanderOubli(p, pause) {
+  const t = p.temps, tout = Date.now() - t.depuis, rang = t.dernier ? t.dernier - t.depuis : 0;
+  const choix = await ask({title: 'Chrono oublié ?',
+    text: `Le chrono de « ${p.nom} » tourne depuis ${fmtDur(tout)}. ` + (rang ? `Ton dernier rang compté : ${quand(t.dernier)}.` : `Il a démarré ${quand(t.depuis)}, et aucun rang n'a été compté depuis.`),
+    buttons: [...(rang ? [{label: `M'arrêter au dernier rang (${fmtDur(rang)})`, value: 'rang', cls: 'primary'}] : []),
+      {label: 'Choisir la durée', value: 'choisir', cls: rang ? '' : 'primary'},
+      {label: `Tout garder (${fmtDur(tout)})`, value: 'tout'}]});
+  if (!choix) return false;
+  let ms = choix === 'rang' ? rang : Date.now() - t.depuis;
+  if (choix === 'choisir') {
+    const r = await ask({title: 'Combien de temps as-tu tricoté ?', text: 'Mets 0 pour ne rien compter.', fields: champsDuree(rang), buttons: [{label: 'Enregistrer', value: true, cls: 'primary'}, cancelBtn]});
+    if (!r) return false;
+    ms = Math.min(lireDuree(r), ms);   // jamais plus que ce que le chrono a compté
+  }
+  finirSeance(t, ms);
+  /* Tout garder au retour : le tricot continue, dans une nouvelle séance. */
+  const continuer = choix === 'tout' && !pause;
+  if (continuer) t.depuis = Date.now();
+  await S.saveProjet(p);
+  toast(continuer ? 'Tout est gardé, le chrono continue' : ms ? 'Chrono arrêté, séance de ' + fmtDur(ms) : 'Chrono arrêté, rien n\'a été compté', true);
+  return true;
+}
+let verif = null;   // question en cours
+async function verifierOublis(seul, pause) {
+  if (verif) { if (fermerDlg) fermerDlg(); await verif; }   // question restée ouverte en arrière-plan : on la repose avec les bonnes durées
+  if (!$('dlg').hidden || !$('viewer').hidden) return;
+  verif = (async () => {
+    let change = false;
+    for (const x of seul ? [seul] : await S.listProjets()) {
+      const p = cur && cur.id === x.id ? cur : await S.getProjet(x.id);   // le projet ouvert est modifié sur place
+      if (!p || !oublie(p.temps)) continue;
+      if (!await demanderOubli(p, pause)) break;
+      change = true;
+    }
+    if (!change) return;
+    if (cur) renderTime(); else if (vue === 'liste') await showList(window.scrollY); else if (vue === 'profil') await showProfil();
+  })().catch(() => {});
+  await verif; verif = null;
+}
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') verifierOublis(); });
 
 /* ---------- Journal du temps : détail des séances, ajouts et retraits à la main ---------- */
 const fmtDurS = ms => (ms < 0 ? '− ' : '') + (Math.abs(ms) < 60000 ? Math.round(Math.abs(ms) / 1000) + ' s' : fmtDur(Math.abs(ms)));
@@ -556,6 +617,7 @@ function htmlJournalTemps() {
       : e.manuel ? (e.ms < 0 ? 'Temps retiré à la main' : 'Temps ajouté à la main')
       : `${fmtHeure(e.debut)} → ${fmtHeure(e.fin)}`;
     return `<li><span class="tj-q"><b>${esc(fmtDurS(e.ms))}</b><span>${esc(quoi)}</span></span>
+      <button class="link" data-pick="mod:${esc(e.id)}" aria-label="Modifier la durée : ${esc(fmtDurS(e.ms))}">Modifier</button>
       <button class="tj-x" data-pick="del:${esc(e.id)}" aria-label="Supprimer cette entrée">×</button></li>`;
   };
   let html = '', jour = '';
@@ -597,6 +659,15 @@ async function showTemps() {
       if (await ask({title: 'Remettre le temps à zéro ?', text: 'Tout le journal du temps (' + fmtTime(elapsed(cur)) + ') sera effacé.', buttons: [{label: 'Remettre à zéro', value: true, cls: 'danger'}, cancelBtn]})) {
         cur.temps = {total: 0, depuis: null, journal: []}; renderTime(); await save(); toast('Temps remis à zéro', true);
       }
+    } else if (a.startsWith('mod:')) {
+      const e = t.journal.find(x => x.id === a.slice(4));
+      if (!e) continue;
+      const r = await ask({title: 'Modifier la durée', fields: champsDuree(Math.abs(e.ms)), buttons: [{label: 'Enregistrer', value: true, cls: 'primary'}, cancelBtn]});
+      if (!r) continue;
+      const ms = lireDuree(r);
+      if (!ms) { toast('Indique une durée, ou supprime la ligne avec la croix'); continue; }
+      e.ms = e.ms < 0 ? -ms : ms; if (e.fin) e.fin = e.debut + ms;
+      recalcTemps(t); renderTime(); await save(); toast('Durée modifiée', true);
     } else if (a.startsWith('del:')) {
       const e = t.journal.find(x => x.id === a.slice(4));
       if (!e) continue;
@@ -1071,16 +1142,19 @@ async function renderSave(projets) {
   $('saveFichier').hidden = !NUAGE;
 }
 async function sauvegarder(ou) {
+  // La sauvegarde iCloud remplace la précédente : un carnet vide ne doit pas l'écraser.
+  if ((await etatSauvegarde()).rien) return toast('Rien à sauvegarder pour l\'instant');
   if (NUAGE && ou === 'nuage') {
     const etapes = appareil === 'android'
       ? 'Dans la feuille de partage, choisis « Drive », puis le dossier où ranger le fichier.'
-      : 'Dans la feuille de partage, choisis « Enregistrer dans Fichiers », puis « iCloud Drive » (un dossier « Tricot » par exemple).';
+      : 'Dans la feuille de partage, choisis « Enregistrer dans Fichiers », puis « iCloud Drive » (toujours le même dossier, « Tricot » par exemple). Si l\'iPhone dit que le fichier existe déjà, touche « Remplacer ».';
     if (!await ask({title: 'Sauvegarder dans ' + NUAGE, text: etapes, buttons: [{label: 'Continuer', value: true, cls: 'primary'}, cancelBtn]})) return;
   }
   toast('Préparation…');
   const data = await S.exportAll();
   data.stats = lireStats();
-  const d = new Date(), name = `tricot-${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}.json`;
+  // iCloud : toujours le même nom, pour remplacer la sauvegarde d'avant. Ailleurs : daté (Drive ne remplace pas).
+  const d = new Date(), name = ou === 'nuage' && NUAGE === 'iCloud Drive' ? 'carnet-de-tricot.json' : `tricot-${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}.json`;
   const file = new File([JSON.stringify(data)], name, {type: 'application/json'});
   const fini = () => {
     localStorage.setItem(SAUVE, JSON.stringify({t: Date.now(), ou: ou === 'nuage' && NUAGE ? NUAGE : 'fichier'}));
@@ -1102,7 +1176,7 @@ $('restore').onclick = () => {
     try {
       const data = JSON.parse(await f.text());
       if (data.app !== 'tricot') throw 0;
-      if (!await ask({title: 'Restaurer ?', text: `La sauvegarde contient ${data.projets.length} ${mot(data.projets.length, 'projet')} et ${(data.laines || []).length} ${mot((data.laines || []).length, 'laine')}. Ce qui est déjà dans ton carnet est mis à jour, le reste ne bouge pas.`, buttons: [{label: 'Restaurer', value: true, cls: 'primary'}, cancelBtn]})) return;
+      if (!await ask({title: 'Restaurer ?', text: `La sauvegarde${data.date ? ' du ' + new Date(data.date).toLocaleDateString('fr-FR', {day: 'numeric', month: 'long', year: 'numeric'}) + ' à ' + fmtHeure(data.date) : ''} contient ${data.projets.length} ${mot(data.projets.length, 'projet')} et ${(data.laines || []).length} ${mot((data.laines || []).length, 'laine')}. Ce qui est déjà dans ton carnet est mis à jour, le reste ne bouge pas.`, buttons: [{label: 'Restaurer', value: true, cls: 'primary'}, cancelBtn]})) return;
       await S.importAll(data); S.persist();
       if (data.stats && data.stats.jours) {   // on fusionne les stats sans perdre celles de ce téléphone
         const st = lireStats();
@@ -1155,7 +1229,7 @@ const h = adresse ? adresse[1] : !location.hash && !/[?&](code|error)=/.test(loc
 noterVisite();
 /* Retour de la page d'autorisation Ravelry (?code=…) */
 R.finirConnexion().then(u => { if (u) { toast('Compte Ravelry connecté : ' + u, true); showProfil().then(() => majProfilRavelry(true)); } }, e => { toast(e.message); showList(); });
-(h ? open(h, h === repris.id ? repris.y || 0 : 0).catch(() => showList()) : location.hash === '#profil' ? showProfil() : location.hash === '#laines' ? showLaines() : location.hash === '#outils' ? Promise.resolve(showOutils()) : showList()).then(leverRideau).then(() => setTimeout(peutRappeler, 1500)).catch(() => { leverRideau(); $('empty').hidden = false; $('empty').textContent = 'Le stockage de ce navigateur est indisponible (navigation privée ?).'; });
+(h ? open(h, h === repris.id ? repris.y || 0 : 0).catch(() => showList()) : location.hash === '#profil' ? showProfil() : location.hash === '#laines' ? showLaines() : location.hash === '#outils' ? Promise.resolve(showOutils()) : showList()).then(leverRideau).then(() => verifierOublis()).then(() => setTimeout(peutRappeler, 1500)).catch(() => { leverRideau(); $('empty').hidden = false; $('empty').textContent = 'Le stockage de ce navigateur est indisponible (navigation privée ?).'; });
 keepAwake();
 R.entretenir().then(() => { if (vue === 'profil' && !R.connecte()) renderRavCard(null); });
 }

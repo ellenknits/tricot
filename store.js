@@ -8,8 +8,9 @@
  * Forme d'un projet :
  * { id, nom, rangs, motif:{rep,total,parMotif,ligne}, notes:[{id,t,rang,texte}],
  *   statut:'encours'|'pause'|'fini'|'detricote',
- *   temps:{total,depuis,journal:[{id,debut,fin,ms,manuel}]}, cree, maj,
+ *   temps:{total,depuis,dernier,journal:[{id,debut,fin,ms,manuel}]}, cree, maj,
  *   temps.journal = chaque séance de chrono ou ajustement à la main (ms négatif = temps retiré) ;
+ *   temps.dernier = heure du dernier rang compté pendant la séance en cours (chrono oublié) ;
  *   temps.total = somme du journal (gardé pour les anciennes versions et les sauvegardes).
  *   ravelry:{url,id,user,permalink, modele,laines[],aiguilles,taille,statut,photo,maj} }
  *   ravelry.id = id du projet sur Ravelry quand il a été importé ou relié par l'API (ravelry.js).
