@@ -433,6 +433,8 @@ $('secListe').onclick = e => {
   else if (s !== sectionDe(cur) || s.fait) allerSection(s);
 };
 
+C.reordonner($('secListe'), (de, a) => { const L = cur.sections; L.splice(a, 0, ...L.splice(de, 1)); render(); save(); });
+
 /* Un nom déjà pris est numéroté : « Manche », puis « Manche 1 » et « Manche 2 ». Sans nom, rien à numéroter. */
 function nomSection(nom) {
   if (!nom) return '';
@@ -508,13 +510,13 @@ $('decouper').onclick = $('secAjouter').onclick = choisirType;
 async function optionsSection(s) {
   const L = cur.sections, i = L.indexOf(s);
   const a = await ask({title: court(titreSection(s)), buttons: [{label: 'Modifier', value: 'mod'}, {label: 'Dupliquer', value: 'dup'},
-    ...(i > 0 ? [{label: 'Monter', value: -1}] : []), ...(i < L.length - 1 ? [{label: 'Descendre', value: 1}] : []), {label: 'Supprimer', value: 'sup', cls: 'danger'}]});
+    {label: 'Supprimer', value: 'sup', cls: 'danger'}]});
   if (a === 'mod') feuilleSection(s);
   else if (a === 'sup') supprimerSection(s);
   else if (a === 'dup') {
     L.splice(i + 1, 0, S.nouvelleSection({type: s.type, nom: nomSection(s.nom), but: s.but, cible: s.cible, mot: s.mot, motif: {total: s.motif.total, parMotif: s.motif.parMotif}}));
     render(); save();
-  } else if (a) { [L[i], L[i + a]] = [L[i + a], s]; render(); save(); }
+  }
 }
 async function supprimerSection(s) {
   const L = cur.sections, i = L.indexOf(s), derniere = L.length === 1;
