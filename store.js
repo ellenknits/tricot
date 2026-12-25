@@ -7,8 +7,10 @@
  *
  * Forme d'un projet :
  * { id, nom, rangs, motif:{rep,total,parMotif,ligne}, notes:[{id,t,rang,texte,section}],
- *   sections:[{id,nom,rangs,but,mot,fait,motif}], section,
- *   sections = vide pour un compteur simple ; section = id de celle qu'on tricote ; but (rangs à faire) et mot (à retenir) sont facultatifs.
+ *   sections:[{id,type,nom,rangs,but,cible,mot,fait,motif}], section,
+ *   type = 'rangs' (but = rangs à faire), 'motif' (motif = ce qui se répète), 'texte' (mot = la consigne, rien à compter),
+ *   'mesure' (cible en cm) ou 'mailles' (cible = nombre de mailles). Le nom est facultatif : sans nom, on montre l'objectif.
+ *   sections = vide pour un compteur simple ; section = id de celle qu'on tricote ; but, nom et mot (à retenir) sont facultatifs.
  *   rangs = tous les rangs du projet, sections comprises. Avec des sections, c'est leur motif qui sert, pas celui du projet.
  *   note.rang = rang de la section si note.section (son nom ce jour-là) est rempli, sinon rang du projet.
  *   statut:'encours'|'pause'|'fini'|'detricote',
@@ -32,7 +34,12 @@ function statutDe(nom) {
   return k.includes('finish') ? 'fini' : k.includes('hibernat') ? 'pause' : k.includes('frog') ? 'detricote' : 'encours';
 }
 const nouveauMotif = m => Object.assign({rep: 1, total: 0, parMotif: 0, ligne: 1}, m);
-const nouvelleSection = infos => { const s = Object.assign({id: uid(), nom: '', rangs: 0, but: 0, mot: '', fait: false}, infos); s.motif = nouveauMotif(s.motif); return s; };
+/* Sans type (sections créées avant les types) : « motif » si elle en a un, sinon « rangs ». Tout le reste est gardé tel quel. */
+const nouvelleSection = infos => {
+  const s = Object.assign({id: uid(), type: '', nom: '', rangs: 0, but: 0, cible: null, mot: '', fait: false}, infos), m = s.motif = nouveauMotif(s.motif);
+  s.type = s.type || (m.parMotif || m.total || m.rep > 1 ? 'motif' : 'rangs');
+  return s;
+};
 /* Complète un projet ancien avec les champs ajoutés depuis (sans rien perdre). */
 function normalize(p) {
   p.motif = nouveauMotif(p.motif);
