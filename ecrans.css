@@ -48,12 +48,11 @@
 .fait .rond::after{content:"✓"}
 .soptions{flex:none;width:52px;font-size:13px;letter-spacing:1px}
 .ajouter{display:block;width:calc(100% + 28px);min-height:50px;margin:0 -14px -12px;border-top:1.5px dashed var(--trait);color:var(--lien);font-weight:600}
-/* Ajouter des sections : un toucher par nom */
-.sheet .outils{position:static;margin:0;padding:0}
-.sheet .outils input{margin:0}
-.mots{display:flex;flex-wrap:wrap;gap:10px;margin:14px 0 16px}
-.mots button{min-height:var(--touche);padding:0 14px;border:var(--bord);border-radius:var(--r);box-shadow:var(--ombre);background:var(--carte);font-weight:600}
-#secDeja{min-height:22px}
+/* Ajouter ou modifier une section */
+.mots{margin:-8px -16px 6px}
+.duo{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+#secCalcul{margin:-6px 0 16px}
+#secCalcul:empty{display:none}
 /* Temps passé */
 .timer{display:grid;grid-template-columns:1fr auto;gap:10px 12px;align-items:center}
 .timer .mh{grid-column:1/-1}
