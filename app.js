@@ -429,9 +429,9 @@ function renderSections(s) {
   $('secTotal').textContent = `${cur.rangs} ${mot(cur.rangs, 'rang')} en tout`;
   $('secListe').innerHTML = cur.sections.map(x => {
     const id = esc(x.id), ici = x === s, etat = x.fait ? 'fait' : ici ? 'on' : '';
-    return `<li class="swipe ${etat}"><div class="actions"><button class="act ren" data-mod="${id}" tabindex="-1">Modifier</button><button class="act del" data-sup="${id}" tabindex="-1">Supprimer</button></div>
+    return `<li class="swipe ${etat}">${C.actions([{nom: 'Modifier', ico: 'modifier', attrs: `data-mod="${id}"`}, {nom: 'Dupliquer', ico: 'dupliquer', attrs: `data-dup="${id}"`}, {nom: 'Supprimer', ico: 'supprimer', attrs: `data-sup="${id}"`}])}
       <div class="sligne"><button class="aller" data-aller="${id}"${ici ? ' aria-current="step"' : ''}><i class="rond" ${x.fait ? 'role="img" aria-label="Terminée"' : 'aria-hidden="true"'}></i><b>${esc(aCompteur(x) ? titreSection(x) : court(titreSection(x)))}${sousLigne(x, ici) ? `<span>${esc(sousLigne(x, ici))}</span>` : ''}</b><small>${x.but ? x.rangs + ' / ' + x.but : x.rangs ? x.rangs + ' ' + mot(x.rangs, 'rang') : ''}</small></button>
-      <button class="soptions" data-opt="${id}" aria-label="Options de ${esc(titreSection(x))}">•••</button>${ici && x.type === 'motif' && aMotif(x.motif) && !x.motif.parMotif ? '<div class="alamain"><button class="big" data-rep="-1">−1 répétition</button><button class="big" data-rep="1">+1 répétition</button></div>' : ''}</div></li>`;
+      ${C.miniBouton({ico: 'modifier', nom: 'Modifier ' + titreSection(x), attrs: `data-opt="${id}"`})}${ici && x.type === 'motif' && aMotif(x.motif) && !x.motif.parMotif ? '<div class="alamain"><button class="big" data-rep="-1">−1 répétition</button><button class="big" data-rep="1">+1 répétition</button></div>' : ''}</div></li>`;
   }).join('');
 }
 /* Le dernier rang prévu est tricoté : la section est cochée et la suivante s'ouvre toute seule. */
@@ -454,9 +454,9 @@ function allerSection(s) {
 $('secListe').onclick = e => {
   const b = e.target.closest('button'); if (!b) return;
   if (b.dataset.rep) { if (!G.fermerCarte()) avancerRepetition(+b.dataset.rep); return; }   // à la main, sans « rangs à répéter »
-  const {aller, opt, mod, sup} = b.dataset, s = cur.sections.find(x => x.id === (aller || opt || mod || sup));
+  const {aller, opt, mod, dup, sup} = b.dataset, s = cur.sections.find(x => x.id === (aller || opt || mod || dup || sup));
   if (G.fermerCarte() && (aller || opt)) return;   // un toucher referme la ligne ouverte
-  if (mod) feuilleSection(s); else if (sup) supprimerSection(s); else if (opt) optionsSection(s);
+  if (mod || opt) feuilleSection(s); else if (dup) dupliquerSection(s); else if (sup) supprimerSection(s);
   else if (s !== sectionDe(cur) || s.fait) allerSection(s);
 };
 
@@ -499,14 +499,16 @@ function feuilleSection(s, type = s.type) {
   }[type]();
   const reprise = !reprend ? '' : `Elle reprend ${cur.rangs > 1 ? `tes ${cur.rangs} rangs` : 'ton premier rang'}${avecMotif ? ' et ta répétition en cours' : ''}.${aMotif(cur.motif) && !avecMotif ? ' Pour continuer aussi ta répétition, choisis plutôt « Répétition ».' : ''}`;
   C.feuille(`${s ? '' : '<button type="button" id="secRetour" class="lretour">‹ Retour</button>'}<h2>${s ? 'Modifier la section' : TYPES[type].nom}</h2>${reprise ? `<p>${reprise}</p>` : ''}
-    <form id="secForm" novalidate>${reglages}
+    <form id="secForm" novalidate>
       ${champ('secChamp', 'Nom (facultatif)', x.nom, 'type="text" placeholder="ex. Manche gauche"')}
+      ${reglages}
       ${type === 'texte' ? '' : champ('secRetenir', 'À retenir (facultatif)', x.mot, 'type="text" placeholder="ex. changer d\'aiguilles"')}
-      ${s && type !== 'texte' ? champ('secFaits', 'Rangs déjà tricotés', x.rangs, 'type="number" inputmode="numeric" min="0"') : ''}
+      ${s ? `<label class="lbascule"><span>Section terminée</span><input id="secFait" type="checkbox" role="switch" ${s.fait ? 'checked' : ''}></label>` : ''}
       <button class="big primary">${s ? 'Enregistrer' : 'Ajouter la section'}</button>
+      ${s ? '<button type="button" id="secSuppr" class="link">Supprimer la section</button>' : ''}
     </form>`);
   const lire = id => $(id) ? $(id).value.trim() : '';
-  if (!s) $('secRetour').onclick = choisirType;
+  if (!s) $('secRetour').onclick = choisirType; else $('secSuppr').onclick = () => { C.fermer(); supprimerSection(s); };
   if (type === 'motif') {
     const calcul = () => {
       const par = nombre(lire('secPar')), fois = nombre(lire('secFois'));
@@ -527,24 +529,20 @@ function feuilleSection(s, type = s.type) {
     if ($('secBut')) x.but = nombre(lire('secBut'));
     if ($('secCible')) x.cible = cible;
     if (type === 'motif') { if (par !== m.parMotif) m.ligne = 1; m.parMotif = par; m.total = total; if (s) { const rep = Math.max(1, nombre(lire('secRep'))); if (rep !== m.rep) { m.rep = rep; m.ligne = 1; } } }
-    if ($('secFaits')) corrigerRangs(x, nombre(lire('secFaits')));
+    const terminee = s && $('secFait').checked, vientDeFinir = terminee && !s.fait;
+    if (s) s.fait = terminee;
     if (!s) { cur.sections.push(x); if (cur.sections.length === 1) cur.section = x.id; }
-    C.fermer(); render(); save();
+    C.fermer();
+    if (vientDeFinir && s === sectionDe(cur)) { finirSection(s); cur.passage = null; return save(); }   // cochée à la main : la suivante s'ouvre, −1 n'a rien à reprendre
+    render(); save();
     if (!s) toast('Section ajoutée', true);
   };
 }
 $('decouper').onclick = $('secAjouter').onclick = choisirType;
-async function optionsSection(s) {
-  const L = cur.sections, i = L.indexOf(s);
-  const a = await ask({title: court(titreSection(s)), buttons: [{label: 'Modifier', value: 'mod'}, ...(s.fait ? [] : [{label: 'Marquer comme terminée', value: 'fait'}]), {label: 'Dupliquer', value: 'dup'},
-    {label: 'Supprimer', value: 'sup', cls: 'danger'}]});
-  if (a === 'mod') feuilleSection(s);
-  else if (a === 'fait') { s.fait = true; render(); save(); }
-  else if (a === 'sup') supprimerSection(s);
-  else if (a === 'dup') {
-    L.splice(i + 1, 0, S.nouvelleSection({type: s.type, nom: nomSection(s.nom), but: s.but, cible: s.cible, mot: s.mot, motif: {total: s.motif.total, parMotif: s.motif.parMotif}}));
-    render(); save();
-  }
+function dupliquerSection(s) {
+  const L = cur.sections;
+  L.splice(L.indexOf(s) + 1, 0, S.nouvelleSection({type: s.type, nom: nomSection(s.nom), but: s.but, cible: s.cible, mot: s.mot, motif: {total: s.motif.total, parMotif: s.motif.parMotif}}));
+  render(); save(); toast('Section dupliquée', true);
 }
 async function supprimerSection(s) {
   const L = cur.sections, i = L.indexOf(s), derniere = L.length === 1;
