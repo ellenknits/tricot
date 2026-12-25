@@ -106,12 +106,12 @@ function montrerFeuille() {
 }
 function cacherFeuille() { M.sortirFeuille(dlg); dlg.hidden = true; bloquerPage(false); fermerDlg = null; dlg.onkeydown = null; }
 /* Une question. Rend la valeur du bouton touché (ou les champs), null si on ferme sans choisir.
- * Un bouton avec `act` lance act() tout de suite (dans le geste) sans fermer. Plus de trois boutons : un menu. */
+ * Un bouton avec `act` lance act() tout de suite (dans le geste) sans fermer. Plus de trois boutons, ou un choix déjà coché : un menu. */
 function ask({title = '', text = '', html = '', fields = [], buttons = [{label: 'OK', value: true, cls: 'primary'}]}) {
   return new Promise(res => {
     corps.innerHTML = (title ? `<h2>${esc(title)}</h2>` : '') + (text ? `<p>${esc(text)}</p>` : '') + html +
       fields.map((f, i) => `<label for="f${i}">${esc(f.label)}</label><input id="f${i}" type="${f.type || 'text'}" ${f.type === 'number' ? 'inputmode="numeric" min="0"' : ''} value="${esc(f.value ?? '')}" placeholder="${esc(f.placeholder || '')}" autocomplete="off" autocapitalize="${f.type === 'url' ? 'off' : 'sentences'}">`).join('');
-    bas.classList.toggle('menu', buttons.length > 3);
+    bas.classList.toggle('menu', buttons.length > 3 || buttons.some(b => b.cls === 'coche'));
     bas.innerHTML = buttons.map((b, i) => `<button class="big ${b.cls || ''}" data-i="${i}">${esc(b.label)}</button>`).join('');
     M.sensible(...bas.querySelectorAll('.primary'));
     montrerFeuille();
@@ -277,7 +277,7 @@ function gestes({page, rafraichir}) {
   document.addEventListener('touchstart', e => {
     g = null;
     if (e.touches.length !== 1 || enRetour || !dlg.hidden || !$('viewer').hidden) return;
-    const t = e.touches[0], c = e.target.closest('.swipe .pcard');
+    const t = e.touches[0], c = e.target.closest('.swipe.ouvert') ? ouverte : e.target.closest('.swipe>:not(.actions)');   // ouverte : on peut aussi la refermer depuis ses boutons
     if (ouverte && !e.target.closest('.swipe.ouvert')) fermerCarte();
     g = {x: t.clientX, y: t.clientY, dx: 0, dy: 0, sens: null, haut: window.scrollY <= 0, carte: c, v: vitesse(), bord: !!page() && etroit() && !e.target.closest('textarea,input,.filtres'), cible: e.target, base: c && c === ouverte ? -LARGE_ACTIONS : 0};
     g.v.note(0);
@@ -286,7 +286,10 @@ function gestes({page, rafraichir}) {
     if (!g) return;
     const t = e.touches[0], dx = t.clientX - g.x, dy = t.clientY - g.y;
     g.v.note(dx);
-    if (!g.sens) { if (Math.abs(dx) < 8 && Math.abs(dy) < 8) return; g.sens = Math.abs(dx) > Math.abs(dy) ? 'h' : 'v'; g.x0 = dx; }
+    if (!g.sens) { if (Math.abs(dx) < 8 && Math.abs(dy) < 8) return; g.sens = Math.abs(dx) > Math.abs(dy) ? 'h' : 'v'; g.x0 = dx;
+      /* Sur une page, vers la gauche la ligne découvre ses actions, vers la droite on revient en arrière (ou on referme la ligne ouverte). */
+      if (g.bord && g.carte) { if (dx < 0 || g.base) g.bord = false; else g.carte = null; }
+    }
     if (g.sens === 'v') {   // tirer vers le bas en haut de page : recharger
       if (!g.haut || dy <= 0 || !rafraichir) return;
       e.preventDefault(); g.dy = dy; tirer(dy); return;
@@ -314,7 +317,7 @@ function gestes({page, rafraichir}) {
     }
     if (!c) return;
     c.style.transition = ''; c.closest('.swipe').classList.remove('tire');
-    avalerClic(c);
+    avalerClic(cible);
     /* Un petit coup vif décide ; sinon, un cinquième du chemin suffit dans un sens comme dans l'autre. */
     const ouvre = annule ? !!base : Math.abs(v) > .2 ? v < 0 : base ? dx < LARGE_ACTIONS / 5 : dx < -LARGE_ACTIONS / 5;
     if (ouvre) {

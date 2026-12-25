@@ -5,19 +5,19 @@
 
 /* ---------- Sous le doigt ---------- */
 /* 1. S'enfonce */
-.big,.go,.outils button,.statut,#photos button,.rbtns .primary{transition:translate .08s,box-shadow .08s}
-:is(.big,.go,.outils button,.statut,#photos button):active{translate:2px 2px;box-shadow:none}
+.big,.go,.outils button,.statut,#photos button,.rbtns .primary,#motif,.mots button{transition:translate .08s,box-shadow .08s}
+:is(.big,.go,.outils button,.statut,#photos button,#motif,.mots button):active{translate:2px 2px;box-shadow:none}
 .plus{transition:translate .08s,box-shadow .08s}
 .plus:active{translate:3px 3px;box-shadow:1px 1px 0 var(--trait)}
 /* 2. Se tasse */
 .pcard,.addcard,.filtres button,.lphoto,.tabbar button,.choix :is(button,label),.familles button{transition:scale .22s var(--doux-mvt)}
-.swipe .pcard{transition:transform .34s var(--doux-mvt),scale .22s var(--doux-mvt)}
+.swipe>:not(.actions){transition:transform .34s var(--doux-mvt),scale .22s var(--doux-mvt)}
 :is(:not(.swipe)>.pcard,.swipe:not(.tire) .pcard,.addcard,.choix :is(button,label)):active{scale:.98}
 .filtres button:active,.tabbar button:active,.familles button:active{scale:.95}
 .lgrille button:active .lphoto{scale:.96}
 /* 3. Pâlit */
-.hdrbtn,.x,.link,.lretour,.ravlink,.tj-x,#notes .t button,.rbtns button:not(.primary),.ranger select,.tab:not(.on){transition:opacity .15s}
-:is(.hdrbtn,.x,.link,.lretour,.ravlink,.tj-x,#notes .t button,.rbtns button:not(.primary),.ranger select,.tab:not(.on)):active{opacity:.45}
+.hdrbtn,.x,.link,.lretour,.ravlink,.tj-x,#notes .t button,.rbtns button:not(.primary),.ranger select,.tab:not(.on),.aller,.soptions,.ajouter{transition:opacity .15s}
+:is(.hdrbtn,.x,.link,.lretour,.ravlink,.tj-x,#notes .t button,.rbtns button:not(.primary),.ranger select,.tab:not(.on),.aller,.soptions,.ajouter):active{opacity:.45}
 /* 4. Se colore */
 .btns.menu .big:active{translate:none;background:var(--doux)}
 
@@ -46,12 +46,12 @@
 
 /* ---------- Page ouverte par-dessus un onglet : elle entre par la droite, et repart en glissant ---------- */
 #copie{position:fixed;inset:0;z-index:4;overflow:hidden;background:var(--fond);pointer-events:none}
-#copie::before{content:"";position:absolute;top:0;left:0;right:0;height:max(var(--safe-t),2px);background:var(--carreaux) no-repeat 0 var(--carreaux-y) var(--bandeau);z-index:4}
-#copie .defile{position:absolute;inset:0;overflow:hidden;isolation:isolate;background:var(--carreaux) no-repeat 0 var(--carreaux-y) local,var(--degrade) no-repeat local var(--fond)}
+#copie::before{content:"";position:absolute;top:0;left:0;right:0;height:max(var(--safe-t),2px);background:var(--bandeau);z-index:4}
+#copie .defile{position:absolute;inset:0;overflow:hidden;isolation:isolate;background:var(--degrade) no-repeat local var(--fond)}
 #copie .tabbar{position:absolute}
 #copie .voile{position:absolute;inset:0;z-index:9;background:var(--voile-page);opacity:0}
 /* Pendant le retour, la page est une feuille opaque posée sur l'écran d'où elle vient. La barre du bas, si elle est là, ne bouge pas */
-body.glisse .page:not([hidden]){position:relative;z-index:6;background:var(--carreaux) no-repeat 0 -157px,var(--degrade) no-repeat 0 calc(-60px - var(--safe-t))/100% 320px var(--fond);min-height:100vh}
+body.glisse .page:not([hidden]){position:relative;z-index:6;background:var(--degrade) no-repeat 0 calc(-60px - var(--safe-t))/100% 320px var(--fond);min-height:100vh}
 body.glisse #top{z-index:7}
 body.glisse>#tabbar{z-index:8}
 body.glisse :is(.page,#top){box-shadow:calc(-1*var(--fin)) 0 0 var(--trait);will-change:transform}

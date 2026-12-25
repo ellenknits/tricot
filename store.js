@@ -6,7 +6,11 @@
  * et le choisir en bas de ce fichier, sans toucher à l'interface.
  *
  * Forme d'un projet :
- * { id, nom, rangs, motif:{rep,total,parMotif,ligne}, notes:[{id,t,rang,texte}],
+ * { id, nom, rangs, motif:{rep,total,parMotif,ligne}, notes:[{id,t,rang,texte,section}],
+ *   sections:[{id,nom,rangs,but,mot,fait,motif}], section,
+ *   sections = vide pour un compteur simple ; section = id de celle qu'on tricote ; but (rangs à faire) et mot (à retenir) sont facultatifs.
+ *   rangs = tous les rangs du projet, sections comprises. Avec des sections, c'est leur motif qui sert, pas celui du projet.
+ *   note.rang = rang de la section si note.section (son nom ce jour-là) est rempli, sinon rang du projet.
  *   statut:'encours'|'pause'|'fini'|'detricote',
  *   temps:{total,depuis,dernier,journal:[{id,debut,fin,ms,manuel}]}, cree, maj,
  *   temps.journal = chaque séance de chrono ou ajustement à la main (ms négatif = temps retiré) ;
@@ -27,9 +31,13 @@ function statutDe(nom) {
   const k = String(nom || '').toLowerCase();
   return k.includes('finish') ? 'fini' : k.includes('hibernat') ? 'pause' : k.includes('frog') ? 'detricote' : 'encours';
 }
+const nouveauMotif = m => Object.assign({rep: 1, total: 0, parMotif: 0, ligne: 1}, m);
+const nouvelleSection = infos => { const s = Object.assign({id: uid(), nom: '', rangs: 0, but: 0, mot: '', fait: false}, infos); s.motif = nouveauMotif(s.motif); return s; };
 /* Complète un projet ancien avec les champs ajoutés depuis (sans rien perdre). */
 function normalize(p) {
-  p.motif = Object.assign({rep: 1, total: 0, parMotif: 0, ligne: 1}, p.motif);
+  p.motif = nouveauMotif(p.motif);
+  p.sections = (Array.isArray(p.sections) ? p.sections : []).map(nouvelleSection);
+  if (!p.sections.some(s => s.id === p.section)) p.section = p.sections.length ? p.sections[0].id : null;
   p.notes = p.notes || [];
   p.temps = Object.assign({total: 0, depuis: null}, p.temps);
   if (!Array.isArray(p.temps.journal)) {
@@ -105,7 +113,7 @@ function localAdapter() {
 function makeStore(a) {
   const toData = b => new Promise(r => { const f = new FileReader(); f.onload = () => r(f.result); f.readAsDataURL(b); });
   return {
-    nouveauProjet, nouvelleLaine, statutDe,
+    nouveauProjet, nouvelleSection, nouvelleLaine, statutDe,
     async listProjets() { return (await a.listProjets()).map(normalize).sort((x, y) => y.maj - x.maj); },
     async getProjet(id) { const p = await a.getProjet(id); return p ? normalize(p) : null; },
     saveProjet(p) { p.maj = Date.now(); return a.saveProjet(p); },

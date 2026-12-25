@@ -63,11 +63,19 @@ window.Apparence = (() => {
 </header>
 
 <main id="list-view">
+  <section id="bilan" class="box bilan" aria-label="Mes stats de tricot" hidden>
+    <div class="mh"><h2><i class="ico aiguilles" aria-hidden="true"></i>Mes stats</h2><button id="tricotVoir" class="link">Voir les stats</button></div>
+    <div id="tricotStats"></div>
+  </section>
+
+  <section id="mesProjets" class="partie" aria-labelledby="mesProjetsT" hidden>
+  <h2 id="mesProjetsT">Mes projets</h2>
   <div id="pOutils" class="outils"><input id="pCherche" type="search" placeholder="Chercher un projet" aria-label="Chercher dans mes projets" autocomplete="off" autocorrect="off"><button id="pAjouter">+ Ajouter</button></div>
   <div id="pFiltres" class="filtres" role="group" aria-label="Filtrer par statut"></div>
   <div id="pRanger" class="ranger"><span id="pCompte" aria-live="polite"></span><label>Ranger par <select id="pTri"><option value="recent">plus récent</option><option value="nom">nom</option><option value="temps">temps passé</option></select></label></div>
   <ul id="projects" class="pile"></ul>
   <p id="pVide" class="lvide" hidden></p>
+  </section>
   <div id="empty" class="empty" hidden><i class="ico aiguilles" aria-hidden="true"></i><h2>Ton premier projet t'attend</h2><p>Crée un projet pour compter tes rangs, chronométrer ton temps et noter tes avancées.</p></div>
   <section id="newBox" class="newbox" aria-label="Nouveau projet">
     <button id="new" class="addcard"><span class="plusrond" aria-hidden="true">+</span><span class="ct"><strong>Nouveau projet</strong></span></button>
@@ -76,7 +84,7 @@ window.Apparence = (() => {
 </main>
 
 <main id="laines-view" hidden>
-  <section class="box stash" aria-label="Mon stash">
+  <section class="box bilan" aria-label="Mon stash">
     <div class="mh"><h2><i class="ico yarn" aria-hidden="true"></i>Mon stash</h2><button id="stashVoir" class="link">Voir les stats</button></div>
     <p id="stashVide" class="hint" hidden>Ajoute tes pelotes pour savoir ce que tu as, et combien ça pèse.</p>
     <div id="stashStats" hidden></div>
@@ -117,20 +125,6 @@ window.Apparence = (() => {
     <button id="ravOut" class="link" hidden>Se déconnecter</button>
   </section>
 
-  <section class="pcard2 stats" aria-label="Mes stats de tricot">
-    <div class="tete"><h2><i class="ico aiguilles" aria-hidden="true"></i>Mes stats</h2><button id="tricotVoir" class="link">Voir le détail</button></div>
-    <div class="serie">
-      <p class="suite"><b id="serie">1</b> <span id="serieLbl">jour d'affilée</span></p>
-      <ol id="semaine" class="semaine" aria-label="Les 7 derniers jours"></ol>
-      <p id="serieTxt" class="hint"></p>
-    </div>
-    <div class="chiffres">
-      <div><b id="stTemps">0 min</b><small>de tricot</small></div>
-      <div><b id="stRangs">0</b><small>rang</small></div>
-      <div><b id="stProjets">0</b><small>projet</small></div>
-    </div>
-  </section>
-
   <section id="saveCard" class="pcard2 savecard" aria-label="Sauvegarde">
     <h2><i class="ico nuages" aria-hidden="true"></i>Sauvegarde</h2>
     <div id="saveEtat" class="etat"><span class="pastille" aria-hidden="true"></span><div><strong id="saveTitre"></strong><span id="saveDate"></span></div></div>
@@ -143,33 +137,31 @@ window.Apparence = (() => {
 
   <section class="pcard2 apparence" aria-labelledby="apparenceT">
     <h2 id="apparenceT"><i class="ico lune" aria-hidden="true"></i>Apparence</h2>
-    <div id="apparence" class="tabs" role="group" aria-labelledby="apparenceT">
-      <button class="tab" data-v="clair">Clair</button>
-      <button class="tab" data-v="sombre">Sombre</button>
-      <button class="tab" data-v="auto">Automatique</button>
-    </div>
-    <p class="hint">Automatique suit le réglage de ton téléphone.</p>
+    <div class="reglage"><div class="ct"><strong id="apparenceNom"></strong><span id="apparenceTxt"></span></div><button id="apparence" class="big ghost" aria-describedby="apparenceNom">Changer</button></div>
   </section>
 </main>
 
 <main id="proj-view" class="page" hidden>
   <section class="counter" aria-label="Compteur de rangs">
     <div class="num"><span id="rows" aria-live="polite">0</span><small id="rowsLbl">rang</small></div>
+    <div id="secIci" class="ici" hidden><strong id="secNom"></strong><p id="secMot"></p></div>
+    <div id="motifLigne" class="motif" hidden>
+      <button id="motifMinus" class="big" aria-label="Répétition précédente">−1</button>
+      <button id="motif"><i class="ico motifico" aria-hidden="true"></i><span id="motifTxt" aria-live="polite"></span></button>
+      <button id="motifPlus" class="big" aria-label="Répétition suivante">+1</button>
+    </div>
     <div class="gestes">
       <button id="rowMinus" class="big ghost minus" aria-label="Enlever un rang">−1</button>
       <button id="rowPlus" class="plus" aria-label="Ajouter un rang">+1 rang</button>
     </div>
+    <button id="secSuite" class="big" hidden><span></span></button>
   </section>
 
-  <section class="box motif" aria-label="Compteur de motif">
-    <div class="mh"><h2><i class="ico motifico" aria-hidden="true"></i>Motif</h2><button id="motifSet" class="link">Régler</button></div>
-    <div id="motif" class="mnum" aria-live="polite">Répétition 1</div>
-    <div id="motifBar" class="bar" hidden><i></i></div>
-    <div id="motifHint" class="hint"></div>
-    <div class="pair">
-      <button id="motifMinus" class="big ghost" aria-label="Répétition précédente">−1</button>
-      <button id="motifPlus" class="big ghost" aria-label="Répétition suivante">+1</button>
-    </div>
+  <button id="decouper" class="addcard" hidden><span class="plusrond" aria-hidden="true">+</span><span class="ct"><strong>Découper en sections</strong><span>Côtes, corps, manches…</span></span></button>
+  <section id="sections" class="box sections" aria-label="Sections" hidden>
+    <div class="mh"><h2><i class="ico marqueur" aria-hidden="true"></i>Sections</h2><span id="secTotal" class="total"></span></div>
+    <ul id="secListe"></ul>
+    <button id="secAjouter" class="ajouter">+ Ajouter une section</button>
   </section>
 
   <section class="box timer" aria-label="Temps passé">
