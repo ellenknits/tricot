@@ -41,7 +41,7 @@
 #secListe .swipe{border-radius:0}
 #secListe .swipe+.swipe{border-top:1px solid var(--ligne)}
 #secListe .actions{inset:0 0 0 auto;border-radius:0}
-.sligne{display:flex;align-items:stretch;background:var(--carte)}
+.sligne{display:flex;flex-wrap:wrap;align-items:stretch;background:var(--carte)}
 .on>.sligne{background:var(--ici);color:var(--sur-clair)}
 .aller{flex:1;display:flex;align-items:center;gap:10px;min-height:52px;padding:6px 0 6px 14px;text-align:start}
 .aller b{flex:1;font:700 17px/1.2 var(--titre);overflow-wrap:anywhere}
@@ -53,6 +53,8 @@
 .on .rond::after{content:"";width:10px;height:10px;border-radius:50%;background:currentColor}
 .fait .rond{border-color:var(--reussite);background:var(--reussite);color:var(--sur-vif)}
 .fait .rond::after{content:"✓"}
+.alamain{flex:none;width:100%;display:grid;grid-template-columns:1fr 1fr;gap:10px;padding:2px 14px 12px}
+.alamain .big{min-height:var(--touche);padding:0;font-size:15px}
 .soptions{flex:none;width:52px;font-size:13px;letter-spacing:1px}
 .ajouter{display:block;width:calc(100% + 28px);min-height:50px;margin:0 -14px -12px;border-top:1.5px dashed var(--trait);color:var(--lien);font-weight:600}
 /* Ajouter ou modifier une section */

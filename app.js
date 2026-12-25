@@ -339,7 +339,14 @@ function objectif(s) {
 }
 const titreSection = s => s.nom || objectif(s);
 const court = t => t.length > 28 ? t.slice(0, 28).replace(/\s+\S*$/, '') + '…' : t;   // coupé entre deux mots
-/* Sous le nom : l'objectif, sauf pour des rangs, déjà écrits à côté du compteur. */
+/* Où on en est dans une répétition. */
+function avancement(m) {
+  const rep = (`épétition ${m.rep}` + (m.total ? ' sur ' + m.total : '')).replace(/ /g, '\u00a0');   // jamais coupé en deux lignes
+  return m.total && m.rep > m.total ? `${m.total} ${mot(m.total, 'répétition')} sur ${m.total}, c'est fini` : m.parMotif ? `Rang ${m.ligne} sur ${m.parMotif}, r${rep}` : 'R' + rep;
+}
+/* Dans la liste, sous le nom : où en est la répétition commencée, sinon l'objectif (sauf pour des rangs, écrits à droite). */
+const sousLigne = (s, ici) => s.type === 'motif' && !s.fait && (ici || s.rangs > 0) && aMotif(s.motif) ? avancement(s.motif) : sousTitre(s);
+/* L'objectif, quand le nom ne le dit pas. */
 const sousTitre = s => s.nom && s.type !== 'rangs' ? objectif(s) : '';
 const titreMotif = m => aMotif(m) ? 'Régler la répétition' : 'Ajouter une répétition';
 const corrigerRangs = (s, n) => { cur.rangs = Math.max(0, cur.rangs + n - s.rangs); s.rangs = n; };
@@ -352,11 +359,10 @@ function render() {
   renderMotif(motifDe(cur)); renderSections(s);
   renderTime();
 }
-/* Rien tant qu'il n'y a pas de motif. Sans « rangs par motif », les répétitions avancent à la main. */
+/* L'étiquette sous le compteur, pour un projet sans sections (sinon c'est écrit dans la liste). Rien tant qu'il n'y a pas de motif. Sans « rangs par motif », les répétitions avancent à la main. */
 function renderMotif(m) {
-  $('motifLigne').hidden = !aMotif(m); $('motifMinus').hidden = $('motifPlus').hidden = !!m.parMotif;
-  const rep = `épétition ${m.rep}` + (m.total ? ' sur ' + m.total : '');
-  $('motifTxt').textContent = m.total && m.rep > m.total ? `${m.total} ${mot(m.total, 'répétition')} sur ${m.total}, c'est fini` : m.parMotif ? `Rang ${m.ligne} sur ${m.parMotif}, r${rep}` : 'R' + rep;
+  $('motifLigne').hidden = !!sectionDe(cur) || !aMotif(m); $('motifMinus').hidden = $('motifPlus').hidden = !!m.parMotif;
+  $('motifTxt').textContent = avancement(m);
 }
 
 $('rowPlus').onclick = () => {
@@ -375,8 +381,13 @@ $('rowMinus').onclick = () => {
   if (m.parMotif) { m.ligne--; if (m.ligne < 1) { if (m.rep > 1) { m.rep--; m.ligne = m.parMotif; } else m.ligne = 1; } }
   noterRang(); render(); save(); M.roule($('rows'), -1);
 };
-$('motifPlus').onclick = () => { const m = motifDe(cur); m.rep++; m.ligne = 1; noterRang(); render(); save(); M.roule($('motifTxt'), 1); };
-$('motifMinus').onclick = () => { const m = motifDe(cur); if (m.rep > 1) { m.rep--; m.ligne = 1; noterRang(); render(); save(); M.roule($('motifTxt'), -1); } };
+function avancerRepetition(n) {
+  const m = motifDe(cur); if (m.rep + n < 1) return;
+  m.rep += n; m.ligne = 1; noterRang(); render(); save();
+  M.roule(sectionDe(cur) ? $('secListe').querySelector('.on b span') || $('motifTxt') : $('motifTxt'), n);
+}
+$('motifPlus').onclick = () => avancerRepetition(1);
+$('motifMinus').onclick = () => avancerRepetition(-1);
 M.sensible($('rowPlus'), $('rowMinus'), $('motifPlus'), $('motifMinus'), $('secSuite'), $('timeBtn'),
   $('navProjets'), $('navLaines'), $('navOutils'), $('navProfil'), $('pAjouter'), $('new'), $('ravImport'), $('lAjouter'), $('stashVoir'), $('tricotVoir'));
 $('motif').onclick = () => reglerMotif(motifDe(cur));
@@ -399,7 +410,7 @@ function renderSections(s) {
   $('secIci').hidden = $('sections').hidden = !s; $('decouper').hidden = !!s; $('secSuite').hidden = !s || s.fait;
   if (!s) return;
   G.fermerCarte();
-  $('secNom').textContent = s.nom || (s.type === 'mesure' || s.type === 'mailles' ? objectif(s) : ''); $('secMot').textContent = [aCompteur(s) && sousTitre(s), s.mot].filter(Boolean).join('\n');
+  $('secNom').textContent = s.nom || (s.type === 'rangs' || s.type === 'texte' ? '' : objectif(s)); $('secMot').textContent = s.mot;
   const suite = prochaine(s);
   $('secSuite').firstElementChild.textContent = suite ? 'Passer à : ' + court(titreSection(suite)) : 'Terminer cette section';
   $('secSuite').classList.toggle('primary', !aCompteur(s) || (!!s.but && s.rangs >= s.but) || (!!s.motif.total && s.motif.rep > s.motif.total));
@@ -407,8 +418,8 @@ function renderSections(s) {
   $('secListe').innerHTML = cur.sections.map(x => {
     const id = esc(x.id), ici = x === s, etat = x.fait ? 'fait' : ici ? 'on' : '';
     return `<li class="swipe ${etat}"><div class="actions"><button class="act ren" data-mod="${id}" tabindex="-1">Modifier</button><button class="act del" data-sup="${id}" tabindex="-1">Supprimer</button></div>
-      <div class="sligne"><button class="aller" data-aller="${id}"${ici ? ' aria-current="step"' : ''}><i class="rond" ${x.fait ? 'role="img" aria-label="Terminée"' : 'aria-hidden="true"'}></i><b>${esc(aCompteur(x) ? titreSection(x) : court(titreSection(x)))}${sousTitre(x) ? `<span>${esc(sousTitre(x))}</span>` : ''}</b><small>${x.but ? x.rangs + ' / ' + x.but : x.rangs ? x.rangs + ' ' + mot(x.rangs, 'rang') : ''}</small></button>
-      <button class="soptions" data-opt="${id}" aria-label="Options de ${esc(titreSection(x))}">•••</button></div></li>`;
+      <div class="sligne"><button class="aller" data-aller="${id}"${ici ? ' aria-current="step"' : ''}><i class="rond" ${x.fait ? 'role="img" aria-label="Terminée"' : 'aria-hidden="true"'}></i><b>${esc(aCompteur(x) ? titreSection(x) : court(titreSection(x)))}${sousLigne(x, ici) ? `<span>${esc(sousLigne(x, ici))}</span>` : ''}</b><small>${x.but ? x.rangs + ' / ' + x.but : x.rangs ? x.rangs + ' ' + mot(x.rangs, 'rang') : ''}</small></button>
+      <button class="soptions" data-opt="${id}" aria-label="Options de ${esc(titreSection(x))}">•••</button>${ici && x.type === 'motif' && aMotif(x.motif) && !x.motif.parMotif ? '<div class="alamain"><button class="big" data-rep="-1">−1 répétition</button><button class="big" data-rep="1">+1 répétition</button></div>' : ''}</div></li>`;
   }).join('');
 }
 /* La prochaine section pas encore terminée : après celle-ci, puis depuis le début. */
@@ -427,6 +438,7 @@ $('secSuite').onclick = () => {
 };
 $('secListe').onclick = e => {
   const b = e.target.closest('button'); if (!b) return;
+  if (b.dataset.rep) { if (!G.fermerCarte()) avancerRepetition(+b.dataset.rep); return; }   // à la main, sans « rangs à répéter »
   const {aller, opt, mod, sup} = b.dataset, s = cur.sections.find(x => x.id === (aller || opt || mod || sup));
   if (G.fermerCarte() && (aller || opt)) return;   // un toucher referme la ligne ouverte
   if (mod) feuilleSection(s); else if (sup) supprimerSection(s); else if (opt) optionsSection(s);
@@ -465,7 +477,7 @@ function feuilleSection(s, type = s.type) {
   const rangsAFaire = () => chiffre('secBut', 'Rangs à faire (facultatif)', x.but, 'ex. 24');
   const reglages = {
     rangs: rangsAFaire,
-    motif: () => `<div class="duo">${chiffre('secPar', 'Rangs à répéter', m.parMotif, 'ex. 8')}${chiffre('secFois', 'Nombre de fois', m.total, 'ex. 10')}</div><p id="secCalcul" class="hint" aria-live="polite"></p>${x.but ? rangsAFaire() : ''}`,
+    motif: () => `<div class="duo">${chiffre('secPar', 'Rangs à répéter', m.parMotif, 'ex. 8')}${chiffre('secFois', 'Nombre de fois', m.total, 'ex. 10')}</div><p id="secCalcul" class="hint" aria-live="polite"></p>${x.but ? rangsAFaire() : ''}${s ? champ('secRep', 'Répétition en cours', m.rep, 'type="number" inputmode="numeric" min="1"') : ''}`,
     mesure: () => champ('secCible', 'Jusqu\'à combien de centimètres ?', dire(x.cible), 'type="text" inputmode="decimal" placeholder="ex. 38"'),
     mailles: () => chiffre('secCible', 'Jusqu\'à combien de mailles ?', x.cible, 'ex. 96'),
     texte: () => `<label for="secRetenir">Consigne</label><textarea id="secRetenir" rows="4" placeholder="ex. Mettre les mailles des manches en attente">${esc(x.mot)}</textarea>`,
@@ -499,7 +511,7 @@ function feuilleSection(s, type = s.type) {
     x.nom = lire('secChamp'); x.mot = lire('secRetenir');
     if ($('secBut')) x.but = nombre(lire('secBut'));
     if ($('secCible')) x.cible = cible;
-    if (type === 'motif') { if (par !== m.parMotif) m.ligne = 1; m.parMotif = par; m.total = total; }
+    if (type === 'motif') { if (par !== m.parMotif) m.ligne = 1; m.parMotif = par; m.total = total; if (s) { const rep = Math.max(1, nombre(lire('secRep'))); if (rep !== m.rep) { m.rep = rep; m.ligne = 1; } } }
     if ($('secFaits')) corrigerRangs(x, nombre(lire('secFaits')));
     if (!s) { cur.sections.push(x); if (cur.sections.length === 1) cur.section = x.id; }
     C.fermer(); render(); save();
