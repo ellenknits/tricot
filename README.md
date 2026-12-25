@@ -26,6 +26,9 @@ Lien : https://ellenknits.github.io/tricot/
 - `couleurs.css` : toutes les couleurs, nommées par leur rôle, en clair et en sombre. Aucune couleur ailleurs. Le choix clair, sombre ou automatique (Profil) est appliqué au début de `index.html` : écrire `:where(.nuit)`, jamais `prefers-color-scheme`.
   Après un changement : `node scripts/couleurs.js` les recopie dans les dessins, `index.html` et le manifeste ;
   `node scripts/couleurs.js --verif` signale un oubli.
+- Traits : une seule épaisseur de bord, `--fin`, et quelques noms (`--bord`, `--couture`, `--filet`…) en haut de `composants.css`.
+  `node scripts/traits.js` refuse toute épaisseur écrite à la main.
+- GitHub lance ces deux vérifications sur chaque pull request (`.github/workflows/design-system.yml`).
 - `composants.css` et `composants.js` : cartes, boutons, étiquettes, filtres, listes, feuilles, messages, chiffres.
   Les gestes (retour en glissant, feuille à tirer, carte qui glisse) viennent avec, par `Composants.gestes`.
 - `ecrans.css` : ce qui n'appartient qu'à un seul écran.
