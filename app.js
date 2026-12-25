@@ -430,7 +430,7 @@ function renderSections(s) {
   $('secListe').innerHTML = cur.sections.map(x => {
     const id = esc(x.id), ici = x === s, etat = x.fait ? 'fait' : ici ? 'on' : '';
     return `<li class="swipe ${etat}">${C.actions([{nom: 'Modifier', ico: 'modifier', attrs: `data-mod="${id}"`}, {nom: 'Dupliquer', ico: 'dupliquer', attrs: `data-dup="${id}"`}, {nom: 'Supprimer', ico: 'supprimer', attrs: `data-sup="${id}"`}])}
-      <div class="sligne"><button class="aller" data-aller="${id}"${ici ? ' aria-current="step"' : ''}><i class="rond" ${x.fait ? 'role="img" aria-label="Terminée"' : 'aria-hidden="true"'}></i><b>${esc(aCompteur(x) ? titreSection(x) : court(titreSection(x)))}${sousLigne(x, ici) ? `<span>${esc(sousLigne(x, ici))}</span>` : ''}</b><small>${x.but ? x.rangs + ' / ' + x.but : x.rangs ? x.rangs + ' ' + mot(x.rangs, 'rang') : ''}</small></button>
+      <div class="sligne"><button class="cocher" data-coche="${id}" role="checkbox" aria-checked="${!!x.fait}" aria-label="${esc(titreSection(x))}, terminée"><i class="rond" aria-hidden="true"></i></button><button class="aller" data-aller="${id}"${ici ? ' aria-current="step"' : ''}><b>${esc(aCompteur(x) ? titreSection(x) : court(titreSection(x)))}${sousLigne(x, ici) ? `<span>${esc(sousLigne(x, ici))}</span>` : ''}</b><small>${x.but ? x.rangs + ' / ' + x.but : x.rangs ? x.rangs + ' ' + mot(x.rangs, 'rang') : ''}</small></button>
       ${C.miniBouton({ico: 'modifier', nom: 'Modifier ' + titreSection(x), attrs: `data-opt="${id}"`})}${ici && x.type === 'motif' && aMotif(x.motif) && !x.motif.parMotif ? '<div class="alamain"><button class="big" data-rep="-1">−1 répétition</button><button class="big" data-rep="1">+1 répétition</button></div>' : ''}</div></li>`;
   }).join('');
 }
@@ -451,12 +451,19 @@ function allerSection(s) {
   if (a === de + 1 && !finConnue(d) && (d.rangs > 0 || !aCompteur(d))) d.fait = true;
   cur.section = s.id; cur.passage = null; s.fait = false; render(); save(); M.roule($('rows'), a < de ? -1 : 1);
 }
+/* Cochée à la main : la suivante s'ouvre, −1 n'a rien à reprendre. */
+function finirAlaMain(s) { finirSection(s); cur.passage = null; save(); }
+/* Toucher le rond coche ou décoche, sans ouvrir la section ; seule celle en cours laisse sa place une fois cochée. */
+function cocherSection(s) {
+  if (!s.fait && s === sectionDe(cur)) return finirAlaMain(s);
+  s.fait = !s.fait; render(); save();
+}
 $('secListe').onclick = e => {
   const b = e.target.closest('button'); if (!b) return;
   if (b.dataset.rep) { if (!G.fermerCarte()) avancerRepetition(+b.dataset.rep); return; }   // à la main, sans « rangs à répéter »
-  const {aller, opt, mod, dup, sup} = b.dataset, s = cur.sections.find(x => x.id === (aller || opt || mod || dup || sup));
-  if (G.fermerCarte() && (aller || opt)) return;   // un toucher referme la ligne ouverte
-  if (mod || opt) feuilleSection(s); else if (dup) dupliquerSection(s); else if (sup) supprimerSection(s);
+  const {aller, coche, opt, mod, dup, sup} = b.dataset, s = cur.sections.find(x => x.id === (aller || coche || opt || mod || dup || sup));
+  if (G.fermerCarte() && (aller || coche || opt)) return;   // un toucher referme la ligne ouverte
+  if (mod || opt) feuilleSection(s); else if (dup) dupliquerSection(s); else if (sup) supprimerSection(s); else if (coche) cocherSection(s);
   else if (s !== sectionDe(cur) || s.fait) allerSection(s);
 };
 
@@ -533,7 +540,7 @@ function feuilleSection(s, type = s.type) {
     if (s) s.fait = terminee;
     if (!s) { cur.sections.push(x); if (cur.sections.length === 1) cur.section = x.id; }
     C.fermer();
-    if (vientDeFinir && s === sectionDe(cur)) { finirSection(s); cur.passage = null; return save(); }   // cochée à la main : la suivante s'ouvre, −1 n'a rien à reprendre
+    if (vientDeFinir && s === sectionDe(cur)) return finirAlaMain(s);
     render(); save();
     if (!s) toast('Section ajoutée', true);
   };
