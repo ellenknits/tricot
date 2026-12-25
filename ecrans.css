@@ -42,14 +42,16 @@
 #secListe .actions{inset:0 0 0 auto;border-radius:0}
 .sligne{display:flex;flex-wrap:wrap;align-items:stretch;background:var(--carte)}
 .on>.sligne{background:var(--ici);color:var(--sur-clair)}
-.aller{flex:1;display:flex;align-items:center;gap:10px;min-height:52px;padding:6px 0 6px 14px;text-align:start}
+.aller{flex:1;display:flex;align-items:center;gap:10px;min-height:52px;padding:6px 0;text-align:start}
+/* Le rond se touche à part : 46 px de large, toute la hauteur de la ligne */
+.cocher{flex:none;display:grid;place-items:center;width:46px;min-height:52px;padding:0 0 0 4px}
 .aller b{flex:1;font:700 17px/1.2 var(--titre);overflow-wrap:anywhere}
 .aller b span{display:block;font:14px/1.3 var(--texte);letter-spacing:0;color:var(--encre-douce)}
 .on .aller b span{color:inherit}
 .aller small{flex:none;font-size:14px;color:var(--encre-douce);font-variant-numeric:tabular-nums}
 .on .aller small{color:inherit;font-weight:600}
 .rond{flex:none;display:grid;place-items:center;width:22px;height:22px;border:var(--fin) solid currentColor;border-radius:50%;font:700 13px/1 var(--texte)}
-.on .rond::after{content:"";width:10px;height:10px;border-radius:50%;background:currentColor}
+.on .rond{border-style:dashed}
 .fait .rond{border-color:var(--reussite);background:var(--reussite);color:var(--sur-vif)}
 .fait .rond::after{content:"✓"}
 .alamain{flex:none;width:100%;display:grid;grid-template-columns:1fr 1fr;gap:10px;padding:2px 14px 12px}

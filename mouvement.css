@@ -19,9 +19,9 @@
 .range>li:not(.porte){transition:transform .2s var(--doux-mvt)}
 .range>.porte{z-index:2;scale:1.02;box-shadow:0 6px 18px var(--ombre-floue)}
 /* 3. Pâlit */
-.hdrbtn,.x,.link,.lretour,.ravlink,.tj-x,#notes .t button,.rbtns button:not(.primary),.ranger select,.tab:not(.on),.aller,.ajouter{transition:opacity .15s}
-:is(.hdrbtn,.x,.link,.lretour,.ravlink,.tj-x,#notes .t button,.rbtns button:not(.primary),.ranger select,.tab:not(.on),.aller,.ajouter):active{opacity:.45}
-.porte .aller:active{opacity:1}
+.hdrbtn,.x,.link,.lretour,.ravlink,.tj-x,#notes .t button,.rbtns button:not(.primary),.ranger select,.tab:not(.on),.aller,.cocher,.ajouter{transition:opacity .15s}
+:is(.hdrbtn,.x,.link,.lretour,.ravlink,.tj-x,#notes .t button,.rbtns button:not(.primary),.ranger select,.tab:not(.on),.aller,.cocher,.ajouter):active{opacity:.45}
+.porte :is(.aller,.cocher):active{opacity:1}
 /* 4. Se colore */
 .btns.menu .big:active{translate:none;background:var(--doux)}
 
