@@ -368,27 +368,42 @@ function renderMotif(m) {
 $('rowPlus').onclick = () => {
   const p = cur, s = sectionDe(p), m = motifDe(p); if (!compteurDe(p)) return; p.rangs++;
   if (s) { s.rangs++; s.fait = false; }
-  if (m.parMotif) { m.ligne++; if (m.ligne > m.parMotif) { m.ligne = 1; m.rep++; toast('Tu passes à la répétition ' + m.rep, true); } }
-  if (m.total && m.rep > m.total) toast('Toutes les répétitions sont faites !', true);
-  if (s && s.but && s.rangs === s.but) toast(`${s.nom ? court(s.nom) + ' : ' : ''}${s.but} ${mot(s.but, 'rang')}, c'est fait !`, true);
-  noterRang(); render(); save(); compter('r', 1);
-  M.roule($('rows'), 1);
+  let fini = !!s && !m.total && !!s.but && s.rangs === s.but;   // au moment où le but est atteint : une section qui l'a déjà dépassé ne saute pas
+  if (m.parMotif) {
+    m.ligne++;
+    if (m.ligne > m.parMotif) {
+      m.ligne = 1; m.rep++;
+      if (!m.total || m.rep <= m.total) toast('Tu passes à la répétition ' + m.rep, true);
+      else if (m.rep === m.total + 1) { if (s) fini = true; else toast('Toutes les répétitions sont faites !', true); }
+    }
+  }
+  noterRang(); compter('r', 1);
+  if (fini) return finirSection(s);
+  render(); save(); M.roule($('rows'), 1);
 };
 $('rowMinus').onclick = () => {
-  const p = cur, s = sectionDe(p), m = motifDe(p); if (!compteurDe(p) || (s || p).rangs <= 0) return;
+  const p = cur, {passage} = p;
+  let s = sectionDe(p); if (!compteurDe(p)) return;
+  /* Juste après un passage automatique, −1 ramène à la section d'avant et lui retire son dernier rang. */
+  const avant = s && passage && passage.a === s.id && passage.rangs === s.rangs && p.sections.find(x => x.id === passage.de);
+  if (avant) { s = avant; p.section = s.id; s.fait = false; p.passage = null; }
+  const m = motifDe(p); if ((s || p).rangs <= 0) return;
   p.rangs = Math.max(0, p.rangs - 1); if (s) s.rangs--;
   compter('r', -1);
   if (m.parMotif) { m.ligne--; if (m.ligne < 1) { if (m.rep > 1) { m.rep--; m.ligne = m.parMotif; } else m.ligne = 1; } }
   noterRang(); render(); save(); M.roule($('rows'), -1);
+  if (avant) toast('Retour à : ' + court(titreSection(s)));
 };
 function avancerRepetition(n) {
   const m = motifDe(cur); if (m.rep + n < 1) return;
-  m.rep += n; m.ligne = 1; noterRang(); render(); save();
+  m.rep += n; m.ligne = 1; noterRang();
+  if (sectionDe(cur) && n > 0 && m.total && m.rep === m.total + 1) { finirSection(sectionDe(cur)); cur.passage = null; return save(); }   // aucun rang ajouté : −1 n'a rien à reprendre
+  render(); save();
   M.roule(sectionDe(cur) ? $('secListe').querySelector('.on b span') || $('motifTxt') : $('motifTxt'), n);
 }
 $('motifPlus').onclick = () => avancerRepetition(1);
 $('motifMinus').onclick = () => avancerRepetition(-1);
-M.sensible($('rowPlus'), $('rowMinus'), $('motifPlus'), $('motifMinus'), $('secSuite'), $('timeBtn'),
+M.sensible($('rowPlus'), $('rowMinus'), $('motifPlus'), $('motifMinus'), $('timeBtn'),
   $('navProjets'), $('navLaines'), $('navOutils'), $('navProfil'), $('pAjouter'), $('new'), $('ravImport'), $('lAjouter'), $('stashVoir'), $('tricotVoir'));
 $('motif').onclick = () => reglerMotif(motifDe(cur));
 async function reglerMotif(m) {
@@ -407,13 +422,10 @@ async function reglerMotif(m) {
 
 /* ---------- Sections : un seul niveau, dans l'ordre où on les tricote ---------- */
 function renderSections(s) {
-  $('secIci').hidden = $('sections').hidden = !s; $('decouper').hidden = !!s; $('secSuite').hidden = !s || s.fait;
+  $('secIci').hidden = $('sections').hidden = !s; $('decouper').hidden = !!s;
   if (!s) return;
   G.fermerCarte();
   $('secNom').textContent = s.nom || (s.type === 'rangs' || s.type === 'texte' ? '' : objectif(s)); $('secMot').textContent = s.mot;
-  const suite = prochaine(s);
-  $('secSuite').firstElementChild.textContent = suite ? 'Passer à : ' + court(titreSection(suite)) : 'Terminer cette section';
-  $('secSuite').classList.toggle('primary', !aCompteur(s) || (!!s.but && s.rangs >= s.but) || (!!s.motif.total && s.motif.rep > s.motif.total));
   $('secTotal').textContent = `${cur.rangs} ${mot(cur.rangs, 'rang')} en tout`;
   $('secListe').innerHTML = cur.sections.map(x => {
     const id = esc(x.id), ici = x === s, etat = x.fait ? 'fait' : ici ? 'on' : '';
@@ -422,20 +434,23 @@ function renderSections(s) {
       <button class="soptions" data-opt="${id}" aria-label="Options de ${esc(titreSection(x))}">•••</button>${ici && x.type === 'motif' && aMotif(x.motif) && !x.motif.parMotif ? '<div class="alamain"><button class="big" data-rep="-1">−1 répétition</button><button class="big" data-rep="1">+1 répétition</button></div>' : ''}</div></li>`;
   }).join('');
 }
-/* La prochaine section pas encore terminée : après celle-ci, puis depuis le début. */
-function prochaine(s) {
-  const L = cur.sections, i = L.indexOf(s);
-  return [...L.slice(i + 1), ...L.slice(0, i)].find(x => !x.fait);
+/* Le dernier rang prévu est tricoté : la section est cochée et la suivante s'ouvre toute seule. */
+function finirSection(s) {
+  const L = cur.sections, suite = L.slice(L.indexOf(s) + 1).find(x => !x.fait), nom = court(titreSection(s));
+  s.fait = true;
+  if (!suite) { render(); save(); return toast(L.every(x => x.fait) ? 'Toutes les sections sont faites !' : nom + ', c\'est fait', true); }
+  suite.fait = false; cur.section = suite.id; cur.passage = {de: s.id, a: suite.id, rangs: suite.rangs};
+  render(); save(); M.roule($('rows'), 1);
+  toast(`${nom}, c'est fait. Place à : ${court(titreSection(suite))}`, true);
 }
+/* Une fin connue : un nombre de rangs ou de répétitions. Sinon (mesure, mailles, texte…), c'est la personne qui décide. */
+const finConnue = s => s.type === 'motif' ? !!(s.motif.total || s.but) : s.type === 'rangs' && !!s.but;
+/* Toucher une section l'ouvre. Toucher celle d'après coche celle qu'on quitte, si sa fin n'est pas connue. */
 function allerSection(s) {
-  const L = cur.sections, sens = L.indexOf(s) < L.indexOf(sectionDe(cur)) ? -1 : 1;
-  cur.section = s.id; s.fait = false; render(); save(); M.roule($('rows'), sens);
+  const L = cur.sections, d = sectionDe(cur), de = L.indexOf(d), a = L.indexOf(s);
+  if (a === de + 1 && !finConnue(d) && (d.rangs > 0 || !aCompteur(d))) d.fait = true;
+  cur.section = s.id; cur.passage = null; s.fait = false; render(); save(); M.roule($('rows'), a < de ? -1 : 1);
 }
-$('secSuite').onclick = () => {
-  const s = sectionDe(cur), suite = prochaine(s); s.fait = true;
-  if (suite) allerSection(suite); else { render(); save(); }
-  toast(suite ? court(titreSection(s)) + ', c\'est fait' : 'Toutes les sections sont faites !', true);
-};
 $('secListe').onclick = e => {
   const b = e.target.closest('button'); if (!b) return;
   if (b.dataset.rep) { if (!G.fermerCarte()) avancerRepetition(+b.dataset.rep); return; }   // à la main, sans « rangs à répéter »
@@ -521,9 +536,10 @@ function feuilleSection(s, type = s.type) {
 $('decouper').onclick = $('secAjouter').onclick = choisirType;
 async function optionsSection(s) {
   const L = cur.sections, i = L.indexOf(s);
-  const a = await ask({title: court(titreSection(s)), buttons: [{label: 'Modifier', value: 'mod'}, {label: 'Dupliquer', value: 'dup'},
+  const a = await ask({title: court(titreSection(s)), buttons: [{label: 'Modifier', value: 'mod'}, ...(s.fait ? [] : [{label: 'Marquer comme terminée', value: 'fait'}]), {label: 'Dupliquer', value: 'dup'},
     {label: 'Supprimer', value: 'sup', cls: 'danger'}]});
   if (a === 'mod') feuilleSection(s);
+  else if (a === 'fait') { s.fait = true; render(); save(); }
   else if (a === 'sup') supprimerSection(s);
   else if (a === 'dup') {
     L.splice(i + 1, 0, S.nouvelleSection({type: s.type, nom: nomSection(s.nom), but: s.but, cible: s.cible, mot: s.mot, motif: {total: s.motif.total, parMotif: s.motif.parMotif}}));

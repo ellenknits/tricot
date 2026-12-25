@@ -33,7 +33,6 @@
 #motif{position:relative;display:flex;align-items:center;gap:6px;min-height:34px;padding:3px 10px 3px 7px;border:var(--fin) solid var(--sur-clair);border-radius:var(--r);box-shadow:var(--ombre);background:var(--motif);color:var(--sur-clair);font-size:14px;font-weight:600;line-height:1.25;font-variant-numeric:tabular-nums}
 #motif::before{content:"";position:absolute;inset:-6px 0}
 #motif .ico{flex:none;width:18px;height:18px}
-#secSuite{margin-top:12px}
 #decouper{margin-top:20px}
 /* Liste des sections : une ligne par section, qui glisse vers la gauche */
 .total{font-size:14px;color:var(--encre-douce)}
