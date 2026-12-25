@@ -30,6 +30,7 @@ Lien : https://ellenknits.github.io/tricot/
   `node scripts/traits.js` refuse toute épaisseur écrite à la main.
 - GitHub lance ces deux vérifications sur chaque pull request (`.github/workflows/design-system.yml`).
 - `composants.css` et `composants.js` : cartes, boutons, étiquettes, filtres, listes, feuilles, messages, chiffres.
+  Une action au bout d'une ligne : `miniBouton`. Des actions en glissant : `actions` (icône et mot).
   Les gestes (retour en glissant, feuille à tirer, carte qui glisse) viennent avec, par `Composants.gestes`.
 - `ecrans.css` : ce qui n'appartient qu'à un seul écran.
 - `mouvement.css` : quatre réponses au toucher, pas une de plus : s'enfonce, se tasse, pâlit, se colore.

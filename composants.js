@@ -6,7 +6,8 @@
  *   Feuille       ask({titre…}) pour une question, feuille(html) pour un contenu libre. Tirer vers le bas ferme ;
  *                 s'il y a un bouton « ‹ Retour » (.lretour), glisser vers la droite revient à l'étape d'avant.
  *   Page          gestes({page}) : glisser vers la droite revient à l'écran d'avant, la page suit le doigt.
- *   Carte         carte({…}) ; carteGlissante({…}) ajoute deux actions découvertes en glissant vers la gauche.
+ *   Carte         carte({…}) ; carteGlissante({…}) ajoute des actions découvertes en glissant vers la gauche.
+ *                 actions([{nom, ico, attrs}]) : ces actions, pour toute ligne .swipe. miniBouton({ico, nom, attrs}) : une action sur une ligne.
  *                 reordonner(ul, fin) : appui long, puis on déplace la ligne.
  *   Listes        filtres, choix, chiffres, barres, parts.
  *
@@ -242,8 +243,14 @@ const texteCarte = (titre, texte) => `<span class="ct"><strong>${esc(titre)}</st
 const carte = ({titre, texte, vignette: v = '', attrs = '', lien}) => lien
   ? `<a class="pcard" href="${esc(lien)}" target="_blank" rel="noopener" ${attrs}>${v}${texteCarte(titre, texte)}</a>`
   : `<button class="pcard" ${attrs}>${v}${texteCarte(titre, texte)}${M.marque}</button>`;
+/* Icônes d'action, au trait : modifier, dupliquer, supprimer (composants.css). */
+const trace = ico => `<i class="trace i-${ico}" aria-hidden="true"></i>`;
+/* Une seule action, au bout d'une ligne. `nom` est lu par VoiceOver. */
+const miniBouton = ({ico, nom, attrs = ''}) => `<button class="mini" ${attrs} aria-label="${esc(nom)}">${trace(ico)}</button>`;
+/* Actions découvertes en glissant une ligne vers la gauche : deux ou trois, toujours une icône et un mot. */
+const actions = liste => `<div class="actions">${liste.map(a => `<button class="act ${a.ico}" ${a.attrs} tabindex="-1">${trace(a.ico)}${esc(a.nom)}</button>`).join('')}</div>`;
 /* La même, avec « Renommer » et « Supprimer » dessous. */
-const carteGlissante = ({id, ...c}) => `<li class="swipe"><div class="actions"><button class="act ren" data-ren="${esc(id)}" tabindex="-1">Renommer</button><button class="act del" data-del="${esc(id)}" tabindex="-1">Supprimer</button></div>${carte({...c, attrs: `data-id="${esc(id)}"`})}</li>`;
+const carteGlissante = ({id, ...c}) => `<li class="swipe">${actions([{nom: 'Renommer', ico: 'modifier', attrs: `data-ren="${esc(id)}"`}, {nom: 'Supprimer', ico: 'supprimer', attrs: `data-del="${esc(id)}"`}])}${carte({...c, attrs: `data-id="${esc(id)}"`})}</li>`;
 
 /* ---------- Listes ---------- */
 /* Filtres : [{v: valeur, nom, n: nombre (facultatif), couleur (facultative)}]. La valeur touchée est dans data-v. */
@@ -276,7 +283,8 @@ const parts = t => `<span class="bande" aria-hidden="true">${t.map(x => `<i styl
 /* ---------- Gestes de l'écran : revenir d'une page, glisser une carte, tirer pour rafraîchir ----------
  * `page()` rend la page ouverte par-dessus un onglet, ou null : {ecran: son id, dessous(): pose la copie de l'écran d'avant, revenir()}.
  * `rafraichir()` : absent si le navigateur le fait déjà. */
-const LARGE_ACTIONS = 200, SEUIL_TIRER = 90;
+const SEUIL_TIRER = 90;
+const largeActions = c => c.closest('.swipe').querySelector('.actions').offsetWidth;   // selon le nombre d'actions
 const etroit = () => innerWidth <= 720;   // sur grand écran la page ne couvre pas toute la largeur : retour simple
 function gestes({page, rafraichir}) {
   let retourX = null, sur = null;   // null : pas de retour en cours ; sur : la page qui glisse
@@ -339,7 +347,7 @@ function gestes({page, rafraichir}) {
     if (e.touches.length !== 1 || porte || enRetour || !dlg.hidden || !$('viewer').hidden) return;
     const t = e.touches[0], c = e.target.closest('.swipe.ouvert') ? ouverte : e.target.closest('.swipe>:not(.actions)');   // ouverte : on peut aussi la refermer depuis ses boutons
     if (ouverte && !e.target.closest('.swipe.ouvert')) fermerCarte();
-    g = {x: t.clientX, y: t.clientY, dx: 0, dy: 0, sens: null, haut: window.scrollY <= 0, carte: c, v: vitesse(), bord: !!page() && etroit() && !e.target.closest('textarea,input,.filtres'), cible: e.target, base: c && c === ouverte ? -LARGE_ACTIONS : 0};
+    g = {x: t.clientX, y: t.clientY, dx: 0, dy: 0, sens: null, haut: window.scrollY <= 0, carte: c, v: vitesse(), bord: !!page() && etroit() && !e.target.closest('textarea,input,.filtres'), cible: e.target, large: c ? largeActions(c) : 0, base: c && c === ouverte ? -largeActions(c) : 0};
     g.v.note(0);
   }, {passive: true});
   document.addEventListener('touchmove', e => {
@@ -361,7 +369,7 @@ function gestes({page, rafraichir}) {
     } else if (g.carte) {
       if (e.cancelable) e.preventDefault();
       let x = g.base + g.dx;   // au-delà des boutons, ou vers la droite, la carte résiste
-      if (x > 0) x *= .15; else if (x < -LARGE_ACTIONS) x = -LARGE_ACTIONS + (x + LARGE_ACTIONS) * .2;
+      if (x > 0) x *= .15; else if (x < -g.large) x = -g.large + (x + g.large) * .2;
       g.carte.closest('.swipe').classList.add('tire');
       g.carte.style.transition = 'none'; g.carte.style.transform = `translateX(${x}px)`;
     }
@@ -369,7 +377,7 @@ function gestes({page, rafraichir}) {
   const finir = annule => {
     if (g && g.sens === 'v' && g.dy) { const ok = !annule && g.dy > SEUIL_TIRER; g = null; return lacher(ok); }
     if (!g || g.sens !== 'h') { g = null; return; }
-    const {dx, carte: c, bord, base, cible} = g, v = g.v.lire(); g = null;
+    const {dx, carte: c, bord, base, cible, large} = g, v = g.v.lire(); g = null;
     if (bord) {
       if (retourX === null) return;
       avalerClic(cible);
@@ -380,10 +388,10 @@ function gestes({page, rafraichir}) {
     c.style.transition = ''; c.closest('.swipe').classList.remove('tire');
     avalerClic(cible);
     /* Un petit coup vif décide ; sinon, un cinquième du chemin suffit dans un sens comme dans l'autre. */
-    const ouvre = annule ? !!base : Math.abs(v) > .2 ? v < 0 : base ? dx < LARGE_ACTIONS / 5 : dx < -LARGE_ACTIONS / 5;
+    const ouvre = annule ? !!base : Math.abs(v) > .2 ? v < 0 : base ? dx < large / 5 : dx < -large / 5;
     if (ouvre) {
       if (ouverte && ouverte !== c) fermerCarte();
-      c.style.transform = `translateX(${-LARGE_ACTIONS}px)`; c.closest('.swipe').classList.add('ouvert'); ouverte = c;
+      c.style.transform = `translateX(${-large}px)`; c.closest('.swipe').classList.add('ouvert'); ouverte = c;
     } else {
       c.style.transform = ''; c.closest('.swipe').classList.remove('ouvert');
       if (ouverte === c) ouverte = null;
@@ -395,5 +403,5 @@ function gestes({page, rafraichir}) {
 }
 
 return {$, esc, mot, toast, ask, cancelBtn, feuille, fermerFeuille, fermer, hauteurPage: () => document.body.style.position === 'fixed' ? pageY : window.scrollY,
-  photoEnGrand, PELOTE, icone, vignette, texteCarte, carte, carteGlissante, filtres, brancherFiltres, choix, ligneChoix, ligneCase, titreGroupe, cocherTout, chiffres, barres, parts, reordonner, gestes};
+  photoEnGrand, PELOTE, icone, vignette, texteCarte, carte, carteGlissante, actions, miniBouton, filtres, brancherFiltres, choix, ligneChoix, ligneCase, titreGroupe, cocherTout, chiffres, barres, parts, reordonner, gestes};
 })();

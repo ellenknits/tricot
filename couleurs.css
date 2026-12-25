@@ -35,7 +35,7 @@
   --danger:light-dark(#ffffff,#372321);          /* supprimer : en contour, pour ne pas ressembler au bouton principal */
   --danger-texte:light-dark(#a81f3a,#ffb99c);
   --danger-trait:light-dark(#a81f3a,#ffb99c);
-  --renommer:#7a4a3c;                            /* « Renommer », sous une carte qui glisse */
+  --modifier:#7a4a3c;--dupliquer:#bfdcf8;       /* « Modifier », « Renommer » et « Dupliquer », sous une ligne qui glisse */
   --coche:#cc3048;                               /* cases cochées */
   --lien:light-dark(#a81f3a,#ffb99c);
   --vagues:light-dark(#cc3048,#ffe98f);          /* souligné en vagues sous un titre */
