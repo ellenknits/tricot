@@ -27,6 +27,11 @@ function toast(msg, ok, reste) {
   clearTimeout(toastT); if (!reste) toastT = setTimeout(() => t.classList.remove('on'), Math.max(2200, msg.length * 60));   // un long message reste plus longtemps
 }
 
+/* ---------- Listes « Ranger par » ---------- */
+/* Le contour de sélection reste pour le clavier, pas pour le doigt : Safari ne fait pas la différence sur une liste. */
+document.addEventListener('pointerdown', e => { const l = e.target.closest('.ranger label'); if (l) l.querySelector('select').classList.add('au-doigt'); });
+document.addEventListener('keydown', e => { if (e.key === 'Tab') document.querySelectorAll('.au-doigt').forEach(s => s.classList.remove('au-doigt')); });
+
 /* ---------- Outils communs aux gestes ---------- */
 /* Vitesse du doigt en px/ms sur les 90 dernières millisecondes : un petit coup vif suffit, sans aller au bout du geste. */
 function vitesse() {

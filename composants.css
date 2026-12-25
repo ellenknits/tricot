@@ -213,8 +213,12 @@ main{position:relative;max-width:720px;margin:0 auto;padding:16px 16px calc(88px
 .filtres [aria-pressed=true]{background:var(--ici-filtre);box-shadow:var(--ombre)}
 .filtres [aria-pressed=true],.filtres [aria-pressed=true] small{color:var(--sur-clair)}
 .ranger{display:flex;justify-content:space-between;align-items:center;gap:10px;font-size:14px;color:var(--encre-douce)}
-.ranger label{display:flex;align-items:center;gap:6px}
-.ranger select{font:inherit;font-size:16px;font-weight:700;color:var(--lien);background:none;border:0;min-height:var(--touche)}
+.ranger label{position:relative;display:flex;align-items:center;gap:6px}
+/* Un mot à toucher, pas un bouton : sans l'habillage de Safari, avec notre propre chevron. */
+.ranger select{-webkit-appearance:none;appearance:none;field-sizing:content;margin:0;padding:0 18px 0 0;font:inherit;font-size:16px;font-weight:700;color:var(--lien);background:none;border:0;border-radius:var(--r);min-height:var(--touche)}
+.ranger label::after{content:"";position:absolute;right:3px;top:50%;width:6px;height:6px;margin-top:-5px;border:solid var(--lien);border-width:0 2px 2px 0;rotate:45deg;pointer-events:none}
+/* Safari encadre une liste même touchée au doigt : le contour ne sert qu'au clavier (voir composants.js). */
+.ranger select.au-doigt{outline:0}
 
 /* ---------- Onglets dans une page ---------- */
 .tabs{display:flex;gap:4px;margin:14px 0 12px;padding:3px;border:var(--bord);border-radius:var(--r);background:var(--carte)}
