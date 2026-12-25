@@ -288,6 +288,12 @@ textarea:focus,input:focus{outline:var(--contour) solid var(--agir);outline-offs
 .sheet p{margin:0 0 14px;color:var(--encre-douce)}
 .sheet label{font-weight:700;font-size:15px;color:var(--encre-douce)}
 #dlgBtns{margin-top:16px}
+/* Les boutons d'une question restent en bas quand le contenu défile ; un léger fondu montre que la liste continue dessous.
+   Ils prennent à leur compte la marge du bas de la feuille, pour que rien ne passe sous eux jusqu'à la barre de l'iPhone.
+   Pas quand il y a un champ : avec le clavier ouvert, ils pourraient le recouvrir. */
+.sheet:not(:has(input,textarea)):has(>#dlgBtns:not(.menu,:empty)){padding-bottom:0}
+.sheet:not(:has(input,textarea))>#dlgBtns:not(.menu,:empty){position:sticky;bottom:0;z-index:1;padding-bottom:calc(22px + var(--safe-b));background:var(--fond)}
+.sheet:not(:has(input,textarea))>#dlgBtns:not(.menu,:empty)::before{content:"";position:absolute;left:0;right:0;bottom:100%;height:16px;background:linear-gradient(transparent,var(--fond));pointer-events:none}
 /* Plus de trois choix : un menu, une ligne chacun, pas une pile de gros boutons */
 .btns.menu{gap:0;border:var(--bord);border-radius:var(--r);overflow:hidden;background:var(--carte)}
 .btns.menu:empty{display:none}
