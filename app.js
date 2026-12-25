@@ -404,7 +404,7 @@ function avancerRepetition(n) {
 $('motifPlus').onclick = () => avancerRepetition(1);
 $('motifMinus').onclick = () => avancerRepetition(-1);
 M.sensible($('rowPlus'), $('rowMinus'), $('motifPlus'), $('motifMinus'), $('timeBtn'),
-  $('navProjets'), $('navLaines'), $('navOutils'), $('navProfil'), $('pAjouter'), $('new'), $('ravImport'), $('lAjouter'), $('stashVoir'), $('tricotVoir'));
+  $('navProjets'), $('navLaines'), $('navOutils'), $('navProfil'), $('pAjouter'), $('new'), $('ravImport'), $('lAjouter'), $('stashVoir'), $('tricotVoir'), $('moment'), $('moment').querySelector('.link'));
 $('motif').onclick = () => reglerMotif(motifDe(cur));
 async function reglerMotif(m) {
   const r = await ask({title: 'Rangs à répéter',

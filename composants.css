@@ -185,7 +185,9 @@ main{position:relative;max-width:720px;margin:0 auto;padding:16px 16px calc(88px
 .chiffres b{font:800 19px/1.1 var(--titre);font-variant-numeric:lining-nums;font-variation-settings:"SOFT" 100,"WONK" 0}
 .chiffres small{color:var(--encre-douce);font-size:13px;line-height:1.2}
 /* En ce moment : le projet à reprendre, tout en haut de l'accueil. Toute la carte s'ouvre. */
-.moment{margin-top:0;padding:16px}
+.moment{position:relative;margin-top:0;padding:16px}
+/* Au-dessus de l'étiquette .tic de la carte : le mot garde sa propre réponse au doigt */
+.moment .link{z-index:4}
 .moment .mh h2{--sujet:var(--motif)}
 .moment .ligne{display:flex;align-items:center;gap:14px;margin-top:14px}
 .moment .thumb{width:64px;height:64px}
