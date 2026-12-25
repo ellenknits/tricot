@@ -35,7 +35,7 @@
 @keyframes tourne{to{transform:rotate(360deg)}}
 /* Attire l'œil sur la carte où on vient d'arriver */
 .flash{animation:flash 1.4s ease}
-@keyframes flash{0%,60%{box-shadow:0 0 0 4px var(--agir)}100%{box-shadow:0 0 0 0 transparent}}
+@keyframes flash{0%,60%{box-shadow:0 0 0 var(--contour) var(--agir)}100%{box-shadow:0 0 0 0 transparent}}
 /* Le doigt va de haut en bas : Safari. De gauche à droite : c'est nous. */
 .pcard,.page,.sheet:has(.lretour){touch-action:pan-y}
 

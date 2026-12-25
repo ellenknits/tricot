@@ -1,0 +1,16 @@
+# Refuse une couleur ou une épaisseur de trait écrite à la main (voir « Design system » dans README.md).
+name: Design system
+on:
+  pull_request:
+  push:
+    branches: [main]
+permissions:
+  contents: read
+jobs:
+  verif:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: node scripts/couleurs.js --verif
+      - run: node scripts/traits.js
+        if: always()

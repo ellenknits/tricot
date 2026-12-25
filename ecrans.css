@@ -4,7 +4,7 @@
 #list-view .ranger{margin:-4px 0 4px}
 .newbox{display:grid;gap:12px;margin-top:12px}
 #empty:not([hidden])+.newbox{margin-top:22px}
-.live{position:absolute;top:4px;right:4px;width:12px;height:12px;border-radius:50%;background:var(--agir);border:2px solid var(--sur-clair)}
+.live{position:absolute;top:4px;right:4px;width:12px;height:12px;border-radius:50%;background:var(--agir);border:var(--fin) solid var(--sur-clair)}
 
 /* ---------- Un projet : le compteur, seul grand élément de l'application ---------- */
 #proj-view{padding-top:4px}
@@ -14,7 +14,7 @@
 .num small{font:italic 500 20px/1 var(--titre);color:var(--lien)}
 /* « −1 » à gauche, « +1 rang » sous le pouce */
 .gestes{display:grid;grid-template-columns:72px 1fr;gap:12px;margin-top:14px}
-.plus{padding:0 10px;min-height:76px;border:1.5px solid var(--sur-clair);border-radius:var(--r);box-shadow:4px 4px 0 var(--trait);background:var(--agir);color:var(--sur-vif);font-size:24px;font-weight:700}
+.plus{padding:0 10px;min-height:76px;border:var(--fin) solid var(--sur-clair);border-radius:var(--r);box-shadow:4px 4px 0 var(--trait);background:var(--agir);color:var(--sur-vif);font-size:24px;font-weight:700}
 .counter .minus{font-size:19px}
 .counter+.box{margin-top:20px}
 /* La section qu'on tricote, sous son compteur */
@@ -39,7 +39,7 @@
 .total{font-size:14px;color:var(--encre-douce)}
 #secListe{list-style:none;margin:10px -14px 0;padding:0}
 #secListe .swipe{border-radius:0}
-#secListe .swipe+.swipe{border-top:1px solid var(--ligne)}
+#secListe .swipe+.swipe{border-top:var(--filet)}
 #secListe .actions{inset:0 0 0 auto;border-radius:0}
 .sligne{display:flex;align-items:stretch;background:var(--carte)}
 .on>.sligne{background:var(--ici);color:var(--sur-clair)}
@@ -49,12 +49,12 @@
 .on .aller b span{color:inherit}
 .aller small{flex:none;font-size:14px;color:var(--encre-douce);font-variant-numeric:tabular-nums}
 .on .aller small{color:inherit;font-weight:600}
-.rond{flex:none;display:grid;place-items:center;width:22px;height:22px;border:1.5px solid currentColor;border-radius:50%;font:700 13px/1 var(--texte)}
+.rond{flex:none;display:grid;place-items:center;width:22px;height:22px;border:var(--fin) solid currentColor;border-radius:50%;font:700 13px/1 var(--texte)}
 .on .rond::after{content:"";width:10px;height:10px;border-radius:50%;background:currentColor}
 .fait .rond{border-color:var(--reussite);background:var(--reussite);color:var(--sur-vif)}
 .fait .rond::after{content:"✓"}
 .soptions{flex:none;width:52px;font-size:13px;letter-spacing:1px}
-.ajouter{display:block;width:calc(100% + 28px);min-height:50px;margin:0 -14px -12px;border-top:1.5px dashed var(--trait);color:var(--lien);font-weight:600}
+.ajouter{display:block;width:calc(100% + 28px);min-height:50px;margin:0 -14px -12px;border-top:var(--couture);color:var(--lien);font-weight:600}
 /* Ajouter ou modifier une section */
 #secTypes .thumb{background:var(--motif)}   /* claire jour et nuit : dessins au trait foncé */
 #secTypes .aiguilles{--img:url(icons/doodle/aiguilles.svg)}#secTypes .metre{--img:url(icons/doodle/metre.svg)}#secTypes .marqueur{--img:url(icons/doodle/marqueur.svg)}#secTypes .carnetico{--img:url(icons/doodle/carnet.svg)}
@@ -74,9 +74,9 @@
 .lstatut .statut{font-family:var(--texte);font-style:normal;color:var(--encre)}
 .infos dl{margin:0;display:grid;grid-template-columns:auto 1fr;gap:4px 12px;font-size:15px}
 .infos dd{margin:0;font-weight:500;overflow-wrap:anywhere}
-#ravInfos:not([hidden]){margin-top:12px;padding-top:10px;border-top:1px solid var(--ligne)}
-.ravlink{display:block;min-height:var(--touche);line-height:var(--touche);color:var(--lien);font-size:15px;font-weight:600;text-decoration:underline wavy;text-decoration-thickness:1.75px;text-underline-offset:4px}
-#ravInfos:not([hidden])+.ravlink{margin:10px 0 -10px;border-top:1px solid var(--ligne)}
+#ravInfos:not([hidden]){margin-top:12px;padding-top:10px;border-top:var(--filet)}
+.ravlink{display:block;min-height:var(--touche);line-height:var(--touche);color:var(--lien);font-size:15px;font-weight:600;text-decoration:underline wavy;text-decoration-thickness:var(--souligne);text-underline-offset:4px}
+#ravInfos:not([hidden])+.ravlink{margin:10px 0 -10px;border-top:var(--filet)}
 /* Notes : des bouts de papier scotchés */
 #noteForm{display:grid}
 #noteForm .big{width:auto;justify-self:end}
@@ -90,14 +90,14 @@
 #notes .t{display:flex;justify-content:space-between;align-items:center;gap:8px;color:var(--encre-douce);font-size:13px;font-weight:500}
 #notes .t button{min-height:var(--touche);margin:-10px 0;padding:0 4px;color:var(--lien);font:italic 500 14px/1 var(--titre)}
 #notes p{margin-top:2px;white-space:pre-wrap;overflow-wrap:anywhere;-webkit-user-select:text;user-select:text}
-pre.journal{white-space:pre-wrap;overflow-wrap:anywhere;font:14px/1.5 ui-monospace,"SF Mono",Menlo,monospace;background:var(--carte);border:1.5px solid var(--ligne);border-radius:8px;padding:14px;margin:0 0 14px;max-height:50vh;overflow:auto;-webkit-user-select:text;user-select:text}
+pre.journal{white-space:pre-wrap;overflow-wrap:anywhere;font:14px/1.5 ui-monospace,"SF Mono",Menlo,monospace;background:var(--carte);border:var(--filet);border-radius:8px;padding:14px;margin:0 0 14px;max-height:50vh;overflow:auto;-webkit-user-select:text;user-select:text}
 /* Photos */
 #photos{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-top:14px}
 #photos button{aspect-ratio:1;overflow:hidden;padding:0;border:var(--bord);border-radius:var(--r);box-shadow:var(--ombre);background:var(--doux)}
 #photos button:nth-child(3n+1){transform:rotate(-1.5deg)}
 #photos button:nth-child(3n+2){transform:rotate(1deg)}
 #photos img{width:100%;height:100%;object-fit:cover;display:block}
-#photos .casse{display:grid;place-items:center;padding:6px;border:1px dashed var(--ligne);color:var(--encre-douce);font-size:13px;text-align:center}
+#photos .casse{display:grid;place-items:center;padding:6px;border:var(--fin) dashed var(--ligne);color:var(--encre-douce);font-size:13px;text-align:center}
 #noPhotos{text-align:center;margin-top:12px}
 .viewer{position:fixed;inset:0;z-index:30;display:flex;flex-direction:column;padding:calc(var(--safe-t) + 8px) 12px calc(var(--safe-b) + 12px);background:var(--photo-fond)}
 .viewer img{flex:1;min-height:0;width:100%;object-fit:contain}
@@ -109,8 +109,8 @@ pre.journal{white-space:pre-wrap;overflow-wrap:anywhere;font:14px/1.5 ui-monospa
 .tj-tot small{color:var(--encre-douce);font:italic 500 18px/1 var(--titre)}
 .sheet .tj-live{color:var(--lien);font-weight:700;margin:0 0 6px}
 .tj-j::first-letter{text-transform:uppercase}
-.tj{list-style:none;margin:0;padding:0;border-top:1px solid var(--ligne)}
-.tj li{display:flex;align-items:center;gap:10px;min-height:56px;border-bottom:1px solid var(--ligne)}
+.tj{list-style:none;margin:0;padding:0;border-top:var(--filet)}
+.tj li{display:flex;align-items:center;gap:10px;min-height:56px;border-bottom:var(--filet)}
 .tj-q{flex:1;display:grid}
 .tj-q b{font-variant-numeric:tabular-nums}
 .tj-q span{color:var(--encre-douce);font-size:14px}
@@ -132,9 +132,9 @@ pre.journal{white-space:pre-wrap;overflow-wrap:anywhere;font:14px/1.5 ui-monospa
 /* Ajouter, modifier */
 .choisi{display:flex;gap:12px;align-items:center;margin-bottom:16px}
 .familles{display:flex;flex-wrap:wrap;gap:10px;margin:8px 0 18px}
-.familles button{width:46px;height:46px;border-radius:50%;border:2px solid var(--trait)}
-.familles [aria-pressed=true]{outline:3px solid var(--encre);outline-offset:3px}
-.sheet .ajphoto{position:relative;display:flex;gap:12px;align-items:center;min-height:76px;margin-bottom:18px;padding:10px;border:2px dashed var(--trait);border-radius:var(--r);color:var(--encre);font-size:16px}
+.familles button{width:46px;height:46px;border-radius:50%;border:var(--bord)}
+.familles [aria-pressed=true]{outline:var(--contour) solid var(--encre);outline-offset:3px}
+.sheet .ajphoto{position:relative;display:flex;gap:12px;align-items:center;min-height:76px;margin-bottom:18px;padding:10px;border:var(--couture);border-radius:var(--r);color:var(--encre);font-size:16px}
 .ajphoto input{position:absolute;inset:0;opacity:0;width:100%;height:100%;font-size:0}
 .ajphoto :is(.ico,img){display:block;flex:none;width:54px;height:54px;object-fit:cover}
 .fichel{margin:0 0 18px;display:grid;grid-template-columns:auto 1fr;gap:8px 16px}
@@ -158,7 +158,7 @@ pre.journal{white-space:pre-wrap;overflow-wrap:anywhere;font:14px/1.5 ui-monospa
 .tfamille h2{font:800 20px/1.2 var(--titre);margin:0 0 8px}
 .tfamille ul{list-style:none;margin:0;padding:0;overflow:hidden;border:var(--bord);border-radius:var(--r);background:var(--carte)}
 .tfamille li{display:flex;align-items:center;gap:10px;min-height:58px;padding:9px 12px}
-.tfamille li+li{border-top:1px solid var(--ligne)}
+.tfamille li+li{border-top:var(--filet)}
 .tfamille .ct strong{font:600 16px/1.25 var(--texte);letter-spacing:0}
 .tabr{flex:none;display:grid;gap:4px;justify-items:end}
 .tabr b{padding:4px 6px;border-radius:4px;background:var(--francais);font-size:13px;line-height:1;font-weight:600}
@@ -168,7 +168,7 @@ pre.journal{white-space:pre-wrap;overflow-wrap:anywhere;font:14px/1.5 ui-monospa
 #profil-view{display:grid;gap:12px}
 .rhead{display:flex;align-items:flex-start;gap:14px}
 .rhead strong{font-size:20px}
-.avatar{flex:none;display:grid;place-items:center;width:56px;height:56px;margin:4px 0 0 4px;overflow:hidden;border-radius:50%;background:var(--avatar);box-shadow:0 0 0 2px var(--carte),0 0 0 3.5px var(--trait)}
+.avatar{flex:none;display:grid;place-items:center;width:56px;height:56px;margin:4px 0 0 4px;overflow:hidden;border-radius:50%;background:var(--avatar);outline:var(--bord);outline-offset:2px}
 .avatar img{width:100%;height:100%;object-fit:cover}
 .avatar .ico{width:34px;height:34px}
 /* Dans « Mon tricot en chiffres ». Jours d'affilée : le nombre, la semaine (une pelote par jour compté, un rond vide sinon) et ce que ça veut dire */
@@ -180,14 +180,14 @@ pre.journal{white-space:pre-wrap;overflow-wrap:anywhere;font:14px/1.5 ui-monospa
 .semaine li{display:grid;justify-items:center;gap:3px}
 .jour{width:32px;height:32px;display:grid;place-items:center}
 .jour .ico{width:32px;height:32px}
-.semaine li:not(.on) .jour::before{content:"";width:26px;height:26px;border-radius:50%;border:1.5px dashed var(--encre-douce);opacity:.7}
+.semaine li:not(.on) .jour::before{content:"";width:26px;height:26px;border-radius:50%;border:var(--fin) dashed var(--encre-douce);opacity:.7}
 .semaine small{font-size:13px;font-weight:700;color:var(--encre-douce)}
-.semaine li.auj small{color:var(--lien);text-decoration:underline;text-decoration-thickness:2px;text-underline-offset:3px}
+.semaine li.auj small{color:var(--lien);text-decoration:underline;text-decoration-thickness:var(--souligne);text-underline-offset:3px}
 /* Sauvegarde */
 .etat{display:flex;gap:12px;align-items:center;padding:10px 12px;border:var(--bord);border-radius:var(--r);background:var(--carte)}
 .etat strong{display:block;font:800 16px/1.2 var(--titre);font-variation-settings:"SOFT" 100,"WONK" 0}
 .etat span:not(.pastille){color:var(--encre-douce);font-size:14px}
-.pastille{flex:none;display:grid;place-items:center;width:32px;height:32px;border:2px solid var(--sur-clair);border-radius:50%;font:700 17px/1 var(--texte)}
+.pastille{flex:none;display:grid;place-items:center;width:32px;height:32px;border:var(--fin) solid var(--sur-clair);border-radius:50%;font:700 17px/1 var(--texte)}
 .etat.ok .pastille{background:var(--a-jour);color:var(--sur-clair)}
 .etat.ok .pastille::after{content:"✓"}
 .etat.todo .pastille{background:var(--agir);color:var(--sur-vif)}
