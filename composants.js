@@ -101,12 +101,12 @@ function montrerFeuille() {
 }
 function cacherFeuille() { M.sortirFeuille(dlg); dlg.hidden = true; bloquerPage(false); fermerDlg = null; dlg.onkeydown = null; }
 /* Une question. Rend la valeur du bouton touché (ou les champs), null si on ferme sans choisir.
- * Un bouton avec `act` lance act() tout de suite (dans le geste) sans fermer. Plus de trois boutons : un menu. */
+ * Un bouton avec `act` lance act() tout de suite (dans le geste) sans fermer. Plus de trois boutons, ou un choix déjà coché : un menu. */
 function ask({title = '', text = '', html = '', fields = [], buttons = [{label: 'OK', value: true, cls: 'primary'}]}) {
   return new Promise(res => {
     corps.innerHTML = (title ? `<h2>${esc(title)}</h2>` : '') + (text ? `<p>${esc(text)}</p>` : '') + html +
       fields.map((f, i) => `<label for="f${i}">${esc(f.label)}</label><input id="f${i}" type="${f.type || 'text'}" ${f.type === 'number' ? 'inputmode="numeric" min="0"' : ''} value="${esc(f.value ?? '')}" placeholder="${esc(f.placeholder || '')}" autocomplete="off" autocapitalize="${f.type === 'url' ? 'off' : 'sentences'}">`).join('');
-    bas.classList.toggle('menu', buttons.length > 3);
+    bas.classList.toggle('menu', buttons.length > 3 || buttons.some(b => b.cls === 'coche'));
     bas.innerHTML = buttons.map((b, i) => `<button class="big ${b.cls || ''}" data-i="${i}">${esc(b.label)}</button>`).join('');
     M.sensible(...bas.querySelectorAll('.primary'));
     montrerFeuille();
