@@ -166,7 +166,7 @@ const enCeMoment = () => projetsVus.filter(p => p.statut === 'encours').sort((a,
 function montrerMoment() {
   const p = enCeMoment();
   $('moment').hidden = !p;
-  if (p) $('momentProjet').innerHTML = vignetteProjet(p) + C.texteCarte(p.nom, infosProjet(p));
+  if (p) $('momentProjet').innerHTML = vignetteProjet(p) + C.texteCarte(p.nom, `${p.rangs} ${mot(p.rangs, 'rang')} · ${fmtDur(elapsed(p))}`);   // les totaux du projet, sections réunies
 }
 function remplirListe() {
   const n = projetsVus.length;

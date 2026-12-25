@@ -9,7 +9,11 @@
 :root{
   --titre:"Fraunces",Georgia,serif;--texte:"Space Grotesk",-apple-system,system-ui,sans-serif;
   --safe-t:env(safe-area-inset-top);--safe-b:env(safe-area-inset-bottom);
-  --r:6px;--fin:1.25px;--bord:var(--fin) solid var(--trait);--ombre:2px 2px 0 var(--trait);
+  /* Les traits. Une seule épaisseur de bord, --fin, pour tout ce qui a un contour ; aucune autre ne s'écrit à la main (scripts/traits.js le vérifie).
+     --bord : contour d'un élément. --couture : le même en pointillés. --filet : entre deux lignes d'une carte.
+     --contour : épaisseur du cadre qui montre où l'on écrit. --fleche : petites flèches dessinées. --souligne : vagues et soulignés. */
+  --fin:1.25px;--bord:var(--fin) solid var(--trait);--couture:var(--fin) dashed var(--trait);--filet:1px solid var(--ligne);--contour:3px;--fleche:2px;--souligne:1.75px;
+  --r:6px;--ombre:2px 2px 0 var(--trait);
   --touche:44px;--bouton:46px;--rangee:78px;
   --scotch:polygon(0 8%,6% 0,12% 10%,18% 0,82% 4%,88% 0,94% 12%,100% 2%,100% 92%,94% 100%,88% 90%,82% 100%,18% 96%,12% 100%,6% 88%,0 98%);
   --vague:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 8'%3E%3Cpath d='M0 4c5-5 5-5 10 0s5 5 10 0 5-5 10 0 5 5 10 0' fill='none' stroke='%23000' stroke-width='3.6' stroke-linecap='round'/%3E%3C/svg%3E");
@@ -26,7 +30,7 @@ h1,h2{font-variation-settings:"SOFT" 100,"WONK" 0}
 textarea,input{-webkit-user-select:text;user-select:text}
 button{font:inherit;color:inherit;border:0;background:none;cursor:pointer;touch-action:manipulation}
 ::placeholder{color:var(--indice);opacity:1}
-:focus-visible{outline:3px solid var(--agir);outline-offset:2px}
+:focus-visible{outline:var(--contour) solid var(--agir);outline-offset:2px}
 [hidden]{display:none!important}
 
 /* ---------- Icônes : dessins au trait avec un aplat décalé ---------- */
@@ -77,7 +81,7 @@ header.top h1{font:800 19px/1.2 var(--titre);overflow:hidden;text-overflow:ellip
 /* ---------- Page ---------- */
 main{position:relative;max-width:720px;margin:0 auto;padding:16px 16px calc(88px + var(--safe-b))}
 /* Une partie de page : couture en pointillés, titre souligné d'une vague */
-.partie{margin-top:28px;padding-top:22px;border-top:1.5px dashed var(--trait)}
+.partie{margin-top:28px;padding-top:22px;border-top:var(--couture)}
 .partie>h2{font:800 22px/1.2 var(--titre)}
 .partie>h2::after{content:"";display:block;width:66px;height:7px;margin-top:5px;background:var(--vagues);-webkit-mask:var(--vague) 0 50%/22px 7px repeat-x;mask:var(--vague) 0 50%/22px 7px repeat-x}
 .partie .box{margin-top:14px}
@@ -97,7 +101,7 @@ main{position:relative;max-width:720px;margin:0 auto;padding:16px 16px calc(88px
 .big.danger{background:var(--danger);color:var(--danger-texte);border-color:var(--danger-trait);box-shadow:2px 2px 0 var(--agir)}
 .big.nuage::before{content:"";flex:none;width:22px;height:22px;margin-right:8px;background:currentColor;-webkit-mask:var(--nuage) center/contain no-repeat;mask:var(--nuage) center/contain no-repeat;
   --nuage:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M7 18.5h10.5a4 4 0 0 0 .6-7.95A6 6 0 0 0 6.6 9.1 4.7 4.7 0 0 0 7 18.5z'/%3E%3Cpath d='M12 15.5v-5M9.8 12.6 12 10.4l2.2 2.2'/%3E%3C/svg%3E")}
-.link{color:var(--lien);font:italic 500 16px/1 var(--titre);padding:8px 4px;min-height:var(--touche);text-decoration:underline wavy;text-decoration-thickness:1.75px;text-underline-offset:4px}
+.link{color:var(--lien);font:italic 500 16px/1 var(--titre);padding:8px 4px;min-height:var(--touche);text-decoration:underline wavy;text-decoration-thickness:var(--souligne);text-underline-offset:4px}
 .btns{display:grid;gap:10px}
 .pair .big{padding:0}
 /* Bouton qui ouvre l'appareil photo ou les fichiers */
@@ -117,7 +121,7 @@ main{position:relative;max-width:720px;margin:0 auto;padding:16px 16px calc(88px
 /* Étiquette à toucher, avec sa petite flèche */
 .statut{position:relative;display:flex;align-items:center;gap:6px;min-height:32px;padding:0 10px;background:var(--statut);font-size:13px;font-weight:600}
 .statut::before{content:"";position:absolute;inset:-7px -8px}
-.statut::after{content:"";width:6px;height:6px;border:solid currentColor;border-width:0 1.75px 1.75px 0;transform:translateY(-2px) rotate(45deg)}
+.statut::after{content:"";width:6px;height:6px;border:solid currentColor;border-width:0 var(--fleche) var(--fleche) 0;transform:translateY(-2px) rotate(45deg)}
 .pill{display:inline-block;padding:2px 9px;border-radius:99px;font-size:13px;font-weight:700;line-height:1.5}
 .pill.encours{background:var(--agir);color:var(--sur-vif)}
 .pill.fini{background:var(--fini);color:var(--fini-texte)}
@@ -141,7 +145,7 @@ main{position:relative;max-width:720px;margin:0 auto;padding:16px 16px calc(88px
 .pile li:nth-child(2n) .pcard::before{left:32px;transform:rotate(7deg);background:var(--scotch-2)}
 .pile li:nth-child(2n) .thumb{transform:rotate(2deg)}
 /* Carte en pointillés : créer, importer */
-.addcard{border:1.5px dashed var(--trait);background:transparent}
+.addcard{border:var(--couture);background:transparent}
 .addcard:active{background:var(--doux)}
 .plusrond{flex:none;display:grid;place-items:center;width:44px;height:44px;margin:0 6px;border:var(--fin) solid var(--sur-clair);border-radius:50%;box-shadow:var(--ombre);background:var(--agir) url(icons/doodle/plus-creme.svg) center/24px no-repeat;color:transparent;font:500 44px/1 var(--titre);transform:rotate(-6deg)}
 .addcard.rav .plusrond{background:var(--carte)}
@@ -167,7 +171,7 @@ main{position:relative;max-width:720px;margin:0 auto;padding:16px 16px calc(88px
 /* ---------- Chiffres, barres, parts ---------- */
 .chiffres{display:grid;grid-template-columns:repeat(3,1fr);border:var(--bord);border-radius:var(--r)}
 .chiffres>*{display:grid;justify-items:center;text-align:center;padding:10px 4px}
-.chiffres>*+*{border-left:1px solid var(--ligne)}
+.chiffres>*+*{border-left:var(--filet)}
 .chiffres b{font:800 19px/1.1 var(--titre);font-variant-numeric:lining-nums;font-variation-settings:"SOFT" 100,"WONK" 0}
 .chiffres small{color:var(--encre-douce);font-size:13px;line-height:1.2}
 /* En ce moment : le projet à reprendre, tout en haut de l'accueil. Toute la carte s'ouvre. */
@@ -183,13 +187,13 @@ main{position:relative;max-width:720px;margin:0 auto;padding:16px 16px calc(88px
 .bilan .chiffres>*{padding:2px 4px}
 .bilan .chiffres b{font-size:22px}
 .bilan .chiffres small{margin-top:4px}
-.bar{height:12px;margin-top:10px;overflow:hidden;border:2px solid var(--trait);border-radius:var(--r);background:var(--carte)}
+.bar{height:10px;margin-top:10px;overflow:hidden;border:var(--bord);border-radius:var(--r);background:var(--carte)}
 .bar i{display:block;width:0;height:100%;background:var(--agir)}
 .bande{display:flex;height:16px;border:var(--bord);border-radius:var(--r);overflow:hidden}
 .legende,.barres{list-style:none;margin:12px 0 0;padding:0;display:grid;gap:10px}
 .legende{grid-template-columns:1fr 1fr;gap:10px 18px}
 .legende li{display:flex;align-items:center;gap:8px;font-size:16px}
-.legende i,.filtres i{flex:none;width:16px;height:16px;border-radius:50%;border:1.5px solid var(--trait)}
+.legende i,.filtres i{flex:none;width:16px;height:16px;border-radius:50%;border:var(--bord)}
 .legende b,.barres b{flex:none;margin-left:auto;white-space:nowrap}
 .barres div{display:flex;gap:10px;font-size:16px}
 .barres .bar{display:block;margin-top:4px}
@@ -198,7 +202,7 @@ main{position:relative;max-width:720px;margin:0 auto;padding:16px 16px calc(88px
 /* ---------- Recherche, filtres, rangement ---------- */
 .outils{position:sticky;top:var(--safe-t);z-index:3;display:flex;gap:10px;margin:0 -16px;padding:10px 16px 8px}
 /* Collée en haut pendant le défilement (composants.js) : elle cache ce qui passe dessous */
-.outils.colle{background:var(--degrade) no-repeat 0 calc(-1*var(--safe-t))/100% 320px var(--bandeau);border-bottom:1px solid var(--ligne)}
+.outils.colle{background:var(--degrade) no-repeat 0 calc(-1*var(--safe-t))/100% 320px var(--bandeau);border-bottom:var(--filet)}
 .page .outils.colle{background-position:0 calc(-60px - var(--safe-t))}
 :not(.page)>.outils:first-child{margin-top:-10px}
 .page .outils{top:calc(var(--safe-t) + 60px)}   /* le bandeau d'une page reste en haut : la recherche se cale dessous */
@@ -216,7 +220,7 @@ main{position:relative;max-width:720px;margin:0 auto;padding:16px 16px calc(88px
 .ranger label{position:relative;display:flex;align-items:center;gap:6px}
 /* Un mot à toucher, pas un bouton : sans l'habillage de Safari, avec notre propre chevron. */
 .ranger select{-webkit-appearance:none;appearance:none;field-sizing:content;margin:0;padding:0 18px 0 0;font:inherit;font-size:16px;font-weight:700;color:var(--lien);background:none;border:0;border-radius:var(--r);min-height:var(--touche)}
-.ranger label::after{content:"";position:absolute;right:3px;top:50%;width:6px;height:6px;margin-top:-5px;border:solid var(--lien);border-width:0 2px 2px 0;rotate:45deg;pointer-events:none}
+.ranger label::after{content:"";position:absolute;right:3px;top:50%;width:6px;height:6px;margin-top:-5px;border:solid var(--lien);border-width:0 var(--fleche) var(--fleche) 0;rotate:45deg;pointer-events:none}
 /* Safari encadre une liste même touchée au doigt : le contour ne sert qu'au clavier (voir composants.js). */
 .ranger select.au-doigt{outline:0}
 
@@ -231,12 +235,12 @@ main{position:relative;max-width:720px;margin:0 auto;padding:16px 16px calc(88px
 textarea,.sheet input:is([type=text],[type=number],[type=url],[type=date]){width:100%;font:inherit;border:var(--bord);border-radius:var(--r);background:var(--carte);color:var(--encre);padding:10px 12px}
 textarea{margin-bottom:8px;resize:vertical}
 .sheet input:is([type=text],[type=number],[type=url],[type=date]){min-height:var(--bouton);margin:4px 0 14px}
-textarea:focus,input:focus{outline:3px solid var(--agir);outline-offset:1px}
+textarea:focus,input:focus{outline:var(--contour) solid var(--agir);outline-offset:1px}
 /* Interrupteur oui / non */
 .sheet .lbascule{display:flex;align-items:center;gap:12px;justify-content:space-between;margin-bottom:18px;padding:10px 12px;border:var(--bord);border-radius:var(--r);background:var(--carte);color:var(--encre);font-size:16px}
 .lbascule small{display:block;font-weight:400;font-size:13px;line-height:1.35;color:var(--encre-douce)}
 .lbascule input{-webkit-appearance:none;appearance:none;flex:none;position:relative;width:52px;height:32px;margin:0;border:var(--bord);border-radius:16px;background:var(--ligne)}
-.lbascule input::after{content:"";position:absolute;top:2px;left:2px;width:24px;height:24px;border-radius:50%;background:var(--dessin-blanc);border:1.5px solid var(--trait)}
+.lbascule input::after{content:"";position:absolute;top:2px;left:2px;width:24px;height:24px;border-radius:50%;background:var(--dessin-blanc);border:var(--bord)}
 .lbascule input:checked{background:var(--agir)}
 .lbascule input:checked::after{transform:translateX(20px)}
 .lbascule input:disabled{opacity:.45}
@@ -278,7 +282,7 @@ textarea:focus,input:focus{outline:3px solid var(--agir);outline-offset:1px}
 .btns.menu{gap:0;border:var(--bord);border-radius:var(--r);overflow:hidden;background:var(--carte)}
 .btns.menu:empty{display:none}
 .sheet .btns.menu .big{justify-content:flex-start;min-height:48px;border:0;border-radius:0;box-shadow:none;background:none;font-weight:500;color:var(--encre)}
-.sheet .btns.menu .big+.big{border-top:1px solid var(--ligne)}
+.sheet .btns.menu .big+.big{border-top:var(--filet)}
 .sheet .btns.menu .big.danger{color:var(--danger-texte);font-weight:600}
 .sheet .btns.menu .coche{justify-content:space-between;font-weight:700}
 .sheet .btns.menu .coche::after{content:"✓";margin-left:auto;color:var(--lien)}
@@ -304,7 +308,7 @@ body:has(#dlg:not([hidden])) #toast{top:calc(var(--safe-t) + 8px);bottom:auto}
 .rappel p{font-size:15px;line-height:1.35}
 .rbtns{grid-column:1/-1;display:grid;grid-template-columns:auto 1fr;gap:8px}
 .rbtns button{min-height:var(--touche);padding:0 16px;border-radius:8px;font-size:15px;font-weight:700;color:var(--rappel-lien)}
-.rbtns .primary{background:var(--agir);color:var(--sur-vif);border:1.75px solid var(--rappel-bord)}
+.rbtns .primary{background:var(--agir);color:var(--sur-vif);border:var(--fin) solid var(--rappel-bord)}
 
 /* ---------- Barre du bas ---------- */
 .tabbar{position:fixed;z-index:8;left:0;right:0;bottom:0;display:flex;justify-content:center;gap:8px;padding:8px 16px max(8px,calc(var(--safe-b) - 14px));background:var(--barre);border-top:var(--bord)}
