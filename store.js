@@ -8,7 +8,7 @@
  * Forme d'un projet :
  * { id, nom, rangs, motif:{rep,total,parMotif,ligne}, notes:[{id,t,rang,texte,section}],
  *   sections:[{id,type,nom,rangs,but,cible,mot,fait,motif}], section,
- *   type = 'rangs' (but = rangs à faire), 'motif' (motif = ce qui se répète), 'texte' (mot = la consigne, rien à compter),
+ *   type = 'rangs' (but = rangs à faire), 'motif' (« Répétition » à l'écran ; motif = ce qui se répète), 'texte' (mot = la consigne, rien à compter),
  *   'mesure' (cible en cm) ou 'mailles' (cible = nombre de mailles). Le nom est facultatif : sans nom, on montre l'objectif.
  *   sections = vide pour un compteur simple ; section = id de celle qu'on tricote ; but, nom et mot (à retenir) sont facultatifs.
  *   rangs = tous les rangs du projet, sections comprises. Avec des sections, c'est leur motif qui sert, pas celui du projet.

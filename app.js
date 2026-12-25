@@ -158,7 +158,7 @@ function bandeauListe(t) {
 /* Ce qu'une carte dit d'un projet : une ligne de détail, et sa photo ou une pelote (point rouge si le chrono tourne). */
 function infosProjet(p) {
   const s = sectionDe(p), m = motifDe(p), t = elapsed(p), encours = p.statut === 'encours';
-  return [encours ? '' : STATUTS[p.statut], encours && s && (s.nom || s.type !== 'rangs') ? court(titreSection(s)) + (aCompteur(s) ? ', rang ' + s.rangs : '') : encours || p.rangs ? 'Rang ' + (encours && s || p).rangs : '', encours && m.parMotif ? `motif ${m.ligne}/${m.parMotif}` : '', encours || t ? fmtDur(t) : '', p.temps.depuis ? 'chrono en marche' : ''].filter(Boolean).join(' · ');
+  return [encours ? '' : STATUTS[p.statut], encours && s && (s.nom || s.type !== 'rangs') ? court(titreSection(s)) + (aCompteur(s) ? ', rang ' + s.rangs : '') : encours || p.rangs ? 'Rang ' + (encours && s || p).rangs : '', encours && aMotif(m) ? 'répétition ' + (m.total ? `${Math.min(m.rep, m.total)}/${m.total}` : m.rep) : '', encours || t ? fmtDur(t) : '', p.temps.depuis ? 'chrono en marche' : ''].filter(Boolean).join(' · ');
 }
 const vignetteProjet = p => C.vignette((vignettes.has(p.id) ? `<img src="${esc(vignettes.get(p.id).url)}" alt="">` : PELOTE) + (p.temps.depuis ? '<i class="live"></i>' : ''), `data-ph="${esc(p.id)}"`);
 /* « En ce moment » : le projet dont le chrono tourne, sinon le dernier touché parmi ceux en cours. */
@@ -333,7 +333,7 @@ const dire = n => n == null ? '' : String(n).replace('.', ',');
 /* L'objectif d'une section ; il sert aussi de titre quand elle n'a pas de nom. */
 function objectif(s) {
   const m = s.motif;
-  return s.type === 'motif' ? 'Motif' + (m.parMotif ? ` de ${m.parMotif} ${mot(m.parMotif, 'rang')}` : '') + (m.total ? `, ${m.total} fois` : '')
+  return s.type === 'motif' ? (m.parMotif && m.total ? `${m.parMotif} ${mot(m.parMotif, 'rang')}, ${m.total} fois` : m.parMotif ? `${m.parMotif} ${mot(m.parMotif, 'rang')} à répéter` : m.total ? `${m.total} ${mot(m.total, 'répétition')}` : 'Répétition')
     : s.type === 'mesure' ? `Jusqu'à ${dire(s.cible)} cm` : s.type === 'mailles' ? `Jusqu'à ${s.cible} ${mot(s.cible, 'maille')}`
     : s.type === 'texte' ? s.mot.split('\n')[0] : s.but ? `${s.but} ${mot(s.but, 'rang')}` : 'Rangs';
 }
@@ -341,7 +341,7 @@ const titreSection = s => s.nom || objectif(s);
 const court = t => t.length > 28 ? t.slice(0, 28).replace(/\s+\S*$/, '') + '…' : t;   // coupé entre deux mots
 /* Sous le nom : l'objectif, sauf pour des rangs, déjà écrits à côté du compteur. */
 const sousTitre = s => s.nom && s.type !== 'rangs' ? objectif(s) : '';
-const titreMotif = m => aMotif(m) ? 'Régler le motif' : 'Ajouter un motif';
+const titreMotif = m => aMotif(m) ? 'Régler la répétition' : 'Ajouter une répétition';
 const corrigerRangs = (s, n) => { cur.rangs = Math.max(0, cur.rangs + n - s.rangs); s.rangs = n; };
 
 function render() {
@@ -355,14 +355,14 @@ function render() {
 /* Rien tant qu'il n'y a pas de motif. Sans « rangs par motif », les répétitions avancent à la main. */
 function renderMotif(m) {
   $('motifLigne').hidden = !aMotif(m); $('motifMinus').hidden = $('motifPlus').hidden = !!m.parMotif;
-  const rep = 'répétition ' + m.rep + (m.total ? ' sur ' + m.total : '');
-  $('motifTxt').textContent = 'Motif : ' + (m.total && m.rep > m.total ? `${m.total} ${mot(m.total, 'répétition')} sur ${m.total}, c'est fini` : m.parMotif ? `rang ${m.ligne} sur ${m.parMotif}, ${rep}` : rep);
+  const rep = `épétition ${m.rep}` + (m.total ? ' sur ' + m.total : '');
+  $('motifTxt').textContent = m.total && m.rep > m.total ? `${m.total} ${mot(m.total, 'répétition')} sur ${m.total}, c'est fini` : m.parMotif ? `Rang ${m.ligne} sur ${m.parMotif}, r${rep}` : 'R' + rep;
 }
 
 $('rowPlus').onclick = () => {
   const p = cur, s = sectionDe(p), m = motifDe(p); if (!compteurDe(p)) return; p.rangs++;
   if (s) { s.rangs++; s.fait = false; }
-  if (m.parMotif) { m.ligne++; if (m.ligne > m.parMotif) { m.ligne = 1; m.rep++; toast('Motif terminé, répétition ' + m.rep, true); } }
+  if (m.parMotif) { m.ligne++; if (m.ligne > m.parMotif) { m.ligne = 1; m.rep++; toast('Tu passes à la répétition ' + m.rep, true); } }
   if (m.total && m.rep > m.total) toast('Toutes les répétitions sont faites !', true);
   if (s && s.but && s.rangs === s.but) toast(`${s.nom ? court(s.nom) + ' : ' : ''}${s.but} ${mot(s.but, 'rang')}, c'est fait !`, true);
   noterRang(); render(); save(); compter('r', 1);
@@ -381,10 +381,10 @@ M.sensible($('rowPlus'), $('rowMinus'), $('motifPlus'), $('motifMinus'), $('secS
   $('navProjets'), $('navLaines'), $('navOutils'), $('navProfil'), $('pAjouter'), $('new'), $('ravImport'), $('lAjouter'), $('stashVoir'), $('tricotVoir'));
 $('motif').onclick = () => reglerMotif(motifDe(cur));
 async function reglerMotif(m) {
-  const r = await ask({title: 'Motif qui se répète',
+  const r = await ask({title: 'Rangs à répéter',
     text: 'Avec un nombre de rangs, les répétitions avancent toutes seules avec le compteur. À 0, tu les avances à la main.',
-    fields: [{label: 'Rangs par motif', type: 'number', value: m.parMotif},
-      {label: 'Nombre de répétitions (0 = sans limite)', type: 'number', value: m.total},
+    fields: [{label: 'Rangs à répéter', type: 'number', value: m.parMotif},
+      {label: 'Nombre de fois (0 = sans limite)', type: 'number', value: m.total},
       {label: 'Répétition en cours', type: 'number', value: m.rep}],
     buttons: [{label: 'Enregistrer', value: true, cls: 'primary'}, cancelBtn]});
   if (!r) return;
@@ -399,7 +399,7 @@ function renderSections(s) {
   $('secIci').hidden = $('sections').hidden = !s; $('decouper').hidden = !!s; $('secSuite').hidden = !s || s.fait;
   if (!s) return;
   G.fermerCarte();
-  $('secNom').textContent = s.nom || (s.type === 'mesure' || s.type === 'mailles' ? objectif(s) : '');   // les autres disent déjà leur objectif autrement $('secMot').textContent = [aCompteur(s) && sousTitre(s), s.mot].filter(Boolean).join('\n');
+  $('secNom').textContent = s.nom || (s.type === 'mesure' || s.type === 'mailles' ? objectif(s) : ''); $('secMot').textContent = [aCompteur(s) && sousTitre(s), s.mot].filter(Boolean).join('\n');
   const suite = prochaine(s);
   $('secSuite').firstElementChild.textContent = suite ? 'Passer à : ' + court(titreSection(suite)) : 'Terminer cette section';
   $('secSuite').classList.toggle('primary', !aCompteur(s) || (!!s.but && s.rangs >= s.but) || (!!s.motif.total && s.motif.rep > s.motif.total));
@@ -444,7 +444,7 @@ function nomSection(nom) {
 /* Les types de section. On choisit d'abord un type, puis on ne voit que ses réglages. */
 const TYPES = {
   rangs: {nom: 'Rangs', dit: 'Un nombre de rangs à tricoter', ico: 'aiguilles'},
-  motif: {nom: 'Motif', dit: 'Des rangs qui se répètent', ico: 'motifico'},
+  motif: {nom: 'Répétition', dit: 'Des rangs à répéter plusieurs fois', ico: 'motifico'},
   mesure: {nom: 'Mesure', dit: 'Tricoter jusqu\'à une longueur', ico: 'metre'},
   mailles: {nom: 'Nombre de mailles', dit: 'Tricoter jusqu\'à avoir ce nombre', ico: 'marqueur'},
   texte: {nom: 'Texte', dit: 'Une consigne à lire, sans compteur', ico: 'carnetico'},
@@ -463,12 +463,12 @@ function feuilleSection(s, type = s.type) {
   const rangsAFaire = () => chiffre('secBut', 'Rangs à faire (facultatif)', x.but, 'ex. 24');
   const reglages = {
     rangs: rangsAFaire,
-    motif: () => `<div class="duo">${chiffre('secPar', 'Rangs du motif', m.parMotif, 'ex. 8')}${chiffre('secFois', 'Répétitions', m.total, 'ex. 10')}</div><p id="secCalcul" class="hint" aria-live="polite"></p>${x.but ? rangsAFaire() : ''}`,
+    motif: () => `<div class="duo">${chiffre('secPar', 'Rangs à répéter', m.parMotif, 'ex. 8')}${chiffre('secFois', 'Nombre de fois', m.total, 'ex. 10')}</div><p id="secCalcul" class="hint" aria-live="polite"></p>${x.but ? rangsAFaire() : ''}`,
     mesure: () => champ('secCible', 'Jusqu\'à combien de centimètres ?', dire(x.cible), 'type="text" inputmode="decimal" placeholder="ex. 38"'),
     mailles: () => chiffre('secCible', 'Jusqu\'à combien de mailles ?', x.cible, 'ex. 96'),
     texte: () => `<label for="secRetenir">Consigne</label><textarea id="secRetenir" rows="4" placeholder="ex. Mettre les mailles des manches en attente">${esc(x.mot)}</textarea>`,
   }[type]();
-  const reprise = !reprend ? '' : `Elle reprend ${cur.rangs > 1 ? `tes ${cur.rangs} rangs` : 'ton premier rang'}${avecMotif ? ' et ton motif' : ''}.${aMotif(cur.motif) && !avecMotif ? ' Pour continuer aussi ton motif, choisis plutôt « Motif ».' : ''}`;
+  const reprise = !reprend ? '' : `Elle reprend ${cur.rangs > 1 ? `tes ${cur.rangs} rangs` : 'ton premier rang'}${avecMotif ? ' et ta répétition en cours' : ''}.${aMotif(cur.motif) && !avecMotif ? ' Pour continuer aussi ta répétition, choisis plutôt « Répétition ».' : ''}`;
   C.feuille(`${s ? '' : '<button type="button" id="secRetour" class="lretour">‹ Retour</button>'}<h2>${s ? 'Modifier la section' : TYPES[type].nom}</h2>${reprise ? `<p>${reprise}</p>` : ''}
     <form id="secForm" novalidate>${reglages}
       ${champ('secChamp', 'Nom (facultatif)', x.nom, 'type="text" placeholder="ex. Manche gauche"')}
@@ -481,7 +481,7 @@ function feuilleSection(s, type = s.type) {
   if (type === 'motif') {
     const calcul = () => {
       const par = nombre(lire('secPar')), fois = nombre(lire('secFois'));
-      $('secCalcul').textContent = par && fois ? `${fois} fois ${par} ${mot(par, 'rang')}, soit ${par * fois} ${mot(par * fois, 'rang')}.` : par ? 'Sans nombre de répétitions, le motif continue jusqu\'à la section suivante.' : fois ? 'Sans nombre de rangs, tu avances les répétitions à la main.' : '';
+      $('secCalcul').textContent = par && fois ? `${fois} fois ${par} ${mot(par, 'rang')}, soit ${par * fois} ${mot(par * fois, 'rang')}.` : par ? 'Sans nombre de fois, les rangs se répètent jusqu\'à la section suivante.' : fois ? 'Sans nombre de rangs, tu avances les répétitions à la main.' : '';
     };
     $('secForm').oninput = calcul; calcul();
   }
@@ -490,7 +490,7 @@ function feuilleSection(s, type = s.type) {
     const manque = (id, texte) => { $(id).focus(); toast(texte); };
     const cible = type === 'mesure' ? parseFloat(lire('secCible').replace(',', '.')) || 0 : nombre(lire('secCible'));
     const par = nombre(lire('secPar')), total = nombre(lire('secFois'));
-    if (type === 'motif' && !s && !par && !total) return manque('secPar', 'Indique les rangs du motif');
+    if (type === 'motif' && !s && !par && !total) return manque('secPar', 'Indique les rangs à répéter');
     if (type === 'mesure' && !(cible > 0)) return manque('secCible', 'Indique une longueur');
     if (type === 'mailles' && !cible) return manque('secCible', 'Indique un nombre de mailles');
     if (type === 'texte' && !lire('secRetenir')) return manque('secRetenir', 'Écris ta consigne');
@@ -941,9 +941,9 @@ function journal(p) {
   L.push('Commencé le ' + fmtJour(p.cree));
   L.push('Rangs tricotés : ' + p.rangs);
   const ms = elapsed(p); if (ms >= 60000) L.push('Temps de tricot : ' + fmtDur(ms));
-  const leMotif = m => !aMotif(m) ? '' : m.total && m.rep > m.total ? 'répétitions terminées' : 'répétition ' + m.rep + (m.total ? ' sur ' + m.total : '') + (m.parMotif ? ` · ${m.parMotif} ${mot(m.parMotif, 'rang')} par motif` : '');
+  const leMotif = m => !aMotif(m) ? '' : m.total && m.rep > m.total ? 'répétitions terminées' : 'répétition ' + m.rep + (m.total ? ' sur ' + m.total : '') + (m.parMotif ? ` · ${m.parMotif} ${mot(m.parMotif, 'rang')} à chaque fois` : '');
   if (p.sections.length) for (const s of p.sections) L.push(`${s.fait ? '✓' : '•'} ${aCompteur(s) ? titreSection(s) : [s.nom, s.mot].filter(Boolean).join(' · ')}${aCompteur(s) ? ` : ${s.rangs} ${mot(s.rangs, 'rang')}${s.but ? ' sur ' + s.but : ''}` : ''}${[aCompteur(s) && sousTitre(s), aCompteur(s) && s.mot, aMotif(s.motif) && leMotif(s.motif)].filter(Boolean).map(t => ' · ' + t).join('')}`);
-  else if (aMotif(p.motif)) L.push('Motif : ' + leMotif(p.motif));
+  else if (aMotif(p.motif)) L.push('Rangs à répéter : ' + leMotif(p.motif));
   if (p.ravelry.url) L.push('Ravelry : ' + p.ravelry.url);
   L.push(trait);
   const notes = p.notes.slice().sort((a, b) => a.t - b.t);
