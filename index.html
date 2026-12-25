@@ -144,21 +144,24 @@ window.Apparence = (() => {
 <main id="proj-view" class="page" hidden>
   <section class="counter" aria-label="Compteur de rangs">
     <div class="num"><span id="rows" aria-live="polite">0</span><small id="rowsLbl">rang</small></div>
+    <div id="secIci" class="ici" hidden><strong id="secNom"></strong><p id="secMot"></p></div>
+    <div id="motifLigne" class="motif" hidden>
+      <button id="motifMinus" class="big" aria-label="Répétition précédente">−1</button>
+      <button id="motif"><i class="ico motifico" aria-hidden="true"></i><span id="motifTxt" aria-live="polite"></span></button>
+      <button id="motifPlus" class="big" aria-label="Répétition suivante">+1</button>
+    </div>
     <div class="gestes">
       <button id="rowMinus" class="big ghost minus" aria-label="Enlever un rang">−1</button>
       <button id="rowPlus" class="plus" aria-label="Ajouter un rang">+1 rang</button>
     </div>
+    <button id="secSuite" class="big" hidden><span></span></button>
   </section>
 
-  <section class="box motif" aria-label="Compteur de motif">
-    <div class="mh"><h2><i class="ico motifico" aria-hidden="true"></i>Motif</h2><button id="motifSet" class="link">Régler</button></div>
-    <div id="motif" class="mnum" aria-live="polite">Répétition 1</div>
-    <div id="motifBar" class="bar" hidden><i></i></div>
-    <div id="motifHint" class="hint"></div>
-    <div class="pair">
-      <button id="motifMinus" class="big ghost" aria-label="Répétition précédente">−1</button>
-      <button id="motifPlus" class="big ghost" aria-label="Répétition suivante">+1</button>
-    </div>
+  <button id="decouper" class="addcard" hidden><span class="plusrond" aria-hidden="true">+</span><span class="ct"><strong>Découper en sections</strong><span>Côtes, corps, manches…</span></span></button>
+  <section id="sections" class="box sections" aria-label="Sections" hidden>
+    <div class="mh"><h2><i class="ico marqueur" aria-hidden="true"></i>Sections</h2><span id="secTotal" class="total"></span></div>
+    <ul id="secListe"></ul>
+    <button id="secAjouter" class="ajouter">+ Ajouter une section</button>
   </section>
 
   <section class="box timer" aria-label="Temps passé">

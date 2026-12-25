@@ -185,8 +185,8 @@ function listerProjets() {
   $('pCompte').textContent = v.length + ' ' + mot(v.length, 'projet');
   $('pVide').hidden = v.length > 0 || !projetsVus.length; $('pVide').textContent = 'Aucun projet ne correspond.';
   $('projects').innerHTML = v.map(p => {
-    const m = p.motif, t = elapsed(p), encours = p.statut === 'encours';
-    const infos = [encours ? '' : STATUTS[p.statut], encours || p.rangs ? 'Rang ' + p.rangs : '', encours && m.parMotif ? `motif ${m.ligne}/${m.parMotif}` : '', encours || t ? fmtDur(t) : '', p.temps.depuis ? 'chrono en marche' : ''].filter(Boolean).join(' · ');
+    const s = sectionDe(p), m = motifDe(p), t = elapsed(p), encours = p.statut === 'encours';
+    const infos = [encours ? '' : STATUTS[p.statut], encours && s ? `${s.nom}, rang ${s.rangs}` : encours || p.rangs ? 'Rang ' + p.rangs : '', encours && m.parMotif ? `motif ${m.ligne}/${m.parMotif}` : '', encours || t ? fmtDur(t) : '', p.temps.depuis ? 'chrono en marche' : ''].filter(Boolean).join(' · ');
     const photo = vignettes.has(p.id) ? `<img src="${esc(vignettes.get(p.id).url)}" alt="">` : PELOTE;
     return C.carteGlissante({id: p.id, titre: p.nom, texte: infos, vignette: C.vignette(photo + (p.temps.depuis ? '<i class="live"></i>' : ''), `data-ph="${esc(p.id)}"`)});
   }).join('');
@@ -307,49 +307,158 @@ async function open(id, y = 0) {
 }
 $('back').onclick = G.retour;
 
+/* ---------- Compteur : la section en cours, ou le projet entier s'il n'a pas de sections ---------- */
+const nombre = v => Math.max(0, parseInt(v, 10) || 0);
+const sectionDe = p => p.sections.find(s => s.id === p.section) || null;
+const motifDe = p => (sectionDe(p) || p).motif;
+const aMotif = m => !!(m.parMotif || m.total || m.rep > 1);
+const titreMotif = m => aMotif(m) ? 'Régler le motif' : 'Ajouter un motif';
+const corrigerRangs = (s, n) => { cur.rangs = Math.max(0, cur.rangs + n - s.rangs); s.rangs = n; };
+
 function render() {
-  const p = cur, m = p.motif;
-  $('rows').textContent = p.rangs;
-  $('rowsLbl').textContent = mot(p.rangs, 'rang');
-  $('motifBar').hidden = !m.parMotif;
-  if (m.parMotif) $('motifBar').firstElementChild.style.width = Math.min(100, m.ligne / m.parMotif * 100) + '%';
-  $('motif').textContent = 'Répétition ' + m.rep + (m.total ? ' sur ' + m.total : '');
-  $('motifHint').textContent = m.parMotif ? `Rang ${m.ligne} sur ${m.parMotif} du motif` : 'Touche « Régler » pour le nombre de répétitions';
+  const s = sectionDe(cur), n = (s || cur).rangs;
+  $('rows').textContent = n;
+  $('rowsLbl').textContent = mot(n, 'rang') + (s && s.but ? ' sur ' + s.but : '');
+  renderMotif(motifDe(cur)); renderSections(s);
   renderTime();
+}
+/* Rien tant qu'il n'y a pas de motif. Sans « rangs par motif », les répétitions avancent à la main. */
+function renderMotif(m) {
+  $('motifLigne').hidden = !aMotif(m); $('motifMinus').hidden = $('motifPlus').hidden = !!m.parMotif;
+  const rep = 'répétition ' + m.rep + (m.total ? ' sur ' + m.total : '');
+  $('motifTxt').textContent = 'Motif : ' + (m.total && m.rep > m.total ? `${m.total} ${mot(m.total, 'répétition')} sur ${m.total}, c'est fini` : m.parMotif ? `rang ${m.ligne} sur ${m.parMotif}, ${rep}` : rep);
 }
 
 $('rowPlus').onclick = () => {
-  const p = cur, m = p.motif; p.rangs++;
+  const p = cur, s = sectionDe(p), m = motifDe(p); p.rangs++;
+  if (s) { s.rangs++; s.fait = false; }
   if (m.parMotif) { m.ligne++; if (m.ligne > m.parMotif) { m.ligne = 1; m.rep++; toast('Motif terminé, répétition ' + m.rep, true); } }
   if (m.total && m.rep > m.total) toast('Toutes les répétitions sont faites !', true);
+  if (s && s.but && s.rangs === s.but) toast(`${s.nom} : ${s.but} ${mot(s.but, 'rang')}, c'est fait !`, true);
   noterRang(); render(); save(); compter('r', 1);
   M.roule($('rows'), 1);
 };
 $('rowMinus').onclick = () => {
-  const p = cur, m = p.motif; if (p.rangs <= 0) return;
-  p.rangs--; compter('r', -1);
+  const p = cur, s = sectionDe(p), m = motifDe(p); if ((s || p).rangs <= 0) return;
+  p.rangs = Math.max(0, p.rangs - 1); if (s) s.rangs--;
+  compter('r', -1);
   if (m.parMotif) { m.ligne--; if (m.ligne < 1) { if (m.rep > 1) { m.rep--; m.ligne = m.parMotif; } else m.ligne = 1; } }
   noterRang(); render(); save(); M.roule($('rows'), -1);
 };
-$('motifPlus').onclick = () => { cur.motif.rep++; cur.motif.ligne = 1; noterRang(); render(); save(); M.roule($('motif'), 1); };
-$('motifMinus').onclick = () => { if (cur.motif.rep > 1) { cur.motif.rep--; cur.motif.ligne = 1; noterRang(); render(); save(); M.roule($('motif'), -1); } };
-M.sensible($('rowPlus'), $('rowMinus'), $('motifPlus'), $('motifMinus'), $('timeBtn'),
+$('motifPlus').onclick = () => { const m = motifDe(cur); m.rep++; m.ligne = 1; noterRang(); render(); save(); M.roule($('motifTxt'), 1); };
+$('motifMinus').onclick = () => { const m = motifDe(cur); if (m.rep > 1) { m.rep--; m.ligne = 1; noterRang(); render(); save(); M.roule($('motifTxt'), -1); } };
+M.sensible($('rowPlus'), $('rowMinus'), $('motifPlus'), $('motifMinus'), $('secSuite'), $('timeBtn'),
   $('navProjets'), $('navLaines'), $('navOutils'), $('navProfil'), $('pAjouter'), $('new'), $('ravImport'), $('lAjouter'), $('stashVoir'), $('tricotVoir'));
-$('motifSet').onclick = async () => {
-  const m = cur.motif;
-  const r = await ask({title: 'Réglages du motif',
-    text: 'Laisse « rangs par motif » à 0 pour avancer les répétitions à la main. Sinon, elles avancent toutes seules avec le compteur de rangs.',
-    fields: [{label: 'Nombre de répétitions (0 = sans limite)', type: 'number', value: m.total},
-      {label: 'Rangs par motif', type: 'number', value: m.parMotif},
+$('motif').onclick = () => reglerMotif(motifDe(cur));
+async function reglerMotif(m) {
+  const r = await ask({title: 'Motif qui se répète',
+    text: 'Avec un nombre de rangs, les répétitions avancent toutes seules avec le compteur. À 0, tu les avances à la main.',
+    fields: [{label: 'Rangs par motif', type: 'number', value: m.parMotif},
+      {label: 'Nombre de répétitions (0 = sans limite)', type: 'number', value: m.total},
       {label: 'Répétition en cours', type: 'number', value: m.rep}],
     buttons: [{label: 'Enregistrer', value: true, cls: 'primary'}, cancelBtn]});
   if (!r) return;
-  const n = v => Math.max(0, parseInt(v, 10) || 0);
-  m.total = n(r[0]); const pm = n(r[1]); if (pm !== m.parMotif) m.ligne = 1;
-  m.parMotif = pm; m.rep = Math.max(1, n(r[2]) || 1);
+  const pm = nombre(r[0]); if (pm !== m.parMotif) m.ligne = 1;
+  m.parMotif = pm; m.total = nombre(r[1]); m.rep = Math.max(1, nombre(r[2]));
   if (m.ligne > m.parMotif) m.ligne = 1;
   render(); save();
+}
+
+/* ---------- Sections : un seul niveau, dans l'ordre où on les tricote ---------- */
+function renderSections(s) {
+  $('secIci').hidden = $('sections').hidden = !s; $('decouper').hidden = !!s; $('secSuite').hidden = !s || s.fait;
+  if (!s) return;
+  G.fermerCarte();
+  $('secNom').textContent = s.nom; $('secMot').textContent = s.mot;
+  const suite = prochaine(s);
+  $('secSuite').firstElementChild.textContent = suite ? 'Passer à : ' + suite.nom : 'Terminer cette section';
+  $('secSuite').classList.toggle('primary', !!s.but && s.rangs >= s.but);
+  $('secTotal').textContent = `${cur.rangs} ${mot(cur.rangs, 'rang')} en tout`;
+  $('secListe').innerHTML = cur.sections.map(x => {
+    const id = esc(x.id), ici = x === s, etat = x.fait ? 'fait' : ici ? 'on' : '';
+    return `<li class="swipe ${etat}"><div class="actions"><button class="act ren" data-mod="${id}" tabindex="-1">Modifier</button><button class="act del" data-sup="${id}" tabindex="-1">Supprimer</button></div>
+      <div class="sligne"><button class="aller" data-aller="${id}"${ici ? ' aria-current="step"' : ''}><i class="rond" ${x.fait ? 'role="img" aria-label="Terminée"' : 'aria-hidden="true"'}></i><b>${esc(x.nom)}</b><small>${x.but ? x.rangs + ' / ' + x.but : x.rangs ? x.rangs + ' ' + mot(x.rangs, 'rang') : ''}</small></button>
+      <button class="soptions" data-opt="${id}" aria-label="Options de ${esc(x.nom)}">•••</button></div></li>`;
+  }).join('');
+}
+/* La prochaine section pas encore terminée : après celle-ci, puis depuis le début. */
+function prochaine(s) {
+  const L = cur.sections, i = L.indexOf(s);
+  return [...L.slice(i + 1), ...L.slice(0, i)].find(x => !x.fait);
+}
+function allerSection(s) {
+  const L = cur.sections, sens = L.indexOf(s) < L.indexOf(sectionDe(cur)) ? -1 : 1;
+  cur.section = s.id; s.fait = false; render(); save(); M.roule($('rows'), sens);
+}
+$('secSuite').onclick = () => {
+  const s = sectionDe(cur), suite = prochaine(s); s.fait = true;
+  if (suite) allerSection(suite); else { render(); save(); }
+  toast(suite ? s.nom + ', c\'est fait' : 'Toutes les sections sont faites !', true);
 };
+$('secListe').onclick = e => {
+  const b = e.target.closest('button'); if (!b) return;
+  const {aller, opt, mod, sup} = b.dataset, s = cur.sections.find(x => x.id === (aller || opt || mod || sup));
+  if (G.fermerCarte() && (aller || opt)) return;   // un toucher referme la ligne ouverte
+  if (mod) modifierSection(s); else if (sup) supprimerSection(s); else if (opt) optionsSection(s);
+  else if (s !== sectionDe(cur) || s.fait) allerSection(s);
+};
+
+/* Un nom déjà pris est numéroté : « Manche », puis « Manche 1 » et « Manche 2 ». */
+function nomSection(nom) {
+  const base = nom.replace(/ \d+$/, ''), numero = x => x.nom === base ? 1 : x.nom.startsWith(base + ' ') && /^\d+$/.test(x.nom.slice(base.length + 1)) ? +x.nom.slice(base.length + 1) : 0;
+  if (!cur.sections.some(x => x.nom === nom || (nom === base && numero(x)))) return nom;
+  const seule = cur.sections.find(x => x.nom === base); if (seule) seule.nom = base + ' 1';
+  return `${base} ${Math.max(...cur.sections.map(numero)) + 1}`;
+}
+function ajouterSection(nom) {
+  nom = nom.trim(); if (!nom) return;
+  const premiere = !cur.sections.length;
+  const s = S.nouvelleSection({nom: nomSection(nom), ...(premiere ? {rangs: cur.rangs, motif: cur.motif} : {})});   // la première reprend ce qui est déjà tricoté
+  cur.sections.push(s); if (premiere) cur.section = s.id;
+  render(); save();
+}
+const NOMS_SECTIONS = ['Côtes', 'Corps', 'Manche', 'Col', 'Empiècement', 'Talon', 'Pied', 'Bordure'];
+/* La feuille reste ouverte : on ajoute toutes ses sections à la suite. */
+$('decouper').onclick = $('secAjouter').onclick = () => {
+  const reprise = !cur.sections.length && cur.rangs ? `<p>La première section reprend ${cur.rangs > 1 ? `tes ${cur.rangs} rangs` : 'ton premier rang'}${aMotif(cur.motif) ? ' et ton motif' : ''}.</p>` : '';
+  C.feuille(`<h2>Ajouter des sections</h2>${reprise}<form id="secForm" class="outils"><input id="secChamp" type="text" placeholder="Nom de la section" aria-label="Nom de la section" autocomplete="off"><button>Ajouter</button></form>
+    <div class="mots">${NOMS_SECTIONS.map(n => `<button data-nom="${n}">+ ${n}</button>`).join('')}</div>
+    <p id="secDeja" aria-live="polite"></p><button id="secFini" class="big primary">C'est bon</button>`);
+  const dire = () => { $('secDeja').textContent = cur.sections.map(s => s.nom).join(', '); };
+  const champ = () => { ajouterSection($('secChamp').value); $('secChamp').value = ''; dire(); };
+  dire();
+  $('secForm').onsubmit = e => { e.preventDefault(); champ(); };
+  document.querySelector('.mots').onclick = e => { const b = e.target.closest('[data-nom]'); if (b) { ajouterSection(b.dataset.nom); dire(); } };
+  $('secFini').onclick = () => { champ(); C.fermer(); };
+};
+async function optionsSection(s) {
+  const L = cur.sections, i = L.indexOf(s);
+  const a = await ask({title: s.nom, buttons: [{label: 'Modifier', value: 'mod'}, {label: titreMotif(s.motif), value: 'motif'}, {label: 'Dupliquer', value: 'dup'},
+    ...(i > 0 ? [{label: 'Monter', value: -1}] : []), ...(i < L.length - 1 ? [{label: 'Descendre', value: 1}] : []), {label: 'Supprimer', value: 'sup', cls: 'danger'}]});
+  if (a === 'mod') modifierSection(s);
+  else if (a === 'motif') reglerMotif(s.motif);
+  else if (a === 'sup') supprimerSection(s);
+  else if (a === 'dup') {
+    L.splice(i + 1, 0, S.nouvelleSection({nom: nomSection(s.nom), but: s.but, mot: s.mot, motif: {total: s.motif.total, parMotif: s.motif.parMotif}}));
+    render(); save();
+  } else if (a) { [L[i], L[i + a]] = [L[i + a], s]; render(); save(); }
+}
+async function modifierSection(s) {
+  const r = await ask({title: 'Modifier la section', fields: [{label: 'Nom', value: s.nom}, {label: 'Rangs à faire (facultatif)', type: 'number', value: s.but || ''},
+    {label: 'À retenir (facultatif)', value: s.mot, placeholder: 'ex. jusqu\'à 38 cm'}, {label: 'Rangs déjà tricotés', type: 'number', value: s.rangs}],
+    buttons: [{label: 'Enregistrer', value: true, cls: 'primary'}, cancelBtn]});
+  if (!r) return;
+  s.nom = r[0].trim() || s.nom; s.but = nombre(r[1]); s.mot = r[2].trim(); corrigerRangs(s, nombre(r[3]));
+  render(); save();
+}
+async function supprimerSection(s) {
+  const L = cur.sections, i = L.indexOf(s), derniere = L.length === 1;
+  if (!await ask({title: 'Supprimer « ' + s.nom + ' » ?', text: derniere ? 'Le projet retrouve son compteur simple, avec tous ses rangs.' : 'Ses rangs restent comptés dans le total du projet.', buttons: [{label: 'Supprimer', value: true, cls: 'danger'}, cancelBtn]})) return;
+  L.splice(i, 1);
+  if (derniere) { cur.motif = s.motif; cur.section = null; }
+  else if (cur.section === s.id) cur.section = (L.slice(i).find(x => !x.fait) || L.find(x => !x.fait) || L[Math.min(i, L.length - 1)]).id;
+  render(); save();
+}
 
 /* ---------- Chrono ---------- */
 let tick = null;
@@ -701,12 +810,13 @@ $('statut').onclick = async () => {
 $('menu').onclick = async () => {
   const a = await ask({title: cur.nom, buttons: [
     {label: 'Journal de tricot', value: 'journal'},
-    {label: 'Renommer', value: 'nom'}, {label: 'Corriger le nombre de rangs', value: 'rangs'},
+    {label: 'Renommer', value: 'nom'}, {label: 'Corriger le nombre de rangs', value: 'rangs'}, {label: titreMotif(motifDe(cur)), value: 'motif'},
     ...(R.pret && R.connecte() && cur.ravelry.id ? [{label: 'Mettre à jour depuis Ravelry', value: 'ravmaj'}] : []),
     {label: cur.ravelry.url ? 'Modifier le lien Ravelry' : 'Relier à Ravelry', value: 'rav'},
     {label: 'Temps passé et journal', value: 'temps'}, {label: 'Supprimer le projet', value: 'del', cls: 'danger'}]});
   if (a === 'journal') showJournal();
   else if (a === 'ravmaj') ravMaj();
+  else if (a === 'motif') reglerMotif(motifDe(cur));
   else if (a === 'rav') {
     if (!R.pret || !R.connecte()) return editRavelry();
     const c = await ask({title: 'Relier à Ravelry', buttons: [{label: 'Choisir dans mes projets Ravelry', value: 'liste', cls: 'primary'}, {label: 'Coller un lien', value: 'lien'}, cancelBtn]});
@@ -716,8 +826,8 @@ $('menu').onclick = async () => {
     const r = await ask({title: 'Renommer', fields: [{label: 'Nom du projet', value: cur.nom}], buttons: [{label: 'Enregistrer', value: true, cls: 'primary'}, cancelBtn]});
     if (r && r[0].trim()) { cur.nom = r[0].trim(); $('title').textContent = cur.nom; save(); }
   } else if (a === 'rangs') {
-    const r = await ask({title: 'Nombre de rangs', fields: [{label: 'Rang actuel', type: 'number', value: cur.rangs}], buttons: [{label: 'Enregistrer', value: true, cls: 'primary'}, cancelBtn]});
-    if (r) { cur.rangs = Math.max(0, parseInt(r[0], 10) || 0); render(); save(); }
+    const s = sectionDe(cur), r = await ask({title: s ? 'Nombre de rangs : ' + s.nom : 'Nombre de rangs', fields: [{label: 'Rang actuel', type: 'number', value: (s || cur).rangs}], buttons: [{label: 'Enregistrer', value: true, cls: 'primary'}, cancelBtn]});
+    if (r) { if (s) corrigerRangs(s, nombre(r[0])); else cur.rangs = nombre(r[0]); render(); save(); }
   } else if (a === 'temps') { showTemps(); } else if (a === 'del') {
     if (await ask({title: 'Supprimer « ' + cur.nom + ' » ?', text: 'Le compteur, les notes et les photos de ce projet seront effacés pour de bon.', buttons: [{label: 'Supprimer', value: true, cls: 'danger'}, cancelBtn]})) {
       await S.deleteProjet(cur.id); localStorage.setItem(MODIF, Date.now()); showList();
@@ -742,13 +852,14 @@ $('tabPhotos').onclick = () => choisirTab(true);
 
 /* ---------- Notes ---------- */
 function renderNotes() {
-  $('notes').innerHTML = cur.notes.slice().reverse().map(n => `<li><div class="t"><span>${esc(fmtDate(n.t))} · rang ${n.rang}</span><button data-id="${esc(n.id)}">effacer</button></div><p>${esc(n.texte)}</p></li>`).join('');
+  $('notes').innerHTML = cur.notes.slice().reverse().map(n => `<li><div class="t"><span>${esc(fmtDate(n.t))} · ${n.section ? esc(n.section) + ', ' : ''}rang ${n.rang}</span><button data-id="${esc(n.id)}">effacer</button></div><p>${esc(n.texte)}</p></li>`).join('');
   $('journalBtn').hidden = cur.notes.length === 0;
 }
 $('noteForm').onsubmit = e => {
   e.preventDefault();
   const texte = $('noteText').value.trim(); if (!texte) return;
-  cur.notes.push({id: crypto.randomUUID ? crypto.randomUUID() : String(Date.now()), t: Date.now(), rang: cur.rangs, texte});
+  const s = sectionDe(cur);
+  cur.notes.push({id: crypto.randomUUID ? crypto.randomUUID() : String(Date.now()), t: Date.now(), rang: (s || cur).rangs, ...(s ? {section: s.nom} : {}), texte});
   $('noteText').value = ''; $('noteText').blur(); renderNotes(); save();
 };
 $('notes').onclick = async e => {
@@ -760,14 +871,14 @@ $('notes').onclick = async e => {
 
 /* ---------- Journal de tricot (texte à copier-coller) ---------- */
 function journal(p) {
-  const L = [], m = p.motif, trait = '━━━━━━━━━━━━━━━━━━';
+  const L = [], trait = '━━━━━━━━━━━━━━━━━━';
   L.push('🧶 ' + p.nom.toUpperCase(), 'Journal de tricot', trait);
   L.push('Commencé le ' + fmtJour(p.cree));
   L.push('Rangs tricotés : ' + p.rangs);
   const ms = elapsed(p); if (ms >= 60000) L.push('Temps de tricot : ' + fmtDur(ms));
-  if (m.total || m.parMotif || m.rep > 1) {
-    L.push('Motif : répétition ' + m.rep + (m.total ? ' sur ' + m.total : '') + (m.parMotif ? ` · ${m.parMotif} ${mot(m.parMotif, 'rang')} par motif` : ''));
-  }
+  const leMotif = m => aMotif(m) ? 'répétition ' + m.rep + (m.total ? ' sur ' + m.total : '') + (m.parMotif ? ` · ${m.parMotif} ${mot(m.parMotif, 'rang')} par motif` : '') : '';
+  if (p.sections.length) for (const s of p.sections) L.push(`${s.fait ? '✓' : '•'} ${s.nom} : ${s.rangs} ${mot(s.rangs, 'rang')}${s.but ? ' sur ' + s.but : ''}${s.mot ? ' · ' + s.mot : ''}${aMotif(s.motif) ? ' · motif, ' + leMotif(s.motif) : ''}`);
+  else if (aMotif(p.motif)) L.push('Motif : ' + leMotif(p.motif));
   if (p.ravelry.url) L.push('Ravelry : ' + p.ravelry.url);
   L.push(trait);
   const notes = p.notes.slice().sort((a, b) => a.t - b.t);
@@ -776,7 +887,7 @@ function journal(p) {
   for (const n of notes) {
     const j = fmtJour(n.t);
     if (j !== jour) { jour = j; L.push('', '◆ ' + j.charAt(0).toUpperCase() + j.slice(1)); }
-    const tete = `  Rg ${n.rang} · `;
+    const tete = `  ${n.section ? n.section + ', rg' : 'Rg'} ${n.rang} · `;
     const lignes = n.texte.split('\n');
     L.push(tete + lignes[0], ...lignes.slice(1).map(l => ' '.repeat(tete.length) + l));
   }

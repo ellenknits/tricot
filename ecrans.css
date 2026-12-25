@@ -17,15 +17,46 @@
 .plus{padding:0 10px;min-height:76px;border:1.5px solid var(--sur-clair);border-radius:var(--r);box-shadow:4px 4px 0 var(--trait);background:var(--agir);color:var(--sur-vif);font-size:24px;font-weight:700}
 .counter .minus{font-size:19px}
 .counter+.box{margin-top:20px}
-/* Motif : texte à gauche, −1 / +1 à droite */
-.motif,.timer{display:grid;grid-template-columns:1fr auto;column-gap:12px;align-items:center}
-:is(.motif,.timer) .mh{grid-column:1/-1}
-.mnum{margin-top:8px;font:italic 500 20px/1.2 var(--titre);font-variant-numeric:tabular-nums;font-variation-settings:"SOFT" 100,"WONK" 0}
-.motif .bar{grid-column:1;height:8px;margin-top:6px;border-width:var(--fin)}
-.motif .hint{grid-column:1;margin-top:4px}
-.motif .pair{grid-column:2;grid-row:2/5;display:grid;grid-template-columns:46px 46px;gap:8px;margin-top:8px}
+/* La section qu'on tricote, sous son compteur */
+.ici{margin-top:6px}
+.ici strong{font:800 22px/1.2 var(--titre);overflow-wrap:anywhere}
+.ici p{color:var(--encre-douce);font-size:15px;overflow-wrap:anywhere}
+.ici p:empty{display:none}
+/* Motif : une étiquette à toucher ; −1 et +1 seulement quand il avance à la main */
+.motif{display:flex;justify-content:center;align-items:center;gap:10px;margin-top:10px}
+.motif .big{flex:none;width:var(--touche);min-height:var(--touche);padding:0;font-size:15px}
+#motif{position:relative;display:flex;align-items:center;gap:6px;min-height:34px;padding:3px 10px 3px 7px;border:var(--fin) solid var(--sur-clair);border-radius:var(--r);box-shadow:var(--ombre);background:var(--motif);color:var(--sur-clair);font-size:14px;font-weight:600;line-height:1.25;font-variant-numeric:tabular-nums}
+#motif::before{content:"";position:absolute;inset:-6px 0}
+#motif .ico{flex:none;width:18px;height:18px}
+#secSuite{margin-top:12px}
+#decouper{margin-top:20px}
+/* Liste des sections : une ligne par section, qui glisse vers la gauche */
+.total{font-size:14px;color:var(--encre-douce)}
+#secListe{list-style:none;margin:10px -14px 0;padding:0}
+#secListe .swipe{border-radius:0}
+#secListe .swipe+.swipe{border-top:1px solid var(--ligne)}
+#secListe .actions{inset:0 0 0 auto;border-radius:0}
+.sligne{display:flex;align-items:stretch;background:var(--carte)}
+.on>.sligne{background:var(--ici);color:var(--sur-clair)}
+.aller{flex:1;display:flex;align-items:center;gap:10px;min-height:52px;padding:6px 0 6px 14px;text-align:start}
+.aller b{flex:1;font:700 17px/1.2 var(--titre);overflow-wrap:anywhere}
+.aller small{flex:none;font-size:14px;color:var(--encre-douce);font-variant-numeric:tabular-nums}
+.on .aller small{color:inherit;font-weight:600}
+.rond{flex:none;display:grid;place-items:center;width:22px;height:22px;border:1.5px solid currentColor;border-radius:50%;font:700 13px/1 var(--texte)}
+.on .rond::after{content:"";width:10px;height:10px;border-radius:50%;background:currentColor}
+.fait .rond{border-color:var(--reussite);background:var(--reussite);color:var(--sur-vif)}
+.fait .rond::after{content:"✓"}
+.soptions{flex:none;width:52px;font-size:13px;letter-spacing:1px}
+.ajouter{display:block;width:calc(100% + 28px);min-height:50px;margin:0 -14px -12px;border-top:1.5px dashed var(--trait);color:var(--lien);font-weight:600}
+/* Ajouter des sections : un toucher par nom */
+.sheet .outils{position:static;margin:0;padding:0}
+.sheet .outils input{margin:0}
+.mots{display:flex;flex-wrap:wrap;gap:10px;margin:14px 0 16px}
+.mots button{min-height:var(--touche);padding:0 14px;border:var(--bord);border-radius:var(--r);box-shadow:var(--ombre);background:var(--carte);font-weight:600}
+#secDeja{min-height:22px}
 /* Temps passé */
-.timer{row-gap:10px}
+.timer{display:grid;grid-template-columns:1fr auto;gap:10px 12px;align-items:center}
+.timer .mh{grid-column:1/-1}
 .timer:has(.go.on) .tasse{--img:url(icons/doodle/tasse-vapeur.svg)}
 .clock{margin-top:8px;font:500 26px/1.1 var(--titre);white-space:nowrap;font-variant-numeric:lining-nums tabular-nums;font-variation-settings:"SOFT" 100,"WONK" 0}
 .go{min-height:var(--bouton);min-width:100px;margin-top:8px;padding:8px 16px;border:var(--bord);border-radius:var(--r);box-shadow:var(--ombre);background:var(--temps-bouton);color:var(--sur-clair);font-size:16px;font-weight:600}
