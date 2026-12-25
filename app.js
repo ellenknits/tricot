@@ -413,7 +413,7 @@ $('secListe').onclick = e => {
   const b = e.target.closest('button'); if (!b) return;
   const {aller, opt, mod, sup} = b.dataset, s = cur.sections.find(x => x.id === (aller || opt || mod || sup));
   if (G.fermerCarte() && (aller || opt)) return;   // un toucher referme la ligne ouverte
-  if (mod) modifierSection(s); else if (sup) supprimerSection(s); else if (opt) optionsSection(s);
+  if (mod) feuilleSection(s); else if (sup) supprimerSection(s); else if (opt) optionsSection(s);
   else if (s !== sectionDe(cur) || s.fait) allerSection(s);
 };
 
@@ -424,46 +424,58 @@ function nomSection(nom) {
   const seule = cur.sections.find(x => x.nom === base); if (seule) seule.nom = base + ' 1';
   return `${base} ${Math.max(...cur.sections.map(numero)) + 1}`;
 }
-function ajouterSection(nom) {
-  nom = nom.trim(); if (!nom) return;
-  const premiere = !cur.sections.length;
-  const s = S.nouvelleSection({nom: nomSection(nom), ...(premiere ? {rangs: cur.rangs, motif: cur.motif} : {})});   // la première reprend ce qui est déjà tricoté
-  cur.sections.push(s); if (premiere) cur.section = s.id;
-  render(); save();
-}
 const NOMS_SECTIONS = ['Côtes', 'Corps', 'Manche', 'Col', 'Empiècement', 'Talon', 'Pied', 'Bordure'];
-/* La feuille reste ouverte : on ajoute toutes ses sections à la suite. */
-$('decouper').onclick = $('secAjouter').onclick = () => {
-  const reprise = !cur.sections.length && cur.rangs ? `<p>La première section reprend ${cur.rangs > 1 ? `tes ${cur.rangs} rangs` : 'ton premier rang'}${aMotif(cur.motif) ? ' et ton motif' : ''}.</p>` : '';
-  C.feuille(`<h2>Ajouter des sections</h2>${reprise}<form id="secForm" class="outils"><input id="secChamp" type="text" placeholder="Nom de la section" aria-label="Nom de la section" autocomplete="off"><button>Ajouter</button></form>
-    <div class="mots">${NOMS_SECTIONS.map(n => `<button data-nom="${n}">+ ${n}</button>`).join('')}</div>
-    <p id="secDeja" aria-live="polite"></p><button id="secFini" class="big primary">C'est bon</button>`);
-  const dire = () => { $('secDeja').textContent = cur.sections.map(s => s.nom).join(', '); };
-  const champ = () => { ajouterSection($('secChamp').value); $('secChamp').value = ''; dire(); };
-  dire();
-  $('secForm').onsubmit = e => { e.preventDefault(); champ(); };
-  document.querySelector('.mots').onclick = e => { const b = e.target.closest('[data-nom]'); if (b) { ajouterSection(b.dataset.nom); dire(); } };
-  $('secFini').onclick = () => { champ(); C.fermer(); };
-};
+/* Une section et ses réglages, pour en ajouter une ou pour la modifier. Seul le nom est obligatoire. */
+function feuilleSection(s) {
+  const premiere = !s && !cur.sections.length;   // elle reprend ce qui est déjà tricoté
+  const x = s || S.nouvelleSection(premiere ? {rangs: cur.rangs, motif: cur.motif} : {}), m = x.motif;
+  const champ = (id, nom, v, plus = '') => `<div><label for="${id}">${nom}</label><input id="${id}" value="${esc(v)}" autocomplete="off" ${plus}></div>`;
+  const chiffre = (id, nom, v) => champ(id, nom, v || '', 'type="number" inputmode="numeric" min="0"');
+  C.feuille(`<h2>${s ? 'Modifier la section' : 'Ajouter une section'}</h2>
+    ${premiere && cur.rangs ? `<p>Elle reprend ${cur.rangs > 1 ? `tes ${cur.rangs} rangs` : 'ton premier rang'}${aMotif(m) ? ' et ton motif' : ''}.</p>` : ''}
+    <form id="secForm" novalidate>
+      ${champ('secChamp', 'Nom', x.nom, 'type="text" placeholder="ex. Corps"')}
+      ${s ? '' : `<div class="filtres mots" role="group" aria-label="Idées de noms">${NOMS_SECTIONS.map(n => `<button type="button" data-nom="${n}">${n}</button>`).join('')}</div>`}
+      ${chiffre('secBut', 'Rangs à faire (facultatif)', x.but)}
+      <label class="lbascule"><span>Un motif se répète</span><input id="secMotif" type="checkbox" role="switch" aria-controls="secRepete" ${aMotif(m) ? 'checked' : ''}></label>
+      <div id="secRepete"><div class="duo">${chiffre('secPar', 'Rangs du motif', m.parMotif)}${chiffre('secFois', 'Répétitions', m.total)}</div><p id="secCalcul" class="hint" aria-live="polite"></p></div>
+      ${champ('secRetenir', 'À retenir (facultatif)', x.mot, 'type="text" placeholder="ex. jusqu\'à 38 cm"')}
+      ${s ? champ('secFaits', 'Rangs déjà tricotés', x.rangs, 'type="number" inputmode="numeric" min="0"') : ''}
+      <button class="big primary">${s ? 'Enregistrer' : 'Ajouter la section'}</button>
+    </form>`);
+  const calcul = () => {
+    const par = nombre($('secPar').value), fois = nombre($('secFois').value);
+    $('secRepete').hidden = !$('secMotif').checked;
+    $('secCalcul').textContent = par && fois ? `${fois} fois ${par} ${mot(par, 'rang')}, soit ${par * fois} rangs.` : par ? 'Sans nombre de répétitions, le motif continue jusqu\'à la fin de la section.' : fois ? 'Sans nombre de rangs, tu avances les répétitions à la main.' : '';
+  };
+  $('secForm').oninput = calcul; calcul();
+  $('secForm').onclick = e => { const b = e.target.closest('[data-nom]'); if (b) $('secChamp').value = b.dataset.nom; };
+  $('secForm').onsubmit = e => {
+    e.preventDefault();
+    const nom = $('secChamp').value.trim();
+    if (!nom) { $('secChamp').focus(); return toast('Donne un nom à ta section'); }
+    x.nom = s ? nom : nomSection(nom); x.but = nombre($('secBut').value); x.mot = $('secRetenir').value.trim();
+    const par = $('secMotif').checked ? nombre($('secPar').value) : 0, total = $('secMotif').checked ? nombre($('secFois').value) : 0;
+    if (!$('secMotif').checked) m.rep = 1;
+    if (par !== m.parMotif) m.ligne = 1;
+    m.parMotif = par; m.total = total;
+    if (s) corrigerRangs(s, nombre($('secFaits').value));
+    else { cur.sections.push(x); if (premiere) cur.section = x.id; }
+    C.fermer(); render(); save();
+    if (!s) toast(x.nom + ', c\'est ajouté', true);
+  };
+}
+$('decouper').onclick = $('secAjouter').onclick = () => feuilleSection();
 async function optionsSection(s) {
   const L = cur.sections, i = L.indexOf(s);
-  const a = await ask({title: s.nom, buttons: [{label: 'Modifier', value: 'mod'}, {label: titreMotif(s.motif), value: 'motif'}, {label: 'Dupliquer', value: 'dup'},
+  const a = await ask({title: s.nom, buttons: [{label: 'Modifier', value: 'mod'}, {label: 'Dupliquer', value: 'dup'},
     ...(i > 0 ? [{label: 'Monter', value: -1}] : []), ...(i < L.length - 1 ? [{label: 'Descendre', value: 1}] : []), {label: 'Supprimer', value: 'sup', cls: 'danger'}]});
-  if (a === 'mod') modifierSection(s);
-  else if (a === 'motif') reglerMotif(s.motif);
+  if (a === 'mod') feuilleSection(s);
   else if (a === 'sup') supprimerSection(s);
   else if (a === 'dup') {
     L.splice(i + 1, 0, S.nouvelleSection({nom: nomSection(s.nom), but: s.but, mot: s.mot, motif: {total: s.motif.total, parMotif: s.motif.parMotif}}));
     render(); save();
   } else if (a) { [L[i], L[i + a]] = [L[i + a], s]; render(); save(); }
-}
-async function modifierSection(s) {
-  const r = await ask({title: 'Modifier la section', fields: [{label: 'Nom', value: s.nom}, {label: 'Rangs à faire (facultatif)', type: 'number', value: s.but || ''},
-    {label: 'À retenir (facultatif)', value: s.mot, placeholder: 'ex. jusqu\'à 38 cm'}, {label: 'Rangs déjà tricotés', type: 'number', value: s.rangs}],
-    buttons: [{label: 'Enregistrer', value: true, cls: 'primary'}, cancelBtn]});
-  if (!r) return;
-  s.nom = r[0].trim() || s.nom; s.but = nombre(r[1]); s.mot = r[2].trim(); corrigerRangs(s, nombre(r[3]));
-  render(); save();
 }
 async function supprimerSection(s) {
   const L = cur.sections, i = L.indexOf(s), derniere = L.length === 1;
