@@ -46,7 +46,8 @@ let ravCherche = new Set();   // projets Ravelry déjà interrogés pour leur ph
 async function fillThumbs(projets) {
   for (const p of projets) {
     try {
-      const el = document.querySelector(`[data-ph="${CSS.escape(p.id)}"]`);
+      /* Un projet peut être là deux fois : dans « En ce moment » et dans la liste. */
+      const els = [...document.querySelectorAll(`[data-ph="${CSS.escape(p.id)}"]`)], el = els[0];
       if (!el || cur) continue;
       const ph = (await S.listPhotos(p.id)).sort((a, b) => a.t - b.t)[0];
       const deja = vignettes.get(p.id);
@@ -64,14 +65,14 @@ async function fillThumbs(projets) {
       }
       if (deja && deja.url === u) continue;
       const garder = v => { if (deja && deja.url.startsWith('blob:')) URL.revokeObjectURL(deja.url); if (v) vignettes.set(p.id, v); else vignettes.delete(p.id); };
-      const pelote = () => { const i = el.querySelector('img'); if (i) i.outerHTML = PELOTE; };
+      const pelote = () => els.forEach(e => { const i = e.querySelector('img'); if (i) i.outerHTML = PELOTE; });
       if (!u) { garder(null); pelote(); continue; }
       if (cur || !el.isConnected) { if (ph) URL.revokeObjectURL(u); continue; }
       const img = new Image();
       img.alt = ''; img.decoding = 'async';
       /* Photo du téléphone illisible : on essaie la photo Ravelry, sinon la pelote. */
       img.onerror = () => { if (ph && p.ravelry.photo && img.src !== p.ravelry.photo) img.src = p.ravelry.photo; else { garder(null); pelote(); } };
-      img.onload = () => { garder({cle: ph ? ph.id : u, url: img.src}); const a = el.querySelector('img,.def'); if (a && a !== img) a.replaceWith(img); };
+      img.onload = () => { garder({cle: ph ? ph.id : u, url: img.src}); els.forEach((e, i) => { const a = e.querySelector('img,.def'); if (a && a !== img) a.replaceWith(i ? img.cloneNode() : img); }); };
       img.src = u;
     } catch (e) {}
   }
@@ -154,11 +155,25 @@ function bandeauListe(t) {
   t.querySelector('#title').textContent = 'Carnet de tricot';
   t.querySelector('#sub').textContent = projetsVus.length ? '' : 'Compte tes rangs, note tes avancées';
 }
+/* Ce qu'une carte dit d'un projet : une ligne de détail, et sa photo ou une pelote (point rouge si le chrono tourne). */
+function infosProjet(p) {
+  const s = sectionDe(p), m = motifDe(p), t = elapsed(p), encours = p.statut === 'encours';
+  return [encours ? '' : STATUTS[p.statut], encours && s ? `${s.nom}, rang ${s.rangs}` : encours || p.rangs ? 'Rang ' + p.rangs : '', encours && m.parMotif ? `motif ${m.ligne}/${m.parMotif}` : '', encours || t ? fmtDur(t) : '', p.temps.depuis ? 'chrono en marche' : ''].filter(Boolean).join(' · ');
+}
+const vignetteProjet = p => C.vignette((vignettes.has(p.id) ? `<img src="${esc(vignettes.get(p.id).url)}" alt="">` : PELOTE) + (p.temps.depuis ? '<i class="live"></i>' : ''), `data-ph="${esc(p.id)}"`);
+/* « En ce moment » : le projet dont le chrono tourne, sinon le dernier touché parmi ceux en cours. */
+const enCeMoment = () => projetsVus.filter(p => p.statut === 'encours').sort((a, b) => !!b.temps.depuis - !!a.temps.depuis || (b.maj || 0) - (a.maj || 0))[0];
+function montrerMoment() {
+  const p = enCeMoment();
+  $('moment').hidden = !p;
+  if (p) $('momentProjet').innerHTML = vignetteProjet(p) + C.texteCarte(p.nom, infosProjet(p));
+}
 function remplirListe() {
   const n = projetsVus.length;
   $('empty').hidden = $('newBox').hidden = n > 0;
   $('bilan').hidden = $('mesProjets').hidden = !n;
   $('tricotStats').innerHTML = totaux(projetsVus);
+  montrerMoment();
   $('ravImport').hidden = !(R.pret && R.connecte());
   listerProjets();
 }
@@ -185,12 +200,10 @@ function listerProjets() {
   $('pCompte').textContent = v.length + ' ' + mot(v.length, 'projet');
   $('pVide').hidden = v.length > 0 || !projetsVus.length; $('pVide').textContent = 'Aucun projet ne correspond.';
   $('projects').innerHTML = v.map(p => {
-    const s = sectionDe(p), m = motifDe(p), t = elapsed(p), encours = p.statut === 'encours';
-    const infos = [encours ? '' : STATUTS[p.statut], encours && s ? `${s.nom}, rang ${s.rangs}` : encours || p.rangs ? 'Rang ' + p.rangs : '', encours && m.parMotif ? `motif ${m.ligne}/${m.parMotif}` : '', encours || t ? fmtDur(t) : '', p.temps.depuis ? 'chrono en marche' : ''].filter(Boolean).join(' · ');
-    const photo = vignettes.has(p.id) ? `<img src="${esc(vignettes.get(p.id).url)}" alt="">` : PELOTE;
-    return C.carteGlissante({id: p.id, titre: p.nom, texte: infos, vignette: C.vignette(photo + (p.temps.depuis ? '<i class="live"></i>' : ''), `data-ph="${esc(p.id)}"`)});
+    return C.carteGlissante({id: p.id, titre: p.nom, texte: infosProjet(p), vignette: vignetteProjet(p)});
   }).join('');
-  fillThumbs(v);
+  const p = enCeMoment();
+  fillThumbs(p && !v.includes(p) ? [p, ...v] : v);
 }
 C.brancherFiltres($('pFiltres'), v => { pFiltre = v; pDemande = $('pCherche').value = ''; listerProjets(); return $('projects').children; });
 $('pCherche').oninput = e => { pDemande = e.target.value; listerProjets(); };
@@ -200,6 +213,7 @@ $('pAjouter').onclick = async () => {
   const c = await ask({title: 'Ajouter un projet', buttons: [{label: 'Nouveau projet', value: 'neuf', cls: 'primary'}, {label: R.connecte() ? 'Importer de Ravelry' : 'Me connecter à Ravelry', value: 'rav'}]});
   if (c === 'neuf') $('new').onclick(); else if (c === 'rav') { if (R.connecte()) ravImporter(); else ravConnecter(); }
 };
+$('moment').onclick = () => { if (!G.fermerCarte()) open(enCeMoment().id); };
 $('projects').onclick = async e => {
   const b = e.target.closest('button'); if (!b) return;
   if (b.dataset.ren) { G.fermerCarte(); return renommer(b.dataset.ren); }

@@ -10,9 +10,9 @@
 .plus{transition:translate .08s,box-shadow .08s}
 .plus:active{translate:3px 3px;box-shadow:1px 1px 0 var(--trait)}
 /* 2. Se tasse */
-.pcard,.addcard,.filtres button,.lphoto,.tabbar button,.choix :is(button,label),.familles button{transition:scale .22s var(--doux-mvt)}
+.pcard,.addcard,.moment,.filtres button,.lphoto,.tabbar button,.choix :is(button,label),.familles button{transition:scale .22s var(--doux-mvt)}
 .swipe>:not(.actions){transition:transform .34s var(--doux-mvt),scale .22s var(--doux-mvt)}
-:is(:not(.swipe)>.pcard,.swipe:not(.tire) .pcard,.addcard,.choix :is(button,label)):active{scale:.98}
+:is(:not(.swipe)>.pcard,.swipe:not(.tire) .pcard,.addcard,.moment,.choix :is(button,label)):active{scale:.98}
 .filtres button:active,.tabbar button:active,.familles button:active{scale:.95}
 .lgrille button:active .lphoto{scale:.96}
 /* 3. Pâlit */
