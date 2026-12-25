@@ -7,6 +7,7 @@
  *                 s'il y a un bouton « ‹ Retour » (.lretour), glisser vers la droite revient à l'étape d'avant.
  *   Page          gestes({page}) : glisser vers la droite revient à l'écran d'avant, la page suit le doigt.
  *   Carte         carte({…}) ; carteGlissante({…}) ajoute deux actions découvertes en glissant vers la gauche.
+ *                 reordonner(ul, fin) : appui long, puis on déplace la ligne.
  *   Listes        filtres, choix, chiffres, barres, parts.
  *
  * Tout texte passé à un composant est échappé ici, sauf les champs nommés `html` ou `vignette`.
@@ -164,6 +165,65 @@ tirerPourFermer(sheet, {
       }};
   }});
 
+/* ---------- Liste qu'on réorganise ----------
+ * Appui long sur une ligne, elle se soulève, on la fait monter ou descendre. L'attente laisse la place aux autres gestes :
+ * défiler, découvrir les actions, revenir en arrière. `fin(de, a)` range la liste et la redessine. */
+const APPUI = 380, BORD = 90;
+let porte = false;   // une ligne est soulevée : les gestes de la page attendent
+function reordonner(ul, fin) {
+  let d = null, attente = 0;
+  const oublier = () => { clearTimeout(attente); attente = 0; };
+  function soulever(li, t) {
+    const L = [...ul.children], y0 = window.scrollY, places = L.map(x => { const r = x.getBoundingClientRect(); return {haut: r.top + y0, h: r.height}; });
+    d = {li, L, places, de: L.indexOf(li), a: L.indexOf(li), y: t.clientY, depart: t.clientY + y0, cadre: 0};
+    porte = true; li.classList.add('porte'); ul.classList.add('range');
+    d.cadre = requestAnimationFrame(defiler);
+  }
+  function suivre() {
+    const {li, L, places, de} = d, p = places[de], fond = places[L.length - 1];
+    const dy = Math.max(places[0].haut - p.haut, Math.min(fond.haut + fond.h - p.haut - p.h, d.y + window.scrollY - d.depart)), haut = p.haut + dy, bas = haut + p.h;   // une ligne s'écarte quand on dépasse son milieu
+    li.style.transform = `translateY(${dy}px)`; d.a = de;
+    L.forEach((x, i) => {
+      if (i === de) return;
+      const m = places[i].haut + places[i].h / 2, sens = i < de && haut < m ? 1 : i > de && bas > m ? -1 : 0;
+      d.a -= sens; x.style.transform = sens ? `translateY(${sens * p.h}px)` : '';
+    });
+  }
+  /* Près du haut ou du bas de l'écran, la page défile toute seule. */
+  function defiler() {
+    if (!d) return;
+    const v = d.y < BORD + 40 ? -6 : d.y > innerHeight - BORD ? 6 : 0;
+    if (v && d.bouge) { window.scrollBy(0, v); suivre(); }
+    d.cadre = requestAnimationFrame(defiler);
+  }
+  async function poser(annule) {
+    const {li, L, places, de, a, cadre} = d; d = null; cancelAnimationFrame(cadre);
+    const y = annule || a === de ? 0 : a > de ? places[a].haut + places[a].h - places[de].haut - places[de].h : places[a].haut - places[de].haut;
+    const avant = li.style.transform || 'none'; li.style.transform = `translateY(${y}px)`;
+    if (annule) L.forEach(x => { x.style.transform = ''; });
+    await M.anime(li, [{transform: avant}, {transform: `translateY(${y}px)`}], 180);
+    ul.classList.remove('range'); li.classList.remove('porte'); L.forEach(x => { x.style.transform = ''; }); porte = false;
+    if (!annule && a !== de && li.isConnected) fin(de, a);
+  }
+  ul.addEventListener('touchstart', e => {
+    oublier(); if (d) return;
+    const li = e.target.closest('li'), t = e.touches[0];
+    if (porte || e.touches.length !== 1 || !li || li.classList.contains('ouvert') || ul.children.length < 2) return;
+    ul.depart = {x: t.clientX, y: t.clientY};
+    attente = setTimeout(() => { attente = 0; soulever(li, t); }, APPUI);
+  }, {passive: true});
+  ul.addEventListener('touchmove', e => {
+    const t = e.touches[0];
+    if (attente && Math.hypot(t.clientX - ul.depart.x, t.clientY - ul.depart.y) > 8) oublier();
+    if (!d) return;
+    if (e.cancelable) e.preventDefault();
+    d.y = t.clientY; d.bouge = true; suivre();
+  }, {passive: false});
+  ul.addEventListener('touchend', e => { oublier(); if (d) { if (e.cancelable) e.preventDefault(); poser(false); } });   // preventDefault : pas de clic en relâchant
+  ul.addEventListener('touchcancel', () => { oublier(); if (d) poser(true); });
+  ul.addEventListener('contextmenu', e => { if (d || attente) e.preventDefault(); });
+}
+
 /* ---------- Photo en grand : tirer vers le bas la referme ---------- */
 function photoEnGrand(el, ferme) {
   tirerPourFermer(el, {peut: () => () => true, ferme: async d => {
@@ -276,7 +336,7 @@ function gestes({page, rafraichir}) {
   let g = null;   // geste en cours
   document.addEventListener('touchstart', e => {
     g = null;
-    if (e.touches.length !== 1 || enRetour || !dlg.hidden || !$('viewer').hidden) return;
+    if (e.touches.length !== 1 || porte || enRetour || !dlg.hidden || !$('viewer').hidden) return;
     const t = e.touches[0], c = e.target.closest('.swipe.ouvert') ? ouverte : e.target.closest('.swipe>:not(.actions)');   // ouverte : on peut aussi la refermer depuis ses boutons
     if (ouverte && !e.target.closest('.swipe.ouvert')) fermerCarte();
     g = {x: t.clientX, y: t.clientY, dx: 0, dy: 0, sens: null, haut: window.scrollY <= 0, carte: c, v: vitesse(), bord: !!page() && etroit() && !e.target.closest('textarea,input,.filtres'), cible: e.target, base: c && c === ouverte ? -LARGE_ACTIONS : 0};
@@ -284,6 +344,7 @@ function gestes({page, rafraichir}) {
   }, {passive: true});
   document.addEventListener('touchmove', e => {
     if (!g) return;
+    if (porte) { g = null; return; }
     const t = e.touches[0], dx = t.clientX - g.x, dy = t.clientY - g.y;
     g.v.note(dx);
     if (!g.sens) { if (Math.abs(dx) < 8 && Math.abs(dy) < 8) return; g.sens = Math.abs(dx) > Math.abs(dy) ? 'h' : 'v'; g.x0 = dx;
@@ -334,5 +395,5 @@ function gestes({page, rafraichir}) {
 }
 
 return {$, esc, mot, toast, ask, cancelBtn, feuille, fermerFeuille, fermer, hauteurPage: () => document.body.style.position === 'fixed' ? pageY : window.scrollY,
-  photoEnGrand, PELOTE, icone, vignette, texteCarte, carte, carteGlissante, filtres, brancherFiltres, choix, ligneChoix, ligneCase, titreGroupe, cocherTout, chiffres, barres, parts, gestes};
+  photoEnGrand, PELOTE, icone, vignette, texteCarte, carte, carteGlissante, filtres, brancherFiltres, choix, ligneChoix, ligneCase, titreGroupe, cocherTout, chiffres, barres, parts, reordonner, gestes};
 })();
