@@ -93,11 +93,16 @@ const dateConnue = (d, jour) => jour === false ? dateIci(d).slice(0, 7) : dateIc
 function lainesProjet(packs) {
   const chiffre = v => +v > 0 ? Math.round(v * 100) / 100 : null;
   return window.LaineProjet.ecrire(packs.map(k => {
-    const parPelote = chiffre(k.grams_per_skein), grammes = chiffre(k.total_grams) || (parPelote && chiffre(k.skeins * parPelote));
+    const once = 28.349523, parPelote = chiffre(k.grams_per_skein) || chiffre(k.ounces_per_skein * once);
+    /* Le poids, sinon ce qui permet de le calculer : les onces, les pelotes, ou le métrage. null : Ravelry n'a pas de quantité. */
+    const part = (total, une) => +total > 0 && +une > 0 ? total / une : 0;
+    const pelotes = +k.skeins || part(k.total_meters, k.meters_per_skein) || part(k.total_yards, k.yards_per_skein), grammes = chiffre(k.total_grams) || chiffre(k.total_ounces * once) || (parPelote && chiffre(pelotes * parPelote));
     return {pack: k.id, stash: k.stash_id, nom: k.yarn_name || k.personal_name || (k.yarn && k.yarn.name) || 'Laine', couleur: k.colorway || k.colorway_name || '',
-      pelotes: grammes && parPelote ? chiffre(grammes / parPelote) : chiffre(k.skeins), grammes, parPelote};
+      pelotes: grammes && parPelote ? chiffre(grammes / parPelote) : chiffre(pelotes), grammes, parPelote};
   }));
 }
+/* Mètres par gramme de chaque laine du projet, quand Ravelry les connaît. */
+const metrages = packs => Object.fromEntries(packs.map(k => [k.id, (+k.meters_per_skein || k.yards_per_skein * .9144) / (+k.grams_per_skein || k.ounces_per_skein * 28.349523)]).filter(x => x[1] > 0 && x[1] < Infinity));
 /* Transforme un projet Ravelry (full) en infos utiles à l'appli. */
 function infos(rp, user) {
   const laines = (rp.packs || []).map(k => {
@@ -111,7 +116,7 @@ function infos(rp, user) {
     id: rp.id, nom: rp.name || '', user, permalink: rp.permalink || '',
     url: `https://www.ravelry.com/projects/${encodeURIComponent(user)}/${encodeURIComponent(rp.permalink || rp.id)}`,
     modele: rp.pattern_name || rp.personal_source_name || '',
-    laines, laine: lainesProjet(rp.packs || []), patron: window.Store.patronTexte({id: rp.pattern_id, nom: (rp.pattern_name || rp.personal_source_name || '').trim()}), aiguilles: window.Store.aiguilles(aig), taille: (rp.size || '').trim(), statutNom: rp.status_name || '', statut: window.Store.statutDe(rp.status_name),
+    laines, laine: lainesProjet(rp.packs || []), metrages: metrages(rp.packs || []), patron: window.Store.patronTexte({id: rp.pattern_id, nom: (rp.pattern_name || rp.personal_source_name || '').trim()}), aiguilles: window.Store.aiguilles(aig), taille: (rp.size || '').trim(), statutNom: rp.status_name || '', statut: window.Store.statutDe(rp.status_name),
     av: rp.progress == null || rp.progress === '' ? null : +rp.progress, debut: dateConnue(rp.started, rp.started_day_set), fin: dateConnue(rp.completed, rp.completed_day_set),
     desc: (rp.notes || '').replace(/\r\n?/g, '\n').trim(),
     photo: photo ? (photo.medium2_url || photo.medium_url || photo.small2_url || '') : '',
@@ -162,13 +167,16 @@ const pasGarde = (v, r) => Object.keys(v).filter(k => k === 'laine' ? !window.La
  * Un refus n'arrête pas les autres laines : ce qui manque se voit à la relecture du projet (pasGarde). */
 const refusPack = e => { if (![400, 403, 404, 415, 422].includes(e.statut)) throw e; return null; };
 const lirePack = id => appel(`/packs/${id}.json`).then(r => r.pack || null, refusPack);
-/* Le poids se donne dans l'unité de la fiche du stash. */
-async function quantitePack(x) {
-  if (!x.stash || !x.grammes) return x.pelotes ? {skeins: String(x.pelotes)} : null;
+/* Les façons de dire une quantité à Ravelry, de la meilleure à la moins bonne. Pour une laine du stash, le poids se donne dans l'unité de sa fiche. */
+async function quantitesPack(x) {
+  if (!x.grammes && !x.pelotes) return [{total_weight: null, skeins: null}, {total_weight: '', skeins: ''}];
+  const enPelotes = x.pelotes ? [{skeins: String(x.pelotes)}] : [];
+  if (!x.grammes) return enPelotes;
+  if (!x.stash) return [{total_weight: String(x.grammes), weight_units: 'grams'}, ...enPelotes];
   const r = await appel(`/people/${encodeURIComponent(lire().user)}/stash/${x.stash}.json`).catch(refusPack);
-  if (!r) return null;
+  if (!r) return [];
   const k = ((r.stash || {}).packs || []).find(y => y.primary_pack_id == null) || {};
-  return {total_weight: String(k.prefer_metric_weight === false ? Math.round(x.grammes / 28.349523 * 100) / 100 : x.grammes)};
+  return [{total_weight: String(k.prefer_metric_weight === false ? Math.round(x.grammes / 28.349523 * 100) / 100 : x.grammes)}];
 }
 async function ecrireLaines(projet, voulu, la) {
   const L = window.LaineProjet, D = L.lire(la), V = L.reconnaitre(L.lire(voulu), D);
@@ -178,19 +186,22 @@ async function ecrireLaines(projet, voulu, la) {
   for (const x of V) {
     const y = D.find(d => d.pack === x.pack);
     if (y ? L.meme(x, y) : !x.stash) continue;
-    const q = await quantitePack(x);
-    if (!q) continue;
+    const q = await quantitesPack(x);
+    if (!q.length) continue;
     let id = y && y.pack;
     if (!id) {
-      const r = await envoyer('/packs/create.json', {project_id: +projet, stash_id: +x.stash, ...q}, 'POST');
+      const r = await envoyer('/packs/create.json', {project_id: +projet, stash_id: +x.stash, ...(q[0].total_weight || q[0].skeins ? q[0] : {})}, 'POST');
       id = r && r.pack && r.pack.id;
       if (!id) continue;
       /* Créé, mais pas dans ce projet : on n'en laisse pas traîner un dans le stash. */
       const k = await lirePack(id);
       if (k && String(k.project_id) !== String(projet)) { if (k.primary_pack_id != null) await envoyer(`/packs/${id}.json`, null, 'DELETE'); continue; }
       if (bon(k, x)) continue;
-    } else await envoyer(`/packs/${id}.json`, q, 'PUT');
-    if (!bon(await lirePack(id), x)) await envoyer(`/packs/${id}.json`, enFormulaire(q), 'PUT');
+    }
+    for (const corps of [...q, enFormulaire(q[0])]) {
+      await envoyer(`/packs/${id}.json`, corps, 'PUT');
+      if (bon(await lirePack(id), x)) break;
+    }
   }
   for (const d of D) if (!V.some(x => x.pack === d.pack)) {
     const k = await lirePack(d.pack);
@@ -374,6 +385,7 @@ window.Ravelry = {
     const somme = f => packs.reduce((a, k) => a + (+f(k) || 0), 0);
     const pelotes = somme(k => k.skeins), parPelote = +(packs[0] || {}).grams_per_skein || +y.grams || null;
     return {...laineRav(x), pelotes: pelotes || null, parPelote, grammes: Math.round(somme(k => +k.total_grams || (+k.skeins || 0) * (+k.grams_per_skein || +y.grams || 0))) || null,
+      metrage: +(packs[0] || {}).meters_per_skein || (packs[0] || {}).yards_per_skein * .9144 || y.yardage * .9144 || 0,
       bain: x.dye_lot || (packs[0] || {}).dye_lot || '', notes: (x.notes || '').trim(), ravelry: {id: x.id, yarn: y.id || null}};
   },
   taillesAiguilles,
@@ -383,7 +395,7 @@ window.Ravelry = {
   },
   async chercherLaines(q) {
     const r = await appel('/yarns/search.json?' + new URLSearchParams({query: q, page_size: 20}));
-    return (r.yarns || []).map(y => ({id: y.id, nom: y.name || '', marque: marqueDe(y), grammes: +y.grams || null, photo: petite(y.first_photo)}));
+    return (r.yarns || []).map(y => ({id: y.id, nom: y.name || '', marque: marqueDe(y), grammes: +y.grams || null, metrage: y.yardage * .9144 || 0, photo: petite(y.first_photo)}));
   },
   /* Noms des couleurs connues d'une laine, les plus présentes dans les stashs d'abord. */
   async couleurs(yarn) {
@@ -429,6 +441,8 @@ window.Ravelry = {
     return {id, manque};
   },
   /* Marque d'une laine de la base, vide si Ravelry ne la connaît pas. */
+  /* Mètres et grammes d'une pelote, d'après la fiche de la laine. */
+  async metrage(yarn) { const y = (await appel(`/yarns/${encodeURIComponent(yarn)}.json`)).yarn || {}; return {metrage: y.yardage * .9144 || 0, parPelote: +y.grams || null}; },
   async marque(yarn) { return marqueDe((await appel(`/yarns/${encodeURIComponent(yarn)}.json`)).yarn); },
   /* Rattache une fiche du stash à une autre laine de la base (nom et marque). Rend true si Ravelry l'a bien enregistré. */
   async changerLaine(id, yarn) {
