@@ -105,7 +105,7 @@ const ONGLETS = {
 const PAGES = {
   projet: {ecran: 'proj-view', de: 'liste', retour: 'Retour aux projets', ouvrir: () => open(cur.id)},
   guide: {ecran: 'guide-view', de: 'boite', retour: 'Retour aux outils', barre: true, titre: 'Liste des techniques', adresse: '#abreviations', afficher: () => ecranGuide.afficher(), ouvrir: () => ouvrirPage('guide')},
-  patrons: {ecran: 'patrons-view', de: 'laines', retour: 'Retour aux laines', barre: true, titre: '', adresse: '#laines', afficher: () => ecranPatrons.afficher(), ouvrir: () => ouvrirPage('patrons')},   // son titre est dans la page, en grand ; sans la laine choisie, un rechargement revient aux laines
+  patrons: {ecran: 'patrons-view', de: 'laines', retour: 'Retour aux laines', barre: true, titre: 'Que tricoter ?', adresse: '#laines', afficher: () => ecranPatrons.afficher(), ouvrir: () => ouvrirPage('patrons')},   // sans la laine choisie, un rechargement revient aux laines
 };
 const ECRANS = {...ONGLETS, ...PAGES};
 const hauteurs = {};   // hauteur de chaque onglet au moment d'ouvrir une page, pour la retrouver au retour

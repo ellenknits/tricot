@@ -5,6 +5,7 @@
  *   Message       toast(texte, reussite)
  *   Feuille       ask({titre…}) pour une question, feuille(html) pour un contenu libre. Tirer vers le bas ferme ;
  *                 s'il y a un bouton « ‹ Retour » (.lretour), glisser vers la droite revient à l'étape d'avant.
+ *   Site          ouvrirSite(e, {lien, ico}) : une page monte, puis le site s'ouvre par-dessus le carnet.
  *   Page          gestes({page}) : glisser vers la droite revient à l'écran d'avant, la page suit le doigt.
  *   Carte         carte({…}) ; carteGlissante({…}) ajoute des actions découvertes en glissant vers la gauche.
  *                 actions([{nom, ico, attrs}]) : ces actions, pour toute ligne .swipe.
@@ -168,6 +169,27 @@ tirerPourFermer(sheet, {
       }};
   }});
 
+/* ---------- Ouvrir un site ----------
+ * À appeler au toucher d'un vrai lien : ouvrirSite(e, {lien, ico}). L'ouverture du navigateur appartient à iOS : on ne peut pas l'animer.
+ * Une page monte donc du bas, puis le site s'ouvre par-dessus. Avec les animations réduites, le lien s'ouvre tout seul.
+ * Safari n'accepte d'ouvrir un site qu'à moins d'une seconde du toucher : garder ce délai court. */
+function ouvrirSite(e, {lien, ico}) {
+  if (navigator.onLine === false) { e.preventDefault(); return toast('Il faut du réseau pour ouvrir ce site'); }
+  if (M.calme()) return;
+  e.preventDefault();
+  feuille(`<div class="site"><i class="ico ${ico}" aria-hidden="true"></i><p role="status">Ouverture du site…</p><a class="big primary" href="${esc(lien)}" target="_blank" rel="noopener" hidden>Ouvrir le site</a></div>`);
+  const page = corps.querySelector('.site');
+  setTimeout(() => {
+    if (!page.isConnected) return;   // refermée entre-temps
+    const w = window.open(lien, '_blank');
+    if (w) { try { w.opener = null; } catch (x) {} }
+    else { page.querySelector('p').hidden = true; page.querySelector('a').hidden = false; }   // refusé : un vrai lien à toucher
+    const ranger = () => { if (page.isConnected) fermerFeuille(); };
+    if (w) setTimeout(ranger, 1200);   // le site couvre l'écran : au retour, on retrouve la page
+    else page.querySelector('a').onclick = () => setTimeout(ranger, 1200);
+  }, 360);
+}
+
 /* ---------- Liste qu'on réorganise ----------
  * Appui long sur une ligne, elle se soulève, on la fait monter ou descendre. L'attente laisse la place aux autres gestes :
  * défiler, découvrir les actions, revenir en arrière. `fin(de, a)` range la liste et la redessine. */
@@ -300,7 +322,8 @@ function brancherMolette(valeur) {
   u.onkeydown = e => { const d = {ArrowDown: 1, ArrowUp: -1}[e.key]; if (d) { e.preventDefault(); u.scrollTop = (L.indexOf(ici()) + d) * CRAN; } };
   return () => ici().dataset.v;
 }
-const ligneCase = (attrs, nom, html) => `<li><label>${html}<input type="checkbox" ${attrs} checked aria-label="${esc(nom)}"></label></li>`;
+/* Cochée au départ, sauf si `coche` est faux. */
+const ligneCase = (attrs, nom, html, coche = true) => `<li><label>${html}<input type="checkbox" ${attrs}${coche ? ' checked' : ''} aria-label="${esc(nom)}"></label></li>`;
 /* Case « Tout » d'un groupe : cochée, vide, ou un trait quand le choix est partiel. */
 const titreGroupe = (nom, n, attrs) => `<label class="igroupe"><h3>${esc(nom)} <small>${n}</small></h3>${n > 1 ? `<span>Tout</span><input type="checkbox" ${attrs} aria-label="${esc(nom)} : tout cocher">` : ''}</label>`;
 function cocherTout(t, g) { const n = g.filter(i => i.checked).length; t.checked = n === g.length; t.indeterminate = n > 0 && n < g.length; }
@@ -446,6 +469,6 @@ function gestes({page, rafraichir}) {
   return {retour, entrer, fermerCarte};
 }
 
-return {$, esc, mot, toast, poser, ask, cancelBtn, feuille, fermerFeuille, fermer, hauteurPage: () => document.body.style.position === 'fixed' ? pageY : window.scrollY,
+return {$, esc, mot, toast, poser, ask, cancelBtn, feuille, fermerFeuille, fermer, ouvrirSite, hauteurPage: () => document.body.style.position === 'fixed' ? pageY : window.scrollY,
   photoEnGrand, PELOTE, icone, vignette, texteCarte, carte, carteGlissante, actions, valeur, pastille, unSeul, brancherUnSeul, molette, brancherMolette, filtres, brancherFiltres, choix, ligneChoix, ligneCase, titreGroupe, cocherTout, chiffres, barres, colonnes, courbe, parts, reordonner, gestes};
 })();

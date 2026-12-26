@@ -73,6 +73,8 @@ header p:empty,header.top :is(.soul,.dessin,p){display:none}
 header.top{position:sticky;top:0;z-index:5;padding-top:calc(var(--safe-t) + 12px);padding-bottom:4px;background:var(--degrade) no-repeat 0 0/100% 320px var(--bandeau)}
 header.top .wrap{padding:0 6px;align-items:center}
 header.top .ttl{text-align:center}
+/* Sans bouton à droite, la place de la flèche est rendue de l'autre côté : le titre reste au milieu de l'écran */
+header.top .wrap:has(#menu[hidden]){padding-right:54px}
 header.top h1{font:800 19px/1.2 var(--titre);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .hdrbtn{width:48px;min-height:var(--touche);padding:0;font-size:18px;font-weight:700;text-align:center;white-space:nowrap}
 #back{font-size:30px;line-height:1;font-weight:500}
