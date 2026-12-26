@@ -126,7 +126,7 @@ main{position:relative;max-width:720px;margin:0 auto;padding:16px 16px calc(88px
 .pill.encours{background:var(--agir);color:var(--sur-vif)}
 .pill.fini{background:var(--fini);color:var(--fini-texte)}
 .pill.pause{background:var(--ligne)}
-.rpast{display:grid;place-items:center;width:26px;height:26px;border-radius:50%;background:var(--pastille);color:var(--pastille-texte);border:var(--bord);font:900 16px/1 var(--titre);flex:none}
+.rpast{display:grid;place-items:center;width:26px;height:26px;border-radius:50%;background:var(--ravelry);color:var(--ravelry-texte);border:var(--bord);font:700 14px/1 var(--texte);flex:none}
 /* Importé seulement : même pastille, en pointillés (Composants.pastille) */
 .rpast.importe{background:var(--carte);color:var(--encre);border:var(--couture)}
 
