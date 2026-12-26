@@ -13,6 +13,8 @@ Lien : https://ellenknits.github.io/tricot/
 - `ravelry.js` : bouton « Se connecter avec Ravelry » (OAuth 2.1 + PKCE) et import des projets.
   Les jetons de chacun restent dans son navigateur. Chaque projet a un champ `ravelry` (lien, id, modèle, laine, aiguilles…).
 - `laines.js` : espace Laines (stash) : résumé, stats, recherche, import depuis Ravelry, ajout.
+- `lien.js` : lien d'un projet avec Ravelry (importer, synchroniser, choisir entre deux versions, créer, supprimer).
+  Trois versions sont comparées : le carnet, Ravelry, la dernière commune. Une suppression sur Ravelry demande toujours deux accords.
 - `outils.js` : onglet Outils (menu, convertisseur inches / centimètres, lien vers YarnSub).
 - `techniques.js` : liste des techniques et de leurs abréviations.
 - `mouvement.js` et `mouvement.css` : animations et petite sensation dans la main (interrupteur natif d'iOS). Rien ne bouge avec « Réduire les animations ».

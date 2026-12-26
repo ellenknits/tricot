@@ -1,0 +1,388 @@
+/*
+ * Le lien entre un projet du carnet et son projet Ravelry : importer, synchroniser, choisir entre deux versions, créer là-bas.
+ * app.js le crée avec window.creerLien(outils) ; les données passent par store.js, le réseau par ravelry.js.
+ *
+ * Deux façons d'être relié (p.ravelry.mode) :
+ *   'import'  : le carnet lit Ravelry quand on le demande, et n'y écrit jamais ;
+ *   'synchro' : une modification d'un côté est reportée de l'autre.
+ * On compare toujours trois versions : le carnet, Ravelry, et la dernière version commune (p.ravelry.base).
+ * Un seul côté a changé : l'autre le suit. Les deux ont changé, ou une information a été supprimée : la personne choisit.
+ * Un projet n'est supprimé sur Ravelry que par supprimerPartout, après deux questions et une case à cocher.
+ */
+'use strict';
+window.creerLien = ({ouvert, redessiner, etat, reduire, connecter, ravErreur, listeProjets}) => {
+const S = window.Store, R = window.Ravelry, C = window.Composants, M = window.Mouvement;
+const {$, esc, mot, toast, ask, feuille, fermerFeuille, cancelBtn} = C;
+const STATUTS = {encours: 'En cours', pause: 'En pause', fini: 'Terminé', detricote: 'Détricoté'};
+const CHAMPS = {nom: 'Nom', statut: 'Statut', av: 'Avancement', debut: 'Date de début', fin: 'Date de fin', desc: 'Description'};
+const LE = {nom: 'le nom', statut: 'le statut', av: 'l’avancement', debut: 'la date de début', fin: 'la date de fin', desc: 'la description'};
+const CLES = Object.keys(CHAMPS), PLUS_TARD = {label: 'Décider plus tard', value: false};
+const RELIRE = 10 * 60000;   // on ne redemande pas à Ravelry à chaque ouverture d'un projet
+const rien = v => v == null || v === '';
+const majuscule = t => t[0].toUpperCase() + t.slice(1);
+const lister = t => t.join(', ').replace(/, ([^,]*)$/, ' et $1');
+const enLigne = () => navigator.onLine !== false;
+
+/* ---------- Ce qui se compare ---------- */
+/* Avancement d'après les sections, de 10 en 10. null s'il manque un nombre de rangs prévu. */
+function selonRangs(p) {
+  const L = p.sections.filter(s => s.type !== 'texte'), prevu = s => s.but || (s.type === 'motif' ? s.motif.parMotif * s.motif.total : 0);
+  if (!L.length || !L.every(prevu)) return null;
+  const total = L.reduce((a, s) => a + prevu(s), 0), fait = L.reduce((a, s) => a + (s.fait ? prevu(s) : Math.min(s.rangs, prevu(s))), 0);
+  return Math.floor(fait / total * 10) * 10;
+}
+/* L'avancement choisi à la main passe avant celui des rangs. */
+const val = (p, k) => k === 'av' ? (p.avancement != null ? p.avancement : selonRangs(p)) : p[k];
+const poser = (p, k, v) => { if (k === 'av') p.avancement = v; else if (k === 'desc') ecrireDesc(p, v); else p[k] = v; };
+const jour = v => new Date(v + 'T12:00').toLocaleDateString('fr-FR', {day: 'numeric', month: 'long', year: 'numeric'});
+const dire = (k, v) => rien(v) ? {desc: 'Aucune description', av: 'Non rempli'}[k] || 'Aucune date' : k === 'statut' ? STATUTS[v] : k === 'av' ? v + ' %' : k === 'debut' || k === 'fin' ? jour(v) : v;
+const synchro = p => !!p.ravelry.id && p.ravelry.mode === 'synchro';
+const base = p => p.ravelry.base || (p.ravelry.base = {});
+const enAttente = p => synchro(p) ? CLES.filter(k => !(k === 'av' && rien(val(p, k))) && val(p, k) !== base(p)[k] && !(rien(val(p, k)) && rien(base(p)[k]))) : [];
+const liste = (ks, v) => `<dl class="relire">${ks.map(k => `<div><dt>${CHAMPS[k]}</dt><dd>${esc(dire(k, v(k)))}</dd></div>`).join('')}</dl>`;
+
+/* Toute nouvelle description laisse la précédente à portée de main. notes : ids des notes du journal qu'elle contient. */
+function ecrireDesc(p, texte, notes) {
+  if (texte === p.desc) return;
+  p.descAvant = p.desc ? {desc: p.desc, notes: p.notes.filter(n => n.dansDesc).map(n => n.id)} : null;
+  p.desc = texte;
+  if (notes) p.notes.forEach(n => { n.dansDesc = notes.includes(n.id); });
+}
+function comparer(p, r) {
+  const envoyer = [], recevoir = [], conflits = [], supprimes = [], b = base(p), sy = synchro(p);
+  for (const k of CLES) {
+    const l = val(p, k), d = r[k], a = b[k];
+    if (l === d || (rien(l) && rien(d))) { b[k] = d; continue; }
+    if (k === 'av' && p.avancement == null && !rien(l)) { if (sy) envoyer.push(k); else b[k] = d; continue; }   // les rangs décident
+    if (a === undefined) { if (rien(l)) recevoir.push(k); else if (sy) conflits.push(k); else b[k] = d; continue; }   // projet relié avant la synchronisation
+    if (d === a || (rien(d) && rien(a))) { if (sy) { if (!rien(l)) envoyer.push(k); else if (k !== 'av') supprimes.push(k); } }
+    else if (l === a || (rien(l) && rien(a))) recevoir.push(k); else conflits.push(k);
+  }
+  return {envoyer, recevoir, conflits, supprimes};
+}
+function prendre(p, r, ks) { ks.forEach(k => { poser(p, k, r[k]); base(p)[k] = r[k]; }); }
+/* Ce que le carnet montre de Ravelry sans le modifier : modèle, laine, aiguilles, taille, photo, adresse. */
+function lireInfos(p, r) {
+  for (const k of ['id', 'user', 'permalink', 'url', 'modele', 'laines', 'aiguilles', 'taille', 'photo']) p.ravelry[k] = r[k];
+  p.ravelry.statut = r.statutNom;
+}
+
+/* ---------- Synchroniser ---------- */
+/* Le projet ouvert à l'écran est la version la plus fraîche ; les autres sont relus dans le téléphone. */
+const vivant = async id => { const o = ouvert(); return o && o.id === id ? o : S.getProjet(id); };
+const garder = p => S.saveProjet(p, true);   // sans toucher à la date de modification : ce n'est pas la personne qui tricote
+const enVol = new Set(), minuteurs = new Map();
+const estOuvert = id => { const o = ouvert(); return !!o && o.id === id; };
+const montrer = id => { if (estOuvert(id)) etat(); };
+function plusTard(id, ms = 1200, opts) { clearTimeout(minuteurs.get(id)); minuteurs.set(id, setTimeout(() => { minuteurs.delete(id); synchroniser(id, opts); }, ms)); }
+/* À appeler après chaque modification d'un projet. Ne fait rien s'il n'y a rien de nouveau pour Ravelry. */
+function change(p) {
+  if (!synchro(p) || p.ravelry.alerte) return;
+  if (!enAttente(p).length) { if (!enVol.has(p.id)) clearTimeout(minuteurs.get(p.id)), minuteurs.delete(p.id); return montrer(p.id); }
+  p.ravelry.erreur = ''; if (R.connecte() && enLigne()) plusTard(p.id); montrer(p.id);
+}
+/* demande : la personne a touché « Synchroniser » ou « Mettre à jour ». discret : simple vérification à l'ouverture. */
+async function synchroniser(id, {demande, discret} = {}) {
+  clearTimeout(minuteurs.get(id)); minuteurs.delete(id);
+  if (enVol.has(id)) return;
+  let p = await vivant(id);
+  if (!p || !p.ravelry.id) return;
+  if (!R.connecte()) { if (demande) connecter(); return; }
+  if (!enLigne()) { if (demande) toast('Une connexion internet est nécessaire.'); return montrer(id); }
+  if (!discret && !$('dlg').hidden) return plusTard(id, 1500, {demande});   // jamais par-dessus une question
+  if (demande) p.ravelry.erreur = '';
+  enVol.add(id); if (!discret || enAttente(p).length) p.enVol = true; montrer(id);
+  let suite = null;
+  try { suite = await echanger(id, demande, discret); }
+  catch (e) {
+    p = await vivant(id);
+    if (p && e.statut === 404) { p.ravelry.alerte = 'disparu'; await garder(p); if (!discret && estOuvert(id)) suite = () => disparu(p); }
+    else { if (p && enAttente(p).length) { p.ravelry.erreur = 'reseau'; await garder(p); } if (demande || e.code === 'cle') ravErreur(e); }
+  } finally {
+    enVol.delete(id); const v = await vivant(id); if (v) delete v.enVol; montrer(id);
+    if (v && !suite && !v.ravelry.alerte && !v.ravelry.erreur && enAttente(v).length) plusTard(id);   // modifié pendant l'envoi
+  }
+  if (suite) await suite();
+}
+async function echanger(id, demande, discret) {
+  let p = await vivant(id);
+  const r = await R.projet(p.ravelry.id);
+  p = await vivant(id); if (!p || !p.ravelry.id) return null;
+  const {envoyer, recevoir, conflits, supprimes} = comparer(p, r);
+  prendre(p, r, recevoir); lireInfos(p, r);
+  if (conflits.length || supprimes.length) {
+    p.ravelry.alerte = 'choix'; p.ravelry.vu = Date.now(); await garder(p); if (estOuvert(id)) redessiner();
+    if (discret || !estOuvert(id)) { if (estOuvert(id)) toast('Ravelry et ton carnet sont différents. Ton choix est attendu dans les détails du patron.'); return null; }
+    return () => decider(p, r, envoyer, conflits, supprimes);
+  }
+  p.ravelry.alerte = '';
+  if (envoyer.length) await envoyerChamps(id, envoyer, r);
+  else { p.ravelry.vu = Date.now(); await garder(p); }
+  if (recevoir.length && estOuvert(id)) redessiner();
+  if (estOuvert(id)) {
+    if (recevoir.length) toast(majuscule(lister(recevoir.map(k => LE[k]))) + (recevoir.length > 1 ? ' ont changé' : ' a changé') + ' d’après Ravelry', true);
+    else if (demande && !(await vivant(id)).ravelry.erreur) toast('Tout est à jour', true);
+  }
+  return null;
+}
+/* Écrit sur Ravelry, puis vérifie en relisant. r : ce qu'il y avait avant, gardé pour pouvoir l'annuler. */
+async function envoyerChamps(id, ks, r) {
+  let p = await vivant(id);
+  const v = Object.fromEntries(ks.map(k => [k, val(p, k)])), {manque} = await R.modifierProjet(p.ravelry.id, v);
+  p = await vivant(id); if (!p || !p.ravelry.id) return;
+  ks.filter(k => !manque.includes(k)).forEach(k => { base(p)[k] = v[k]; });
+  if (manque.length < ks.length) p.ravelry.avant = Object.fromEntries(ks.filter(k => !manque.includes(k)).map(k => [k, r[k]]));
+  p.ravelry.erreur = manque.join(' '); p.ravelry.vu = Date.now();
+  await garder(p);
+  if (manque.length) toast(`Ravelry n'a pas enregistré ${lister(manque.map(k => LE[k]))}. Ton carnet, lui, est à jour.`);
+}
+/* Deux versions différentes : on demande, puis on envoie ou on reçoit. */
+async function decider(p, r, envoyer, conflits, supprimes) {
+  const id = p.id;
+  if (conflits.length) {
+    const c = await choisir(p, r, conflits);
+    if (!c) return toast('Les deux versions sont conservées. Tu pourras choisir plus tard.');
+    prendre(p, r, conflits.filter(k => c[k] === 'la'));
+    conflits.filter(k => c[k] === 'ici').forEach(k => { if (synchro(p)) envoyer.push(k); else base(p)[k] = r[k]; });
+  }
+  for (const k of supprimes) {
+    const v = await ask({title: `Supprimer aussi ${LE[k]} sur Ravelry ?`, text: `Tu as supprimé ${LE[k]} de « ${p.nom} » dans ton carnet. Elle existe encore sur Ravelry.`, html: liste([k], () => r[k]),
+      buttons: [{label: 'La remettre dans mon carnet', value: 'remettre', cls: 'primary'}, {label: 'La supprimer aussi sur Ravelry', value: 'supprimer', cls: 'danger'}, PLUS_TARD]});
+    if (!v) { redessiner(); return toast('Rien n’est supprimé sur Ravelry.'); }
+    if (v === 'remettre') { prendre(p, r, [k]); if (k === 'desc') p.descAvant = null; } else envoyer.push(k);
+  }
+  p.ravelry.alerte = ''; await S.saveProjet(p); redessiner();
+  await envoyer_(id, envoyer, r);
+}
+/* Un envoi décidé par la personne, avec les flèches qui tournent. */
+async function envoyer_(id, ks, r) {
+  if (!ks.length) return toast('Ton carnet est à jour', true);
+  const p = await vivant(id); enVol.add(id); p.enVol = true; montrer(id);
+  try { await envoyerChamps(id, ks, r); }
+  catch (e) { p.ravelry.erreur = 'reseau'; await garder(p); ravErreur(e); }
+  finally { enVol.delete(id); delete p.enVol; montrer(id); }
+}
+/* Un choix par information : la version du carnet, ou celle de Ravelry. Rend {champ: 'ici' | 'la'}, ou null si on ferme. */
+function choisir(p, r, ks, commence) {
+  return new Promise(res => {
+    const c = {}, un = ks.length === 1, k0 = ks[0], feminin = /^la /.test(LE[k0]);
+    feuille(`<h2>${un ? 'Quelle version souhaites-tu conserver ?' : 'Quelles versions souhaites-tu conserver ?'}</h2>
+      <p>${un ? majuscule(LE[k0]) + ' de' : 'Certaines informations de'} « ${esc(p.nom)} » ${un ? 'n’est pas ' + (feminin ? 'la' : 'le') + ' même' : 'ne sont pas les mêmes'} dans ton carnet et sur Ravelry. La version choisie remplacera l’autre${synchro(p) || commence ? '' : ' dans ton carnet'}.</p>
+      ${ks.map(k => (un ? '' : `<h3>${CHAMPS[k]}</h3>`) + C.unSeul([['ici', 'Dans ton carnet', dire(k, val(p, k))], ['la', 'Sur Ravelry', dire(k, r[k])]], '', CHAMPS[k], k)).join('')}
+      <div class="btns"><button id="lienOk" class="big primary" disabled>${commence ? 'Conserver et synchroniser' : un ? 'Conserver cette version' : 'Conserver ces versions'}</button><button id="lienNon" class="big">Décider plus tard</button></div>`);
+    const guet = new MutationObserver(() => { if ($('dlg').hidden) fin(null); });
+    const fin = v => { guet.disconnect(); if (!$('dlg').hidden) fermerFeuille(); res(v); };
+    guet.observe($('dlg'), {attributeFilter: ['hidden']});
+    C.brancherUnSeul($('dlgBody'), (v, k) => { c[k] = v; $('lienOk').disabled = Object.keys(c).length < ks.length; });
+    $('lienOk').onclick = () => fin(c); $('lienNon').onclick = () => fin(null);
+  });
+}
+async function disparu(p) {
+  const c = await ask({title: 'Ce projet n’existe plus sur Ravelry', text: `« ${p.nom} » a été supprimé de ton compte Ravelry. Dans ton carnet, tes rangs, tes notes et tes photos sont toujours là. Que souhaites-tu faire ?`,
+    buttons: [{label: 'Conserver le projet dans mon carnet', value: 'garder', cls: 'primary'}, {label: 'Le créer à nouveau sur Ravelry', value: 'creer'}, PLUS_TARD]});
+  if (!c) return;
+  await separer(p); redessiner();
+  if (c === 'creer') publier(p); else toast('Projet conservé dans ton carnet', true);
+}
+
+/* ---------- Relier, séparer, importer ---------- */
+/* Remplit un projet neuf avec ce qu'il y a sur Ravelry. */
+async function importer(id, mode) {
+  const r = await R.projet(id), p = S.nouveauProjet(r.nom || r.modele || 'Projet Ravelry');
+  lireInfos(p, r); Object.assign(p.ravelry, {mode, vu: Date.now()});
+  prendre(p, r, CLES.filter(k => k !== 'nom')); base(p).nom = r.nom;
+  if (!r.nom) base(p).nom = p.nom;
+  await premierePhoto(p); await S.saveProjet(p);
+  return p;
+}
+async function premierePhoto(p) {
+  if (!p.ravelry.photo || (await S.listPhotos(p.id)).length) return;
+  const b = await R.photo(p.ravelry.photo), ok = b && await reduire(b, true);   // on ne garde que ce qui s'ouvre vraiment comme une image
+  if (ok) await S.addPhoto(p.id, ok, true);
+}
+/* Relie sans rien remplacer : seules les informations absentes du carnet sont reprises. */
+async function lier(p, id) {
+  const r = await R.projet(id);
+  lireInfos(p, r); Object.assign(p.ravelry, {mode: 'import', vu: Date.now(), base: Object.fromEntries(CLES.map(k => [k, r[k]])), avant: null, alerte: '', erreur: ''});
+  prendre(p, r, CLES.filter(k => rien(val(p, k)))); await premierePhoto(p); await S.saveProjet(p);
+}
+async function separer(p) {
+  clearTimeout(minuteurs.get(p.id)); minuteurs.delete(p.id);
+  Object.assign(p.ravelry, {id: null, url: '', user: '', permalink: '', mode: '', base: null, avant: null, alerte: '', erreur: '', vu: 0});
+  await S.marquerPhotos(p.id, false); await S.saveProjet(p);
+}
+async function relier(p) {
+  const id = await listeProjets('Lequel de tes projets Ravelry ?'); if (!id) return;
+  try { toast('Chargement…'); await lier(p, id); redessiner(true); toast('Les deux projets sont reliés', true); } catch (e) { ravErreur(e); }
+}
+
+/* ---------- Créer sur Ravelry : un contrôle des doublons, puis un aperçu ---------- */
+async function publier(p) {
+  if (!R.connecte()) return connecter();
+  if (!enLigne()) return toast('Le projet est dans ton carnet. Pour Ravelry, une connexion internet est nécessaire.');
+  let la;
+  try { toast('Un instant…'); la = await R.projets(); } catch (e) { return ravErreur(e); }
+  $('toast').classList.remove('on');
+  const pris = new Set((await S.listProjets()).map(x => String(x.ravelry.id))), nom = p.nom.trim().toLowerCase(), meme = la.find(x => !pris.has(String(x.id)) && String(x.name || '').trim().toLowerCase() === nom);
+  if (meme) {
+    const c = await ask({title: 'Est-ce le même projet ?', text: `« ${meme.name} » existe déjà sur ton compte Ravelry.`, buttons: [{label: 'Oui, relier les deux', value: 'relier', cls: 'primary'}, {label: 'Non, créer un autre projet', value: 'creer'}, cancelBtn]});
+    if (c === 'relier') { try { await lier(p, meme.id); redessiner(true); toast('Les deux projets sont reliés', true); } catch (e) { ravErreur(e); } return; }
+    if (!c) return;
+  }
+  const ks = CLES.filter(k => !rien(val(p, k)));
+  if (!await ask({title: 'Créer ce projet sur Ravelry ?', text: 'Voici ce qui sera ajouté à ton compte. Les autres membres de Ravelry pourront peut-être le voir, selon tes réglages.', html: liste(ks, k => val(p, k)),
+    buttons: [{label: 'Créer sur Ravelry', value: true, cls: 'primary'}, {label: 'Conserver seulement dans mon carnet', value: false}]})) return toast('Projet conservé dans ton carnet', true);
+  if (enVol.has(p.id)) return;
+  enVol.add(p.id); p.enVol = true; montrer(p.id);
+  try {
+    const v = Object.fromEntries(ks.map(k => [k, val(p, k)])), {projet: r, manque} = await R.creerProjet(v);
+    const q = await vivant(p.id) || p;
+    lireInfos(q, r); Object.assign(q.ravelry, {mode: 'synchro', vu: Date.now(), base: Object.fromEntries(CLES.map(k => [k, manque.includes(k) ? r[k] : k in v ? v[k] : r[k]])), avant: null, alerte: '', erreur: manque.join(' ')});
+    await S.saveProjet(q); if (estOuvert(q.id)) redessiner(true);
+    if (manque.length) toast(`Le projet est sur Ravelry, mais il y manque ${lister(manque.map(k => LE[k]))}.`); else toast('Projet créé sur Ravelry', true);
+  } catch (e) {
+    if (e.code === 'reseau') toast('Ravelry n’a pas répondu. Le projet y est peut-être déjà : ton carnet vérifiera avant d’en créer un autre.'); else ravErreur(e);
+  } finally { enVol.delete(p.id); delete p.enVol; montrer(p.id); }
+}
+
+/* ---------- La feuille « Lien avec Ravelry » ---------- */
+const MODES = [['import', 'Importer', 'Ton carnet reprend les informations de Ravelry quand tu le demandes. Ton projet sur Ravelry ne change pas.'],
+  ['synchro', 'Synchroniser', 'Ce que tu modifies dans ton carnet est aussi modifié sur Ravelry, et inversement.']];
+function reglages(p, collerLien) {
+  if (p.ravelry.alerte && p.ravelry.id) return synchroniser(p.id, {demande: true});
+  if (!p.ravelry.id) {
+    const on = R.pret && R.connecte();
+    return ask({title: 'Ajouter à Ravelry', text: on ? `« ${p.nom} » existe-t-il déjà sur ton compte Ravelry ?` : 'Connecte ton compte pour créer ce projet sur Ravelry, ou le relier à un projet qui y est déjà.',
+      buttons: [...(on ? [{label: 'Non, le créer sur Ravelry', value: 'creer', cls: 'primary'}, {label: 'Oui, choisir ce projet', value: 'relier'}] : R.pret ? [{label: 'Me connecter à Ravelry', value: 'connecter', cls: 'primary'}] : []), {label: p.ravelry.url ? 'Modifier le lien' : 'Coller un lien', value: 'lien'}]})
+      .then(c => c === 'creer' ? publier(p) : c === 'relier' ? relier(p) : c === 'connecter' ? connecter() : c === 'lien' ? collerLien() : null);
+  }
+  const s = synchro(p), r = p.ravelry;
+  feuille(`<h2>Lien avec Ravelry</h2>${C.unSeul(MODES, r.mode, 'Lien avec Ravelry')}
+    <div class="btns"><button id="lienMaj" class="big primary">${s ? 'Synchroniser maintenant' : 'Mettre à jour depuis Ravelry'}</button></div>
+    <div class="btns menu lienplus">${r.avant ? '<button id="lienAvant" class="big">Annuler ma dernière modification</button>' : ''}<button id="lienFin" class="big">Ne plus relier ce projet à Ravelry</button></div>`);
+  C.brancherUnSeul($('dlgBody'), async v => {
+    if (v === r.mode) return;
+    fermerFeuille();
+    if (v === 'synchro') return activer(p);
+    r.mode = 'import'; r.erreur = ''; clearTimeout(minuteurs.get(p.id)); await garder(p); redessiner(); toast('La synchronisation est arrêtée', true);
+  }, true);
+  $('lienMaj').onclick = () => { fermerFeuille(); synchroniser(p.id, {demande: true}); };
+  if ($('lienAvant')) $('lienAvant').onclick = () => annuler(p);
+  $('lienFin').onclick = async () => {
+    if (!await ask({title: 'Ne plus relier ce projet à Ravelry ?', text: 'Le projet est conservé dans ton carnet et sur Ravelry. Une modification d’un côté ne sera plus reportée de l’autre.', buttons: [{label: 'Ne plus les relier', value: true, cls: 'primary'}, cancelBtn]})) return;
+    await separer(p); redessiner(); toast('Les deux projets sont conservés, chacun de son côté', true);
+  };
+}
+async function activer(p) {
+  if (!R.connecte()) return connecter();
+  if (!enLigne()) return toast('Une connexion internet est nécessaire.');
+  let r;
+  try { toast('Un instant…'); r = await R.projet(p.ravelry.id); $('toast').classList.remove('on'); }
+  catch (e) { if (e.statut === 404) return disparu(p); return ravErreur(e); }
+  if (!estOuvert(p.id)) return;
+  const ks = CLES.filter(k => val(p, k) !== r[k] && !(rien(val(p, k)) && rien(r[k])));
+  /* Une information qui n'existe que d'un côté est reprise par l'autre. Il ne reste à choisir que les vraies différences. */
+  const seulLa = ks.filter(k => rien(val(p, k))), seulIci = ks.filter(k => rien(r[k])), aChoisir = ks.filter(k => !seulLa.includes(k) && !seulIci.includes(k));
+  let c = {};
+  if (aChoisir.length) { c = await choisir(p, r, aChoisir, true); if (!c) return toast('Rien n’a changé. Le projet n’est pas synchronisé.'); }
+  if (seulIci.length || !aChoisir.length) {
+    if (!await ask({title: 'Synchroniser ce projet ?', text: seulIci.length ? 'Ces informations de ton carnet seront ajoutées sur Ravelry. Les autres membres pourront peut-être les voir, selon tes réglages.' : 'Tes prochaines modifications se feront des deux côtés.', html: seulIci.length ? liste(seulIci, k => val(p, k)) : '',
+      buttons: [{label: 'Synchroniser', value: true, cls: 'primary'}, cancelBtn]})) return toast('Rien n’a changé. Le projet n’est pas synchronisé.');
+  }
+  const b = base(p); CLES.forEach(k => { b[k] = r[k]; });
+  prendre(p, r, [...seulLa, ...aChoisir.filter(k => c[k] === 'la')]);
+  Object.assign(p.ravelry, {mode: 'synchro', alerte: '', erreur: '', vu: Date.now()}); lireInfos(p, r);
+  await S.saveProjet(p); redessiner();
+  const env = [...seulIci, ...aChoisir.filter(k => c[k] === 'ici')];
+  if (env.length) await envoyer_(p.id, env, r); else toast('Le projet est synchronisé avec Ravelry', true);
+}
+async function annuler(p) {
+  const v = p.ravelry.avant, ks = Object.keys(v);
+  if (!await ask({title: 'Annuler ta dernière modification sur Ravelry ?', text: 'Ton projet sur Ravelry retrouvera les informations ci-dessous. Ton carnet ne change pas, et la synchronisation de ce projet s’arrête.', html: liste(ks, k => v[k]),
+    buttons: [{label: 'Retrouver ces informations', value: true, cls: 'primary'}, {label: 'Ne rien changer', value: false}]})) return;
+  if (!enLigne()) return toast('Une connexion internet est nécessaire.');
+  try {
+    toast('Un instant…');
+    const {manque} = await R.modifierProjet(p.ravelry.id, v);
+    ks.filter(k => !manque.includes(k)).forEach(k => { base(p)[k] = v[k]; });
+    Object.assign(p.ravelry, {mode: 'import', avant: null, erreur: ''}); await garder(p); redessiner();
+    if (manque.length) toast(`Ravelry n'a pas repris ${lister(manque.map(k => LE[k]))}.`); else toast('Ravelry a retrouvé la version précédente', true);
+  } catch (e) { ravErreur(e); }
+}
+
+/* ---------- Supprimer aussi sur Ravelry ---------- */
+/* Deuxième question, avec une case à cocher. Ravelry d'abord : s'il refuse, le carnet garde tout. Rend true si c'est supprimé là-bas. */
+async function supprimerPartout(p) {
+  if (!R.connecte()) { connecter(); return false; }
+  const hors = () => toast('Une connexion internet est nécessaire pour supprimer sur Ravelry. Rien n’est supprimé.');
+  if (!enLigne()) { hors(); return false; }
+  let r;
+  try { toast('Un instant…'); r = await R.projet(p.ravelry.id); $('toast').classList.remove('on'); }
+  catch (e) { if (e.statut !== 404) { ravErreur(e); return false; } }
+  if (!r) return ask({title: 'Ce projet n’existe plus sur Ravelry', text: `Il reste à supprimer « ${p.nom} » de ton carnet.`, buttons: [{label: 'Supprimer de mon carnet', value: true, cls: 'danger'}, {label: 'Conserver mon projet', value: false}]});
+  const oui = await new Promise(res => {
+    feuille(`<h2>Supprimer aussi sur Ravelry ?</h2><p>« ${esc(r.nom || p.nom)} » sera supprimé de ton carnet et de ton compte Ravelry, avec sa description, ses photos et les commentaires reçus. Il ne sera pas possible de le retrouver.</p>
+      <label class="comprend"><input id="supOui" type="checkbox"><span>J’ai compris, c’est définitif</span></label>
+      <div class="btns"><button id="supOk" class="big danger" disabled>Supprimer des deux côtés</button><button id="supNon" class="big">Conserver mon projet</button></div>`);
+    const guet = new MutationObserver(() => { if ($('dlg').hidden) fin(false); });
+    const fin = v => { guet.disconnect(); if (!$('dlg').hidden) fermerFeuille(); res(v); };
+    guet.observe($('dlg'), {attributeFilter: ['hidden']});
+    $('supOui').onchange = e => { $('supOk').disabled = !e.target.checked; };
+    $('supOk').onclick = () => fin(true); $('supNon').onclick = () => fin(false);
+  });
+  if (!oui) return false;
+  if (enVol.has(p.id)) { toast('Un échange avec Ravelry est en cours. Réessaie dans un instant.'); return false; }
+  clearTimeout(minuteurs.get(p.id)); minuteurs.delete(p.id);
+  try { toast('Suppression…', false, true); await R.supprimerProjet(r.id); return true; }
+  catch (e) { toast('Ravelry n’a pas confirmé la suppression. Le projet est conservé dans ton carnet.'); return false; }
+}
+
+/* ---------- La ligne Ravelry, sous les trois onglets d'un projet ---------- */
+function ligne(p) {
+  const r = p.ravelry, quand = r.vu && Date.now() - r.vu < 60000 ? 'à l’instant' : r.vu || r.maj ? new Date(r.vu || r.maj).toLocaleString('fr-FR', {day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit'}) : '';
+  const attend = enAttente(p).length, tourne = !!p.enVol || (attend && enLigne() && R.connecte() && !r.erreur && !r.alerte);
+  const [t, x] = p.enVol && !r.id ? ['Création sur Ravelry…', ''] : !r.id ? ['Ajouter à Ravelry', '']
+    : r.alerte === 'disparu' ? ['Ce projet n’existe plus sur Ravelry', 'Touche ici pour décider quoi faire']
+    : r.alerte ? ['Ton choix est attendu', 'Touche ici pour voir la différence avec Ravelry']
+    : tourne ? [synchro(p) ? 'Synchronisation en cours…' : 'Mise à jour en cours…', attend ? majuscule(lister(enAttente(p).map(k => LE[k]))) : '']
+    : attend && !R.connecte() ? ['Ton compte Ravelry est déconnecté', 'Touche ici pour te reconnecter']
+    : attend && !enLigne() ? ['En attente d’internet', 'Ravelry sera mis à jour dès le retour de la connexion']
+    : r.erreur ? ['Ravelry n’est pas à jour', 'Touche ici pour réessayer']
+    : [synchro(p) ? 'Synchronisé avec Ravelry' : 'Importé de Ravelry', quand ? 'Dernière mise à jour : ' + quand : ''];
+  return {html: (r.id ? C.pastille(r.mode) : '') + C.texteCarte(t, x) + (tourne ? '<i class="trace i-synchro tournant" aria-hidden="true"></i>' : ''), tourne, reessayer: !!r.erreur || (attend && !R.connecte())};
+}
+/* À l'ouverture d'un projet synchronisé : on envoie ce qui attend, et on regarde de temps en temps ce qui a changé là-bas. */
+function ouvrir(p) {
+  if (!synchro(p) || p.ravelry.alerte || !R.connecte() || !enLigne()) return;
+  if (enAttente(p).length || Date.now() - (p.ravelry.vu || 0) > RELIRE) synchroniser(p.id, {discret: true});
+}
+/* Modifications restées dans le téléphone (pas de réseau, application fermée trop vite). */
+async function rattraper() {
+  if (!R.connecte() || !enLigne()) return;
+  for (const p of await S.listProjets()) if (!p.ravelry.alerte && enAttente(p).length) await synchroniser(p.id, {discret: true});
+}
+addEventListener('online', () => { const o = ouvert(); if (o) montrer(o.id); rattraper(); });
+addEventListener('offline', () => { const o = ouvert(); if (o) montrer(o.id); });
+
+/* ---------- Des notes du journal à la description ---------- */
+function notesVersDesc(p, fini) {
+  const l = p.notes.slice().sort((a, b) => a.t - b.t), ou = n => (n.section ? n.section + ', rang ' : 'Rang ') + n.rang;
+  feuille(`<h2>Quelles notes ajouter à la description ?</h2>${C.choix(l.map((n, i) => C.ligneCase(`value="${i}"`, n.texte, `<span class="ct">${n.dansDesc ? '<span class="deja"><i aria-hidden="true">✓</i>Déjà dans la description</span>' : ''}<span class="note">${esc(n.texte)}</span><span>${esc(new Date(n.t).toLocaleDateString('fr-FR', {day: 'numeric', month: 'long'}) + ' · ' + ou(n))}</span></span>`)))}
+    ${p.desc ? `<h3>Ta description existe déjà</h3>${C.unSeul([['suite', 'Ajouter les notes à la suite', 'Ta description actuelle est conservée.'], ['place', 'Remplacer la description', 'Tu pourras reprendre la version précédente.']], 'suite', 'Où placer les notes')}` : ''}
+    <h3>Aperçu</h3><dl class="relire"><div><dd id="apercu"></dd></div></dl>${synchro(p) ? '<p>La description sera aussi modifiée sur Ravelry.</p>' : ''}
+    <div class="btns ibas"><button id="nOk" class="big primary"></button></div>`);
+  const cases = [...$('dlgBody').querySelectorAll('.choix input')]; let place = false;
+  cases.forEach(i => { i.checked = !l[+i.value].dansDesc; });
+  const prises = () => cases.filter(i => i.checked).map(i => l[+i.value]);
+  const texte = () => { const t = prises().map(n => `${ou(n)} : ${n.texte}`).join('\n'); return p.desc && !place ? p.desc + (t ? '\n\n' + t : '') : t; };
+  const maj = () => { const n = prises().length; $('apercu').textContent = texte() || 'Choisis au moins une note.'; $('nOk').disabled = !n; $('nOk').textContent = place ? 'Remplacer la description' : n > 1 ? `Ajouter ${n} notes` : 'Ajouter la note'; };
+  cases.forEach(i => { i.onchange = maj; });
+  C.brancherUnSeul($('dlgBody'), v => { place = v === 'place'; maj(); }); maj();
+  $('nOk').onclick = () => {
+    const ids = prises().map(n => n.id); ecrireDesc(p, texte(), place ? ids : [...p.notes.filter(n => n.dansDesc).map(n => n.id), ...ids]);
+    fermerFeuille(); fini();
+  };
+}
+
+return {MODES, CHAMPS, selonRangs, val, synchro, change, synchroniser, reglages, importer, publier, relier, ligne, ouvrir, rattraper, ecrireDesc, notesVersDesc, supprimerPartout};
+};

@@ -111,7 +111,7 @@ function stock() {
     : [{nom: '', liste: v.sort(tri === 'poids' ? (a, b) => (b.grammes || 0) - (a.grammes || 0) : (a, b) => b.cree - a.cree)}];
   C.poser($('stock'), !laines.length ? '' : !v.length ? '<p class="lvide">Aucune laine ne correspond.</p>' : groupes.map(g =>
     (g.nom ? `<h2 class="lgroupe">${esc(g.nom)}<small>${s(g.liste.length, 'laine')} · ${poids(g.g)}</small></h2>` : '') +
-    `<ul class="lgrille">${g.liste.map(l => `<li><button data-id="${esc(l.id)}"><span class="lphoto" style="--teinte:${uni(l.famille)}">${dessin(l)}${surRavelry(l, c) ? '<span class="rpast" role="img" aria-label="Aussi sur Ravelry">R</span>' : ''}</span><strong>${esc(l.nom)}</strong><span class="li">${esc(l.couleur || l.marque || '')}</span><span class="li">${l.grammes ? poids(l.grammes) : quantite(l)}</span>${window.Mouvement.marque}</button></li>`).join('')}</ul>`).join(''));
+    `<ul class="lgrille">${g.liste.map(l => `<li><button data-id="${esc(l.id)}"><span class="lphoto" style="--teinte:${uni(l.famille)}">${dessin(l)}${surRavelry(l, c) ? C.pastille() : ''}</span><strong>${esc(l.nom)}</strong><span class="li">${esc(l.couleur || l.marque || '')}</span><span class="li">${l.grammes ? poids(l.grammes) : quantite(l)}</span>${window.Mouvement.marque}</button></li>`).join('')}</ul>`).join(''));
 }
 
 /* ---------- Stats ---------- */

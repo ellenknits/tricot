@@ -9,7 +9,9 @@
  *   Carte         carte({…}) ; carteGlissante({…}) ajoute des actions découvertes en glissant vers la gauche.
  *                 actions([{nom, ico, attrs}]) : ces actions, pour toute ligne .swipe. miniBouton({ico, nom, attrs}) : une action sur une ligne.
  *                 reordonner(ul, fin) : appui long, puis on déplace la ligne.
- *   Listes        filtres, choix, chiffres, barres, colonnes, courbe, parts.
+ *   Listes        filtres, choix, chiffres, barres, colonnes, courbe, parts. unSeul(…) : un choix parmi deux ou trois, chacun expliqué.
+ *   Pastille R    pastille('synchro') pleine, pastille('import') en pointillés.
+ *   Molette       molette({valeurs, valeur, nom}) : on fait défiler pour choisir. lireMolette() rend la valeur au centre.
  *
  * Tout texte passé à un composant est échappé ici, sauf les champs nommés `html` ou `vignette`.
  */
@@ -153,7 +155,7 @@ dlg.addEventListener('touchmove', e => { if (!e.target.closest('.sheet')) e.prev
 /* « ‹ Retour » : l'étape d'avant arrivera par la gauche */
 corps.addEventListener('click', e => { if (e.target.closest('.lretour')) { versArriere = true; setTimeout(() => { versArriere = false; }); } }, {capture: true});
 tirerPourFermer(sheet, {
-  peut: e => { const poignee = !!e.target.closest('.poignee'), haut = sheet.scrollTop <= 0; return () => poignee || (haut && sheet.scrollTop <= 0); },
+  peut: e => { if (e.target.closest('.molette')) return () => false; const poignee = !!e.target.closest('.poignee'), haut = sheet.scrollTop <= 0; return () => poignee || (haut && sheet.scrollTop <= 0); },
   ferme: fermer,   // la copie de la feuille finit la descente
   versDroite: e => {
     const b = corps.querySelector('.lretour:not(#lZero):not(:disabled)');
@@ -249,9 +251,11 @@ const vignette = (html, attrs = '') => `<span class="thumb" ${attrs}>${html}</sp
 const texteCarte = (titre, texte) => `<span class="ct"><strong>${esc(titre)}</strong>${texte ? `<span>${esc(texte)}</span>` : ''}</span>`;
 /* Une carte qui ouvre quelque chose. Avec `lien`, un vrai lien vers un autre site : depuis l'écran d'accueil, iOS l'ouvre par-dessus
  * l'application, avec un bouton pour revenir. Pas de sensation dessus : son étiquette prendrait le toucher à la place du lien. */
-const carte = ({titre, texte, vignette: v = '', attrs = '', lien}) => lien
+const carte = ({titre, texte, vignette: v = '', attrs = '', lien, fin = ''}) => lien
   ? `<a class="pcard" href="${esc(lien)}" target="_blank" rel="noopener" ${attrs}>${v}${texteCarte(titre, texte)}</a>`
-  : `<button class="pcard" ${attrs}>${v}${texteCarte(titre, texte)}${M.marque}</button>`;
+  : `<button class="pcard" ${attrs}>${v}${texteCarte(titre, texte)}${fin}${M.marque}</button>`;
+/* Le R de Ravelry. Pleine : aussi sur Ravelry, les deux se suivent. En pointillés : importé, Ravelry ne change pas. */
+const pastille = etat => `<span class="rpast${etat === 'import' ? ' importe' : ''}" role="img" aria-label="${{import: 'Importé de Ravelry', synchro: 'Synchronisé avec Ravelry'}[etat] || 'Aussi sur Ravelry'}">R</span>`;
 /* Icônes d'action, au trait : modifier, dupliquer, supprimer (composants.css). */
 const trace = ico => `<i class="trace i-${ico}" aria-hidden="true"></i>`;
 /* Une seule action, au bout d'une ligne. `nom` est lu par VoiceOver. */
@@ -277,6 +281,25 @@ function coller() {
 addEventListener('scroll', coller, {passive: true});
 const choix = (lignes, attrs = '') => `<ul class="choix" ${attrs}>${lignes.join('')}</ul>`;
 const ligneChoix = (attrs, html) => `<li><button ${attrs}>${html}</button></li>`;
+/* Un seul choix parmi quelques-uns : [[valeur, titre, explication]]. `groupe` : quand une feuille en montre plusieurs. */
+const unSeul = (t, actif, nom, groupe = '') => `<ul class="choix" role="radiogroup" aria-label="${esc(nom)}">${t.map(([v, n, x]) => `<li role="none"><button type="button" role="radio" data-un="${esc(v)}" data-groupe="${esc(groupe)}" aria-checked="${v === actif}">${texteCarte(n, x)}</button></li>`).join('')}</ul>`;
+/* `fini(valeur, groupe)`. `sansCocher` : l'écran change tout de suite, inutile de déplacer le point. */
+function brancherUnSeul(el, fini, sansCocher) {
+  const L = [...el.querySelectorAll('[data-un]')];
+  L.forEach(b => { b.onclick = () => { if (!sansCocher) L.forEach(x => { if (x.dataset.groupe === b.dataset.groupe) x.setAttribute('aria-checked', x === b); }); fini(b.dataset.un, b.dataset.groupe); }; });
+}
+/* Molette : [[valeur, texte]]. Le web n'a pas celle de l'iPhone ; celle-ci défile et s'arrête pareil. */
+const CRAN = 44;
+const molette = (t, nom) => `<div class="molette"><ul id="molette" tabindex="0" role="listbox" aria-label="${esc(nom)}">${t.map(([v, n]) => `<li role="option" data-v="${esc(v)}">${esc(n)}</li>`).join('')}</ul></div>`;
+function brancherMolette(valeur) {
+  const u = $('molette'), L = [...u.children], ici = () => L[Math.max(0, Math.min(L.length - 1, Math.round(u.scrollTop / CRAN)))];
+  const dire = () => { const a = ici(); L.forEach(x => x.setAttribute('aria-selected', x === a)); };
+  u.scrollTop = Math.max(0, L.findIndex(x => x.dataset.v === String(valeur))) * CRAN; dire();
+  u.onscroll = dire;
+  u.onclick = e => { const i = L.indexOf(e.target.closest('li')); if (i >= 0) u.scrollTo({top: i * CRAN, behavior: M.calme() ? 'auto' : 'smooth'}); };
+  u.onkeydown = e => { const d = {ArrowDown: 1, ArrowUp: -1}[e.key]; if (d) { e.preventDefault(); u.scrollTop = (L.indexOf(ici()) + d) * CRAN; } };
+  return () => ici().dataset.v;
+}
 const ligneCase = (attrs, nom, html) => `<li><label>${html}<input type="checkbox" ${attrs} checked aria-label="${esc(nom)}"></label></li>`;
 /* Case « Tout » d'un groupe : cochée, vide, ou un trait quand le choix est partiel. */
 const titreGroupe = (nom, n, attrs) => `<label class="igroupe"><h3>${esc(nom)} <small>${n}</small></h3>${n > 1 ? `<span>Tout</span><input type="checkbox" ${attrs} aria-label="${esc(nom)} : tout cocher">` : ''}</label>`;
@@ -424,5 +447,5 @@ function gestes({page, rafraichir}) {
 }
 
 return {$, esc, mot, toast, poser, ask, cancelBtn, feuille, fermerFeuille, fermer, hauteurPage: () => document.body.style.position === 'fixed' ? pageY : window.scrollY,
-  photoEnGrand, PELOTE, icone, vignette, texteCarte, carte, carteGlissante, actions, miniBouton, filtres, brancherFiltres, choix, ligneChoix, ligneCase, titreGroupe, cocherTout, chiffres, barres, colonnes, courbe, parts, reordonner, gestes};
+  photoEnGrand, PELOTE, icone, vignette, texteCarte, carte, carteGlissante, actions, miniBouton, pastille, unSeul, brancherUnSeul, molette, brancherMolette, filtres, brancherFiltres, choix, ligneChoix, ligneCase, titreGroupe, cocherTout, chiffres, barres, colonnes, courbe, parts, reordonner, gestes};
 })();

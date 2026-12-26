@@ -77,7 +77,7 @@ async function fillThumbs(projets) {
     } catch (e) {}
   }
 }
-const save = () => S.saveProjet(cur);
+const save = () => { const p = cur; return S.saveProjet(p).then(() => lien.change(p)); };   // lien.js : une nouveauté pour Ravelry part toute seule si le projet est synchronisé
 
 /* ---------- Liste des projets ---------- */
 /* ---------- Navigation : onglets du bas (Projets / Laines / Outils / Profil) et vue projet ---------- */
@@ -158,7 +158,7 @@ function bandeauListe(t) {
 /* Ce qu'une carte dit d'un projet : une ligne de détail, et sa photo ou une pelote (point rouge si le chrono tourne). */
 function infosProjet(p) {
   const s = sectionDe(p), m = motifDe(p), t = elapsed(p), encours = p.statut === 'encours';
-  return [encours ? '' : STATUTS[p.statut], encours && s && (s.nom || s.type !== 'rangs') ? court(titreSection(s)) + (aCompteur(s) ? ', rang ' + s.rangs : '') : encours || p.rangs ? 'Rang ' + (encours && s || p).rangs : '', encours && aMotif(m) ? 'répétition ' + (m.total ? `${Math.min(m.rep, m.total)}/${m.total}` : m.rep) : '', encours || t ? fmtDur(t) : '', p.temps.depuis ? 'chrono en marche' : ''].filter(Boolean).join(' · ');
+  return [encours ? '' : STATUTS[p.statut], encours && s && (s.nom || s.type !== 'rangs') ? court(titreSection(s)) + (aCompteur(s) ? ', rang ' + s.rangs : '') : encours || p.rangs ? 'Rang ' + (encours && s || p).rangs : '', encours && aMotif(m) ? 'répétition ' + (m.total ? `${Math.min(m.rep, m.total)}/${m.total}` : m.rep) : '', encours || t ? fmtDur(t) : '', p.temps.depuis ? 'chrono en marche' : '', p.ravelry.id ? (lien.synchro(p) ? 'Synchronisé' : 'Importé') : ''].filter(Boolean).join(' · ');
 }
 const vignetteProjet = p => C.vignette((vignettes.has(p.id) ? `<img src="${esc(vignettes.get(p.id).url)}" alt="" decoding="sync">` : PELOTE) + (p.temps.depuis ? '<i class="live"></i>' : ''), `data-ph="${esc(p.id)}"`);
 /* « En ce moment » : le projet dont le chrono tourne, sinon le dernier touché parmi ceux en cours. */
@@ -199,7 +199,7 @@ function listerProjets() {
   v.sort(tri === 'nom' ? (a, b) => a.nom.localeCompare(b.nom, 'fr') : tri === 'temps' ? (a, b) => elapsed(b) - elapsed(a) : (a, b) => (b.maj || 0) - (a.maj || 0));
   $('pCompte').textContent = v.length + ' ' + mot(v.length, 'projet');
   $('pVide').hidden = v.length > 0 || !projetsVus.length; $('pVide').textContent = 'Aucun projet ne correspond.';
-  C.poser($('projects'), v.map(p => C.carteGlissante({id: p.id, titre: p.nom, texte: infosProjet(p), vignette: vignetteProjet(p)})).join(''));
+  C.poser($('projects'), v.map(p => C.carteGlissante({id: p.id, titre: p.nom, texte: infosProjet(p), vignette: vignetteProjet(p), fin: p.ravelry.id ? C.pastille(p.ravelry.mode) : ''})).join(''));
   const p = enCeMoment();
   fillThumbs(p && !v.includes(p) ? [p, ...v] : v);
 }
@@ -222,13 +222,20 @@ $('projects').onclick = async e => {
 async function renommer(id) {
   const p = await S.getProjet(id); if (!p) return;
   const r = await ask({title: 'Renommer', fields: [{label: 'Nom du projet', value: p.nom}], buttons: [{label: 'Enregistrer', value: true, cls: 'primary'}, cancelBtn]});
-  if (r && r[0].trim()) { p.nom = r[0].trim(); await S.saveProjet(p); showList(); }
+  if (r && r[0].trim()) { p.nom = r[0].trim(); await S.saveProjet(p); lien.change(p); showList(); }
 }
 async function supprimer(id) {
   const p = await S.getProjet(id); if (!p) return;
-  if (await ask({title: 'Supprimer « ' + p.nom + ' » ?', text: 'Le compteur, les notes et les photos de ce projet seront effacés pour de bon.', buttons: [{label: 'Supprimer', value: true, cls: 'danger'}, cancelBtn]})) {
-    await S.deleteProjet(id); localStorage.setItem(MODIF, Date.now()); showList();
-  }
+  await supprimerProjet(p);
+}
+/* Un projet qui est aussi sur Ravelry peut y rester : c'est la personne qui choisit. */
+async function supprimerProjet(p) {
+  const la = !!p.ravelry.id, relie = la && R.connecte();
+  const c = await ask({title: 'Supprimer « ' + p.nom + ' » ?', text: 'Ses rangs, ses notes et ses photos seront définitivement supprimés de ton carnet.' + (relie ? ' Ce projet existe aussi sur Ravelry : tu peux l\'y conserver.' : la ? ' Le projet est conservé sur Ravelry.' : ''),
+    buttons: [{label: la ? 'Supprimer de mon carnet seulement' : 'Supprimer', value: 'ici', cls: 'danger'}, ...(relie ? [{label: 'Supprimer aussi sur Ravelry', value: 'partout', cls: 'danger'}] : []), cancelBtn]});
+  if (!c || (c === 'partout' && !await lien.supprimerPartout(p))) return;
+  await S.deleteProjet(p.id); localStorage.setItem(MODIF, Date.now()); await showList();
+  toast(c === 'partout' ? 'Projet supprimé du carnet et de Ravelry' : la ? 'Supprimé de ton carnet, conservé sur Ravelry' : 'Projet supprimé', true);
 }
 
 /* ---------- Gestes (composants.js) ---------- */
@@ -292,13 +299,24 @@ const G = C.gestes({
 C.photoEnGrand($('viewer'), () => $('viewerClose').onclick());
 $('ravImport').onclick = () => ravImporter();
 $('new').onclick = async () => {
-  const r = await ask({title: 'Nouveau projet', fields: [{label: 'Nom du projet', placeholder: 'ex. Pull torsadé'}],
-    buttons: [{label: 'Créer', value: true, cls: 'primary'}, cancelBtn]});
-  if (!r) return;
-  const p = S.nouveauProjet(r[0].trim() || 'Projet sans nom');
-  pFiltre = 'encours'; pDemande = $('pCherche').value = '';
-  await S.saveProjet(p); S.persist(); open(p.id);
+  const on = R.pret && R.connecte();
+  if (!on) {
+    const r = await ask({title: 'Nouveau projet', fields: [{label: 'Nom du projet', placeholder: 'ex. Pull torsadé'}], buttons: [{label: 'Créer', value: true, cls: 'primary'}, cancelBtn]});
+    if (r) creerProjet(r[0]);
+    return;
+  }
+  feuille(`<h2>Nouveau projet</h2><form id="neufForm"><label for="neufNom">Nom du projet</label><input id="neufNom" type="text" placeholder="ex. Pull torsadé" autocomplete="off">
+    <h3>Où souhaites-tu le créer ?</h3>${C.unSeul([['ici', 'Dans mon carnet', 'Tu pourras l\'ajouter à Ravelry plus tard.'], ['deux', 'Dans mon carnet et sur Ravelry', 'Tu pourras relire les informations avant de les envoyer.']], 'ici', 'Où créer le projet')}
+    <div class="btns"><button class="big primary">Créer le projet</button></div></form>`);
+  let ou = 'ici'; C.brancherUnSeul($('dlgBody'), v => { ou = v; });
+  setTimeout(() => { const n = $('neufNom'); if (n) n.focus(); }, 340);
+  $('neufForm').onsubmit = async e => { e.preventDefault(); const nom = $('neufNom').value; fermerFeuille(); await creerProjet(nom); if (ou === 'deux') lien.publier(cur); };
 };
+async function creerProjet(nom) {
+  const p = S.nouveauProjet(nom.trim() || 'Projet sans nom');
+  pFiltre = 'encours'; pDemande = $('pCherche').value = '';
+  await S.saveProjet(p); S.persist(); await open(p.id);
+}
 
 /* ---------- Vue projet ---------- */
 /* `y` : hauteur à retrouver quand le projet se rouvre tout seul au démarrage. */
@@ -313,10 +331,11 @@ async function open(id, y = 0) {
   montrer('projet');
   $('sub').textContent = '';
   history.replaceState(null, '', '#p-' + id);
-  render(); renderRavelry(); renderInfos(); renderNotes(); tab(false); startTick();
+  render(); renderRavelry(); renderInfos(); renderDesc(); renderNotes(); tab('infos'); startTick();
   window.scrollTo(0, y); keepAwake();
   animerPage('projet', avant);
   await loadPhotos();
+  if (cur === p) lien.ouvrir(p);
 }
 $('back').onclick = G.retour;
 
@@ -355,7 +374,7 @@ function render() {
   document.querySelector('.counter').classList.toggle('lecture', !c);
   $('rows').textContent = n;
   $('rowsLbl').textContent = mot(n, 'rang') + (s && s.but ? ' sur ' + s.but : '');
-  renderMotif(motifDe(cur)); renderSections(s);
+  renderMotif(motifDe(cur)); renderSections(s); renderAvancement();
   renderTime();
 }
 /* L'étiquette sous le compteur, pour un projet sans sections (sinon c'est écrit dans la liste). Rien tant qu'il n'y a pas de motif. Sans « rangs par motif », les répétitions avancent à la main. */
@@ -723,8 +742,19 @@ function renderRavelry() {
   a.hidden = !r.url;
   if (r.url) { a.href = r.url; a.textContent = 'Voir sur Ravelry ↗'; }
 }
+/* Avancement choisi à la main, ou calculé avec les rangs prévus de chaque section. */
+function renderAvancement() { const v = lien.val(cur, 'av'); $('avancement').textContent = v == null ? 'À remplir' : v + ' %'; }
+/* Sous les trois onglets : où en est le lien avec Ravelry. Les flèches tournent pendant l'échange, ici et à côté du titre : l'une des deux est toujours sous les yeux. */
+function renderLigne() { const l = lien.ligne(cur); if (renderLigne.vu !== l.html || !$('ravLigne').innerHTML) $('ravLigne').innerHTML = renderLigne.vu = l.html; $('ravLigne').disabled = l.tourne; $('ravTourne').hidden = !l.tourne; }
+function renderDesc() {
+  const d = cur.desc;
+  $('desc').textContent = d || 'Raconte ton projet : tes modifications, la taille choisie, tes conseils pour la prochaine fois…'; $('desc').classList.toggle('vide', !d);
+  $('descModif').textContent = d ? 'Modifier' : 'Écrire la description'; $('descRetour').hidden = !cur.descAvant;
+}
 function renderInfos() {
   const r = cur.ravelry;
+  $('statut').textContent = STATUTS[cur.statut]; renderAvancement(); renderLigne();
+  for (const k of ['debut', 'fin']) { $(k).value = cur[k]; $(k + 'Txt').textContent = cur[k] ? new Date(cur[k] + 'T12:00').toLocaleDateString('fr-FR', {day: 'numeric', month: 'short', year: 'numeric'}) : 'À remplir'; }
   const lignes = [['Modèle', r.modele], ['Laine', (r.laines || []).join(' · ')], ['Aiguilles', r.aiguilles], ['Taille', r.taille]].filter(l => l[1]);
   $('ravInfos').hidden = !lignes.length;
   $('ravInfos').innerHTML = '<dl>' + lignes.map(([k, v]) => `<dt>${esc(k)}</dt><dd>${esc(v)}</dd>`).join('') + '</dl>';
@@ -743,7 +773,7 @@ async function editRavelry() {
     const m = u.pathname.match(/\/projects\/([^/]+)\/([^/]+)/);
     cur.ravelry = Object.assign(cur.ravelry, {url: u.href, user: m ? decodeURIComponent(m[1]) : '', permalink: m ? decodeURIComponent(m[2]) : ''});
   }
-  renderRavelry(); save(); toast(url ? 'Lien Ravelry enregistré' : 'Lien Ravelry enlevé', true);
+  renderRavelry(); renderLigne(); save(); toast(url ? 'Lien Ravelry enregistré' : 'Lien Ravelry enlevé', true);
 }
 
 /* Carte Ravelry du profil (les chiffres sont gardés sur le téléphone pour le hors ligne) */
@@ -802,6 +832,7 @@ function dateRav(d) {
   const m = String(d || '').match(/^(\d{4})[\/-](\d{1,2})[\/-](\d{1,2})/);
   return m ? new Date(+m[1], +m[2] - 1, +m[3]).toLocaleDateString('fr-FR', {day: 'numeric', month: 'short', year: 'numeric'}) : '';
 }
+/* `titre` : la question posée au-dessus de la liste. */
 async function ravChoisir(titre) {
   toast('Chargement de tes projets Ravelry…');
   let liste;
@@ -817,23 +848,6 @@ async function ravChoisir(titre) {
   const id = await ask({title: titre, html, buttons: [cancelBtn]});
   return id || null;
 }
-/* Copie les infos Ravelry dans un projet de l'appli (sans toucher aux compteurs). */
-async function ravRemplir(p, info, avecNotes) {
-  const ancien = p.ravelry.photo;
-  const {nom, notes, ...garde} = info;
-  /* Le statut suit Ravelry quand il a changé là-bas ; sinon on garde celui choisi ici. */
-  if (garde.statut && garde.statut !== p.ravelry.statut) p.statut = S.statutDe(garde.statut);
-  p.ravelry = Object.assign(p.ravelry, garde);
-  if (avecNotes && notes && !p.notes.some(n => n.ravelry)) {
-    p.notes.push({id: crypto.randomUUID ? crypto.randomUUID() : String(Date.now()), t: Date.now(), rang: p.rangs, texte: 'Notes Ravelry :\n' + notes, ravelry: true});
-  }
-  if (info.photo && info.photo !== ancien && !(await S.listPhotos(p.id)).length) {
-    const b = await R.photo(info.photo);
-    const ok = b && await shrink(b, true);   // on ne garde que ce qui s'ouvre vraiment comme une image
-    if (ok) await S.addPhoto(p.id, ok);
-  }
-  await S.saveProjet(p);
-}
 /* Import groupé : les projets Ravelry absents du carnet, rangés par statut et cochés d'avance. */
 async function ravImporter() {
   toast('Chargement de tes projets Ravelry…');
@@ -844,7 +858,7 @@ async function ravImporter() {
   $('toast').classList.remove('on');
   if (!liste.length) return toast(total ? 'Tous tes projets Ravelry sont déjà dans ton carnet' : 'Aucun projet sur ton compte Ravelry');
   const groupes = Object.keys(STATUTS).map(k => [k, liste.filter(p => S.statutDe(p.status_name) === k)]).filter(g => g[1].length);
-  feuille(`<h2>Importer de Ravelry</h2><p>Décoche ce que tu ne veux pas dans ton carnet.</p>${groupes.map(([k, ps]) => C.titreGroupe(PLURIEL[k], ps.length, `data-tout="${k}"`) + C.choix(ps.map(p => {
+  feuille(`<h2>Quels projets souhaites-tu importer ?</h2>${groupes.map(([k, ps]) => C.titreGroupe(PLURIEL[k], ps.length, `data-tout="${k}"`) + C.choix(ps.map(p => {
     const ph = p.first_photo && (p.first_photo.square_url || p.first_photo.small_url), d = dateRav(p.started);
     return C.ligneCase(`value="${esc(p.id)}" data-k="${k}"`, p.name, C.vignette(ph ? `<img src="${esc(ph)}" alt="" loading="lazy">` : PELOTE) + C.texteCarte(p.name, d && 'Commencé le ' + d));
   }))).join('')}<div class="btns ibas"><button id="iOk" class="big primary"></button></div>`);
@@ -852,44 +866,44 @@ async function ravImporter() {
   const du = k => cases.filter(i => i.dataset.k === k);
   const maj = () => {
     const n = cases.filter(i => i.checked).length;
-    b.disabled = !n; b.textContent = n ? `Importer ${n} ${mot(n, 'projet')}` : 'Rien à importer';
+    b.disabled = !n; b.textContent = 'Continuer';
     touts.forEach(t => C.cocherTout(t, du(t.dataset.tout)));
   };
   cases.forEach(i => { i.onchange = maj; });
   touts.forEach(t => { t.onchange = () => { du(t.dataset.tout).forEach(i => { i.checked = t.checked; }); maj(); }; });
   maj();
-  b.onclick = async () => {
-    if (navigator.onLine === false) return toast('Il faut du réseau pour importer');
-    const ids = cases.filter(i => i.checked).map(i => i.value), file = ids.slice(), venus = [];
-    let fait = 0, erreur = null;
-    [...cases, ...touts].forEach(i => { i.disabled = true; }); b.disabled = true; b.textContent = `Import… 0 sur ${ids.length}`;
-    /* Trois à la fois, pour ne pas bousculer Ravelry. Un projet raté reste « à importer ». */
-    await Promise.all([1, 2, 3].map(async () => {
-      for (let id; (id = file.shift());) {
-        try {
-          const info = await R.projet(id), p = S.nouveauProjet(info.nom || info.modele || 'Projet Ravelry');
-          await ravRemplir(p, info, true); venus.push(p);
-        } catch (e) { erreur = e; if (e.code === 'cle' || e.code === 'reseau') file.length = 0; }
-        b.textContent = `Import… ${++fait} sur ${ids.length}`;
-      }
-    }));
-    if (venus.length) S.persist();
-    fermerFeuille();
-    if (!venus.length) return ravErreur(erreur);
-    /* On montre ce qui vient d'arriver : le filtre du statut importé, ou tout s'il y en a plusieurs. */
-    const st = new Set(venus.map(p => p.statut)); pFiltre = st.size === 1 ? [...st][0] : ''; pDemande = $('pCherche').value = '';
-    await showList();
-    toast(erreur ? `${venus.length} ${mot(venus.length, 'importé')} sur ${ids.length}, relance pour le reste` : `${venus.length} ${mot(venus.length, 'projet')} ${mot(venus.length, 'importé')}`, !erreur);
+  b.onclick = () => {
+    const ids = cases.filter(i => i.checked).map(i => i.value), n = ids.length, nom = m => (m === 'import' ? 'Importer ' : 'Importer et synchroniser ') + n + ' ' + mot(n, 'projet');
+    let mode = 'import';
+    feuille(`<h2>Importer ou synchroniser ?</h2><p>Tu pourras changer ce choix plus tard, pour chaque projet.</p>${C.unSeul(lien.MODES, mode, 'Importer ou synchroniser')}<div class="btns"><button id="iFin" class="big primary">${nom(mode)}</button></div>`);
+    const f = $('iFin'); C.brancherUnSeul($('dlgBody'), m => { mode = m; f.textContent = nom(m); });
+    f.onclick = () => importerTout(ids, mode, f);
   };
 }
-async function ravRelier() {
-  const id = await ravChoisir('Relier à un projet Ravelry');
-  if (!id) return;
-  try { toast('Chargement…'); await ravRemplir(cur, await R.projet(id), true); open(cur.id); toast('Projet relié à Ravelry', true); } catch (e) { ravErreur(e); }
+async function importerTout(ids, mode, b) {
+  if (navigator.onLine === false) return toast('Une connexion internet est nécessaire.');
+  const file = ids.slice(), venus = []; let fait = 0, erreur = null;
+  $('dlgBody').querySelectorAll('button').forEach(i => { i.disabled = true; }); b.textContent = `Import… 0 sur ${ids.length}`;
+  /* Trois à la fois, pour ne pas bousculer Ravelry. Un projet raté reste « à importer ». */
+  await Promise.all([1, 2, 3].map(async () => {
+    for (let id; (id = file.shift());) {
+      try { venus.push(await lien.importer(id, mode)); }
+      catch (e) { erreur = e; if (e.code === 'cle' || e.code === 'reseau') file.length = 0; }
+      b.textContent = `Import… ${++fait} sur ${ids.length}`;
+    }
+  }));
+  if (venus.length) S.persist();
+  if (b.isConnected) fermerFeuille();
+  if (!venus.length) return ravErreur(erreur);
+  /* On montre ce qui vient d'arriver : le filtre du statut importé, ou tout s'il y en a plusieurs. */
+  const st = new Set(venus.map(p => p.statut)); pFiltre = st.size === 1 ? [...st][0] : ''; pDemande = $('pCherche').value = '';
+  await showList();
+  toast(erreur ? `${venus.length} ${mot(venus.length, 'importé')} sur ${ids.length}, relance pour le reste` : `${venus.length} ${mot(venus.length, 'projet')} ${mot(venus.length, mode === 'import' ? 'importé' : 'synchronisé')}`, !erreur);
 }
-async function ravMaj() {
-  try { toast('Mise à jour…'); await ravRemplir(cur, await R.projet(cur.ravelry.id), false); open(cur.id); toast('Infos Ravelry à jour', true); } catch (e) { ravErreur(e); }
-}
+/* Le lien d'un projet avec Ravelry : tout est dans lien.js. redessiner(true) recharge aussi les photos. */
+const lien = window.creerLien({ouvert: () => vue === 'projet' ? cur : null, etat: renderLigne, reduire: shrink, connecter: ravConnecter, ravErreur, listeProjets: ravChoisir,
+  redessiner(photos) { if (!cur) return; $('title').textContent = cur.nom; renderRavelry(); renderInfos(); renderDesc(); renderNotes(); if (photos) loadPhotos(); }});
+$('ravLigne').onclick = () => { if (lien.ligne(cur).reessayer) lien.synchroniser(cur.id, {demande: true}); else lien.reglages(cur, editRavelry); };
 $('ravBtn').onclick = () => R.connecte() ? ravImporter() : ravConnecter();
 $('ravOut').onclick = async () => {
   if (await ask({title: 'Se déconnecter de Ravelry ?', text: 'Les projets et les laines déjà importés restent dans ton carnet de tricot.', buttons: [{label: 'Se déconnecter', value: true, cls: 'danger'}, cancelBtn]})) {
@@ -902,57 +916,77 @@ $('statut').onclick = async () => {
   const c = await ask({title: 'Où en est ce projet ?', buttons: Object.entries(STATUTS).map(([k, t]) => ({label: t, value: k, cls: k === cur.statut ? 'coche' : ''}))});
   if (!c || c === cur.statut) return;
   if (c !== 'encours' && cur.temps.depuis) $('timeBtn').onclick();   // un projet arrêté ne garde pas son chrono en marche
-  cur.statut = c; $('statut').textContent = STATUTS[c]; pFiltre = 'encours'; await save();
+  cur.statut = c; if (c === 'fini') cur.avancement = 100;
+  renderInfos(); pFiltre = 'encours'; await save();
 };
+
+/* ---------- Avancement, dates, description ---------- */
+$('avancement').onclick = () => {
+  const p = cur, auto = lien.selonRangs(p), v = lien.val(p, 'av'), depart = p.avancement == null && auto != null ? 'auto' : v == null ? 0 : v;
+  const t = [...Array(11).keys()].map(i => i * 10); if (v != null && !t.includes(v)) t.push(v);   // une valeur précise venue de Ravelry reste dans la liste
+  feuille(`<h2>Où en est ton projet ?</h2>${C.molette([...(auto == null ? [] : [['auto', `Selon mes rangs : ${auto} %`]]), ...t.sort((a, b) => a - b).map(n => [n, n + ' %'])], 'Avancement')}<div class="btns"><button id="avOk" class="big primary">Enregistrer</button></div>`);
+  const lire = C.brancherMolette(depart);
+  $('avOk').onclick = () => { const c = lire(), n = c === 'auto' ? null : +c; fermerFeuille(); if (n === p.avancement) return; p.avancement = n; renderInfos(); save(); };
+};
+for (const k of ['debut', 'fin']) {
+  $(k).onclick = e => { try { e.target.showPicker(); } catch (er) {} };   // sur ordinateur, toucher le texte n'ouvre pas le calendrier
+  $(k).onchange = e => {
+    const v = e.target.value; if (v === cur[k]) return;
+    cur[k] = v; renderInfos(); save();
+    if (cur.debut && cur.fin && cur.fin < cur.debut) toast('La date de fin est avant la date de début.');
+  };
+}
+$('descModif').onclick = () => {
+  const p = cur; feuille(`<h2>Description</h2>${lien.synchro(p) ? '<p>Elle sera aussi modifiée sur Ravelry.</p>' : ''}<textarea id="descTxt" rows="7" aria-label="Description"></textarea><div class="btns"><button id="descOk" class="big primary">Enregistrer</button></div>`);
+  $('descTxt').value = p.desc;
+  $('descOk').onclick = () => { const t = $('descTxt').value.trim(); fermerFeuille(); if (t === p.desc) return; lien.ecrireDesc(p, t); renderDesc(); save(); };
+};
+$('descRetour').onclick = async () => {
+  const p = cur, v = p.descAvant;
+  if (!await ask({title: 'Reprendre la version précédente ?', text: 'Elle remplacera la description actuelle.', html: `<dl class="relire"><div><dt>Version précédente</dt><dd>${esc(v.desc)}</dd></div></dl>`, buttons: [{label: 'Reprendre cette version', value: true, cls: 'primary'}, cancelBtn]})) return;
+  lien.ecrireDesc(p, v.desc, v.notes); renderDesc(); save(); toast('Version précédente reprise', true);
+};
+$('versDesc').onclick = () => lien.notesVersDesc(cur, () => { renderDesc(); save(); choisirTab('desc'); $('patron').scrollIntoView({behavior: M.calme() ? 'auto' : 'smooth', block: 'center'}); toast('Description mise à jour', true); });
 
 /* ---------- Menu du projet ---------- */
 $('menu').onclick = async () => {
   const a = await ask({title: cur.nom, buttons: [
     {label: 'Journal de tricot', value: 'journal'},
     {label: 'Renommer', value: 'nom'}, {label: 'Corriger le nombre de rangs', value: 'rangs'}, ...(!sectionDe(cur) || sectionDe(cur).type === 'motif' ? [{label: titreMotif(motifDe(cur)), value: 'motif'}] : []),
-    ...(R.pret && R.connecte() && cur.ravelry.id ? [{label: 'Mettre à jour depuis Ravelry', value: 'ravmaj'}] : []),
-    {label: cur.ravelry.url ? 'Modifier le lien Ravelry' : 'Relier à Ravelry', value: 'rav'},
+    ...(cur.ravelry.id && !lien.synchro(cur) ? [{label: 'Mettre à jour depuis Ravelry', value: 'ravmaj'}] : []), {label: cur.ravelry.id ? 'Lien avec Ravelry' : 'Ajouter à Ravelry', value: 'rav'},
     {label: 'Temps passé et journal', value: 'temps'}, {label: 'Supprimer le projet', value: 'del', cls: 'danger'}]});
   if (a === 'journal') showJournal();
-  else if (a === 'ravmaj') ravMaj();
+  else if (a === 'ravmaj') lien.synchroniser(cur.id, {demande: true});
   else if (a === 'motif') reglerMotif(motifDe(cur));
-  else if (a === 'rav') {
-    if (!R.pret || !R.connecte()) return editRavelry();
-    const c = await ask({title: 'Relier à Ravelry', buttons: [{label: 'Choisir dans mes projets Ravelry', value: 'liste', cls: 'primary'}, {label: 'Coller un lien', value: 'lien'}, cancelBtn]});
-    if (c === 'liste') ravRelier(); else if (c === 'lien') editRavelry();
-  }
+  else if (a === 'rav') lien.reglages(cur, editRavelry);
   else if (a === 'nom') {
     const r = await ask({title: 'Renommer', fields: [{label: 'Nom du projet', value: cur.nom}], buttons: [{label: 'Enregistrer', value: true, cls: 'primary'}, cancelBtn]});
     if (r && r[0].trim()) { cur.nom = r[0].trim(); $('title').textContent = cur.nom; save(); }
   } else if (a === 'rangs') {
     const c = compteurDe(cur), s = c === cur ? null : c, r = await ask({title: s ? 'Nombre de rangs : ' + court(titreSection(s)) : 'Nombre de rangs', fields: [{label: 'Rang actuel', type: 'number', value: (s || cur).rangs}], buttons: [{label: 'Enregistrer', value: true, cls: 'primary'}, cancelBtn]});
     if (r) { if (s) corrigerRangs(s, nombre(r[0])); else cur.rangs = nombre(r[0]); render(); save(); }
-  } else if (a === 'temps') { showTemps(); } else if (a === 'del') {
-    if (await ask({title: 'Supprimer « ' + cur.nom + ' » ?', text: 'Le compteur, les notes et les photos de ce projet seront effacés pour de bon.', buttons: [{label: 'Supprimer', value: true, cls: 'danger'}, cancelBtn]})) {
-      await S.deleteProjet(cur.id); localStorage.setItem(MODIF, Date.now()); showList();
-    }
-  }
+  } else if (a === 'temps') showTemps(); else if (a === 'del') supprimerProjet(cur);
 };
 
-/* ---------- Onglets ---------- */
-function tab(photos) {
-  $('tabNotes').classList.toggle('on', !photos); $('tabPhotos').classList.toggle('on', photos);
-  $('tabNotes').setAttribute('aria-selected', !photos); $('tabPhotos').setAttribute('aria-selected', photos);
-  $('notesPane').hidden = photos; $('photosPane').hidden = !photos;
+/* ---------- Onglets des détails du patron ---------- */
+const VOLETS = {infos: ['tabInfos', 'infosPane'], desc: ['tabDesc', 'descPane'], photos: ['tabPhotos', 'photosPane']};
+let volet = 'infos';
+function tab(v) {
+  volet = v;
+  for (const [k, [t, p]] of Object.entries(VOLETS)) { $(t).classList.toggle('on', k === v); $(t).setAttribute('aria-selected', k === v); $(p).hidden = k !== v; }
 }
-const choisirTab = photos => {
-  const avant = $('tabPhotos').classList.contains('on'); if (avant === photos) return;
-  tab(photos);
-  M.etiquette($(photos ? 'tabNotes' : 'tabPhotos'), $(photos ? 'tabPhotos' : 'tabNotes'));
-  M.arrive($(photos ? 'photosPane' : 'notesPane'), photos ? 14 : -14);
-};
-$('tabNotes').onclick = () => choisirTab(false);
-$('tabPhotos').onclick = () => choisirTab(true);
+function choisirTab(v) {
+  const avant = volet, ordre = Object.keys(VOLETS); if (avant === v) return;
+  tab(v);
+  M.etiquette($(VOLETS[avant][0]), $(VOLETS[v][0]));
+  M.arrive($(VOLETS[v][1]), ordre.indexOf(v) > ordre.indexOf(avant) ? 14 : -14);
+}
+for (const [k, [t]] of Object.entries(VOLETS)) $(t).onclick = () => choisirTab(k);
 
 /* ---------- Notes ---------- */
 function renderNotes() {
   $('notes').innerHTML = cur.notes.slice().reverse().map(n => `<li><div class="t"><span>${esc(fmtDate(n.t))} · ${n.section ? esc(n.section) + ', ' : ''}rang ${n.rang}</span><button data-id="${esc(n.id)}">effacer</button></div><p>${esc(n.texte)}</p></li>`).join('');
-  $('journalBtn').hidden = cur.notes.length === 0;
+  $('journalBtn').hidden = $('versDesc').hidden = cur.notes.length === 0;
 }
 $('noteForm').onsubmit = e => {
   e.preventDefault();
@@ -972,13 +1006,15 @@ $('notes').onclick = async e => {
 function journal(p) {
   const L = [], trait = '━━━━━━━━━━━━━━━━━━';
   L.push('🧶 ' + p.nom.toUpperCase(), 'Journal de tricot', trait);
-  L.push('Commencé le ' + fmtJour(p.cree));
+  L.push('Commencé le ' + fmtJour(p.debut ? p.debut + 'T12:00' : p.cree));
+  if (p.fin) L.push('Terminé le ' + fmtJour(p.fin + 'T12:00'));
   L.push('Rangs tricotés : ' + p.rangs);
   const ms = elapsed(p); if (ms >= 60000) L.push('Temps de tricot : ' + fmtDur(ms));
   const leMotif = m => !aMotif(m) ? '' : m.total && m.rep > m.total ? 'répétitions terminées' : 'répétition ' + m.rep + (m.total ? ' sur ' + m.total : '') + (m.parMotif ? ` · ${m.parMotif} ${mot(m.parMotif, 'rang')} à chaque fois` : '');
   if (p.sections.length) for (const s of p.sections) L.push(`${s.fait ? '✓' : '•'} ${aCompteur(s) ? titreSection(s) : [s.nom, s.mot].filter(Boolean).join(' · ')}${aCompteur(s) ? ` : ${s.rangs} ${mot(s.rangs, 'rang')}${s.but ? ' sur ' + s.but : ''}` : ''}${[aCompteur(s) && sousTitre(s), aCompteur(s) && s.mot, aMotif(s.motif) && leMotif(s.motif)].filter(Boolean).map(t => ' · ' + t).join('')}`);
   else if (aMotif(p.motif)) L.push('Rangs à répéter : ' + leMotif(p.motif));
   if (p.ravelry.url) L.push('Ravelry : ' + p.ravelry.url);
+  if (p.desc) L.push(trait, p.desc);
   L.push(trait);
   const notes = p.notes.slice().sort((a, b) => a.t - b.t);
   if (!notes.length) L.push('', '(pas encore de notes)');
@@ -1005,11 +1041,12 @@ $('journalBtn').onclick = showJournal;
 /* ---------- Photos ---------- */
 async function loadPhotos() {
   urls.forEach(u => URL.revokeObjectURL(u)); urls = [];
-  photoList = await S.listPhotos(cur.id);
-  $('photos').innerHTML = photoList.map((ph, i) => { const u = URL.createObjectURL(ph.blob); urls.push(u); return `<button data-i="${i}" aria-label="Voir la photo"><img src="${u}" alt=""></button>`; }).join('');
+  const p = cur; photoList = await S.listPhotos(p.id); if (cur !== p) return;
+  const la = photoList.length ? '' : p.ravelry.photo;   // rien sur le téléphone : la photo de Ravelry, à regarder seulement
+  $('photos').innerHTML = photoList.map((ph, i) => { const u = URL.createObjectURL(ph.blob); urls.push(u); return `<button data-i="${i}" aria-label="Voir la photo"><img src="${u}" alt="">${ph.ravelry ? C.pastille() : ''}</button>`; }).join('') + (la ? `<button data-la aria-label="Voir la photo de Ravelry"><img src="${esc(la)}" alt="">${C.pastille()}</button>` : '');
   /* Une photo qui ne s'ouvre pas reste visible (et supprimable) sous forme de case « Photo illisible ». */
   $('photos').querySelectorAll('img').forEach(im => { im.onerror = () => { im.parentNode.classList.add('casse'); im.replaceWith(Object.assign(document.createElement('span'), {textContent: 'Photo illisible'})); }; });
-  $('noPhotos').hidden = photoList.length > 0;
+  $('noPhotos').hidden = photoList.length > 0 || !!la;
 }
 /* Réduit une image ; avec strict, renvoie null si ce n'est pas une image lisible. */
 function shrink(file, strict, max = 1600) {
@@ -1031,22 +1068,43 @@ $('photoInput').onchange = async e => {
   const files = [...e.target.files]; e.target.value = '';
   if (!files.length) return;
   toast('Enregistrement…');
-  for (const f of files) await S.addPhoto(cur.id, await shrink(f));
-  S.persist(); await save(); await loadPhotos(); toast(files.length > 1 ? files.length + ' photos ajoutées' : 'Photo ajoutée', true);
+  const p = cur, venues = []; for (const f of files) venues.push(await S.addPhoto(p.id, await shrink(f)));
+  S.persist(); await S.saveProjet(p); if (cur === p) await loadPhotos();
+  toast(files.length > 1 ? files.length + ' photos ajoutées' : 'Photo ajoutée', true);
+  if (cur !== p || !p.ravelry.id || !R.connecte() || navigator.onLine === false || !$('dlg').hidden) return;
+  const n = venues.length;
+  if (await ask({title: n > 1 ? `Ajouter aussi ces ${n} photos sur Ravelry ?` : 'Ajouter aussi cette photo sur Ravelry ?', text: 'Les autres membres pourront peut-être la voir, selon tes réglages.'.replace('la voir', n > 1 ? 'les voir' : 'la voir'),
+    buttons: [{label: 'Ajouter sur Ravelry', value: true, cls: 'primary'}, {label: 'Conserver seulement dans mon carnet', value: false}]})) await photosVersRavelry(p, venues);
 };
+/* Une photo à la fois, seulement quand on le demande. */
+let envoiPhotos = false;
+async function photosVersRavelry(p, liste) {
+  if (envoiPhotos) return toast('Un envoi est déjà en cours');
+  envoiPhotos = true; let n = 0, code = '';
+  toast('Envoi vers Ravelry…', false, true);
+  for (const ph of liste) try { await R.photoProjet(p.ravelry.id, ph.blob); await S.savePhoto({...ph, ravelry: true}); n++; } catch (e) { code = e.photo || 'P0'; }
+  envoiPhotos = false;
+  if (cur === p) await loadPhotos();
+  toast(n === liste.length ? (n > 1 ? n + ' photos ajoutées sur Ravelry' : 'Photo ajoutée sur Ravelry') : `${liste.length - n > 1 ? 'Des photos ne sont pas parties' : 'La photo n\'est pas partie'} sur Ravelry (code ${code}). Elle${liste.length - n > 1 ? 's sont conservées' : ' est conservée'} dans ton carnet.`, n === liste.length);
+}
 let viewing = null;
 $('photos').onclick = e => {
   const b = e.target.closest('button'); if (!b) return;
-  viewing = photoList[+b.dataset.i];
+  viewing = 'la' in b.dataset ? null : photoList[+b.dataset.i];
+  $('viewerDel').hidden = !viewing; $('viewerRav').hidden = !viewing || !!viewing.ravelry || !cur.ravelry.id || !R.connecte();
   const im = b.querySelector('img');
   $('viewerImg').hidden = !im; $('viewerImg').src = im ? im.src : '';
   $('viewerMsg').hidden = !!im;
   $('viewer').hidden = false;
 };
 $('viewerClose').onclick = () => { $('viewer').hidden = true; viewing = null; };
+$('viewerRav').onclick = () => {
+  if (navigator.onLine === false) return toast('Une connexion internet est nécessaire.');
+  const ph = viewing; $('viewerClose').onclick(); if (ph) photosVersRavelry(cur, [ph]);
+};
 $('viewerDel').onclick = async () => {
   if (!viewing) return;
-  if (!await ask({title: 'Supprimer cette photo ?', text: 'Elle sera effacée de ce téléphone.', buttons: [{label: 'Supprimer', value: true, cls: 'danger'}, cancelBtn]})) return;
+  if (!await ask({title: 'Supprimer cette photo ?', text: viewing.ravelry ? 'Elle sera supprimée de ton carnet et conservée sur Ravelry.' : 'Elle sera définitivement supprimée de ton carnet.', buttons: [{label: 'Supprimer', value: true, cls: 'danger'}, cancelBtn]})) return;
   try {
     await S.deletePhoto(viewing.id); localStorage.setItem(MODIF, Date.now()); $('viewer').hidden = true; viewing = null; await loadPhotos();
   } catch (e) { toast('La photo n\'a pas pu être supprimée'); }
@@ -1286,5 +1344,5 @@ noterVisite();
 R.finirConnexion().then(u => { if (u) { toast('Compte Ravelry connecté : ' + u, true); showProfil().then(() => majProfilRavelry(true)); } }, e => { toast(e.message); showList(); });
 (h ? open(h, h === repris.id ? repris.y || 0 : 0).catch(() => showList()) : Promise.resolve((Object.values(ECRANS).find(e => e.adresse && e.adresse === location.hash) || ONGLETS.liste).ouvrir(0))).then(leverRideau).then(() => verifierOublis()).then(() => setTimeout(peutRappeler, 1500)).catch(() => { leverRideau(); $('empty').hidden = false; $('empty').textContent = 'Le stockage de ce navigateur est indisponible (navigation privée ?).'; });
 keepAwake();
-R.entretenir().then(() => { if (vue === 'profil' && !R.connecte()) renderRavCard(null); });
+R.entretenir().then(() => { if (vue === 'profil' && !R.connecte()) renderRavCard(null); return lien.rattraper(); });
 }
