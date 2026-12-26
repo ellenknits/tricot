@@ -459,6 +459,8 @@ async function reglerMotif(m) {
 }
 
 /* ---------- Sections : un seul niveau, dans l'ordre où on les tricote ---------- */
+const compte = s => s.but ? s.rangs + ' / ' + s.but : s.rangs ? s.rangs + ' ' + mot(s.rangs, 'rang') : '';
+/* Trois zones par ligne : le rond coche, le milieu passe à cette section, les rangs et la flèche ouvrent sa fiche. Appui long : on la déplace. */
 function renderSections(s) {
   $('secIci').hidden = $('sections').hidden = !s; $('decouper').hidden = !!s;
   if (!s) return;
@@ -468,7 +470,7 @@ function renderSections(s) {
   $('secListe').innerHTML = cur.sections.map(x => {
     const id = esc(x.id), ici = x === s, etat = x.fait ? 'fait' : ici ? 'on' : '';
     return `<li class="swipe ${etat}">${C.actions([{nom: 'Modifier', ico: 'modifier', attrs: `data-mod="${id}"`}, {nom: 'Dupliquer', ico: 'dupliquer', attrs: `data-dup="${id}"`}, {nom: 'Supprimer', ico: 'supprimer', attrs: `data-sup="${id}"`}])}
-      <div class="sligne"><button class="cocher" data-coche="${id}" role="checkbox" aria-checked="${!!x.fait}" aria-label="${esc(titreSection(x))}, terminée"><i class="rond" aria-hidden="true"></i></button><button class="sfiche ouvre" data-mod="${id}"${ici ? ' aria-current="step"' : ''}><b>${esc(aCompteur(x) ? titreSection(x) : court(titreSection(x)))}${sousLigne(x, ici) ? `<span>${esc(sousLigne(x, ici))}</span>` : ''}</b><small>${x.but ? x.rangs + ' / ' + x.but : x.rangs ? x.rangs + ' ' + mot(x.rangs, 'rang') : ''}</small></button>
+      <div class="sligne"><button class="cocher" data-coche="${id}" role="checkbox" aria-checked="${!!x.fait}" aria-label="${esc(titreSection(x))}, terminée"><i class="rond" aria-hidden="true"></i></button><button class="aller" data-aller="${id}"${ici ? ' aria-current="step"' : ''}><b>${esc(aCompteur(x) ? titreSection(x) : court(titreSection(x)))}${sousLigne(x, ici) ? `<span>${esc(sousLigne(x, ici))}</span>` : ''}</b></button><button class="sfiche ouvre" data-mod="${id}" aria-label="${esc(`Modifier ${titreSection(x)}${compte(x) && ', ' + compte(x)}`)}"><small>${compte(x)}</small></button>
       ${ici && x.type === 'motif' && aMotif(x.motif) && !x.motif.parMotif ? '<div class="alamain"><button class="big" data-rep="-1">−1 répétition</button><button class="big" data-rep="1">+1 répétition</button></div>' : ''}</div></li>`;
   }).join('');
 }
@@ -483,7 +485,7 @@ function finirSection(s) {
 }
 /* Une fin connue : un nombre de rangs ou de répétitions. Sinon (mesure, mailles, texte…), c'est la personne qui décide. */
 const finConnue = s => s.type === 'motif' ? !!(s.motif.total || s.but) : s.type === 'rangs' && !!s.but;
-/* « Tricoter cette section », dans sa fiche. Passer à celle d'après coche celle qu'on quitte, si sa fin n'est pas connue. */
+/* Toucher le milieu d'une ligne : on tricote cette section. Passer à celle d'après coche celle qu'on quitte, si sa fin n'est pas connue. */
 function allerSection(s) {
   const L = cur.sections, d = sectionDe(cur), de = L.indexOf(d), a = L.indexOf(s);
   if (a === de + 1 && !finConnue(d) && (d.rangs > 0 || !aCompteur(d))) d.fait = true;
@@ -499,9 +501,10 @@ function cocherSection(s) {
 $('secListe').onclick = e => {
   const b = e.target.closest('button'); if (!b) return;
   if (b.dataset.rep) { if (!G.fermerCarte()) avancerRepetition(+b.dataset.rep); return; }   // à la main, sans « rangs à répéter »
-  const {coche, mod, dup, sup} = b.dataset, s = cur.sections.find(x => x.id === (coche || mod || dup || sup));
+  const {aller, coche, mod, dup, sup} = b.dataset, s = cur.sections.find(x => x.id === (aller || coche || mod || dup || sup));
   if (G.fermerCarte() && !b.closest('.actions')) return;   // un toucher referme la ligne ouverte
-  if (mod) feuilleSection(s); else if (dup) dupliquerSection(s); else if (sup) supprimerSection(s); else cocherSection(s);
+  if (mod) feuilleSection(s); else if (dup) dupliquerSection(s); else if (sup) supprimerSection(s); else if (coche) cocherSection(s);
+  else if (s !== sectionDe(cur) || s.fait) allerSection(s);
 };
 
 C.reordonner($('secListe'), (de, a) => { const L = cur.sections; L.splice(a, 0, ...L.splice(de, 1)); render(); save(); });
@@ -544,7 +547,6 @@ function feuilleSection(s, type = s.type) {
   const reprise = !reprend ? '' : `Elle reprend ${cur.rangs > 1 ? `tes ${cur.rangs} rangs` : 'ton premier rang'}${avecMotif ? ' et ta répétition en cours' : ''}.${aMotif(cur.motif) && !avecMotif ? ' Pour continuer aussi ta répétition, choisis plutôt « Répétition ».' : ''}`;
   C.feuille(`${s ? '' : '<button type="button" id="secRetour" class="lretour">‹ Retour</button>'}<h2>${s ? 'Modifier la section' : TYPES[type].nom}</h2>${reprise ? `<p>${reprise}</p>` : ''}
     <form id="secForm" novalidate>
-      ${s && (s !== sectionDe(cur) || s.fait) ? `<button type="button" id="secTricoter" class="big">${s.fait ? 'Reprendre' : 'Tricoter'} cette section</button>` : ''}
       ${champ('secChamp', 'Nom (facultatif)', x.nom, 'type="text" placeholder="ex. Manche gauche"')}
       ${reglages}
       ${type === 'texte' ? '' : champ('secRetenir', 'À retenir (facultatif)', x.mot, 'type="text" placeholder="ex. changer d\'aiguilles"')}
@@ -561,8 +563,6 @@ function feuilleSection(s, type = s.type) {
     };
     $('secForm').oninput = calcul; calcul();
   }
-  let tricoter = false;
-  if ($('secTricoter')) $('secTricoter').onclick = () => { tricoter = true; $('secForm').requestSubmit(); tricoter = false; };   // ce qu'on vient de modifier est enregistré aussi
   $('secForm').onsubmit = e => {
     e.preventDefault();
     const manque = (id, texte) => { $(id).focus(); toast(texte); };
@@ -581,7 +581,6 @@ function feuilleSection(s, type = s.type) {
     if (s) s.fait = terminee;
     if (!s) { cur.sections.push(x); if (cur.sections.length === 1) cur.section = x.id; }
     C.fermer();
-    if (tricoter) return allerSection(s);
     if (vientDeFinir && s === sectionDe(cur)) return finirAlaMain(s);
     render(); save();
     if (!s) toast('Section ajoutée', true);
