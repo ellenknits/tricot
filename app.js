@@ -1119,7 +1119,7 @@ async function detailStats() {
     <h3>Aujourd’hui</h3>${cases([[fmtDur(tempsDepuis(projets, +jour)), 'de tricot'], rangs(auj.r), [auj.o, mot(auj.o, 'visite')]])}
     <h3>Ces 7 derniers jours</h3>${cases([[fmtDur(tempsDepuis(projets, +sem)), 'de tricot'], rangs(somme(sept, d => d.r || 0)), [sept.length, mot(sept.length, 'jour') + ' de tricot']])}
     ${tri.length ? `<h3>${T ? 'Temps' : 'Rangs'} par projet</h3>${C.barres(tri.map(x => ({...x, dire: dire(x.v)})))}` : ''}
-    ${statuts.length ? `<h3>Où en sont mes projets</h3>${C.parts(statuts.map(([k, v]) => ({nom: STATUTS[k], v, dire: v, couleur: `var(--part-${k})`})))}` : ''}
+    ${statuts.length ? `<h3>Où en sont mes projets</h3>${C.barres(statuts.map(([k, v]) => ({nom: STATUTS[k], v, dire: `${v} ${mot(v, 'projet')}`})))}` : ''}
     <div class="btns" style="margin-top:22px"><button id="dFermer" class="big">Fermer</button></div>`);
   $('dFermer').onclick = fermerFeuille;
 }
