@@ -6,6 +6,7 @@ const {$, esc, mot, toast, ask, cancelBtn, feuille, fermerFeuille} = C;
 const chiffre = (id, n, m, suite = '') => { $(id).textContent = n; $(id).nextElementSibling.textContent = mot(n, m) + suite; };
 const M = window.Mouvement;   // animations et petite sensation dans la main
 const S = window.Store;   // toute la lecture/écriture passe par store.js
+const U = window.Unites;   // cm ou inches, grammes ou métrage
 
 /* ---------- Mise en forme ---------- */
 const fmtTime = ms => { const s = Math.floor(ms / 1000); return `${Math.floor(s / 3600)}:${String(Math.floor(s / 60) % 60).padStart(2, '0')}:${String(s % 60).padStart(2, '0')}`; };
@@ -371,7 +372,7 @@ const dire = n => n == null ? '' : String(n).replace('.', ',');
 function objectif(s) {
   const m = s.motif;
   return s.type === 'motif' ? (m.parMotif && m.total ? `${m.parMotif} ${mot(m.parMotif, 'rang')}, ${m.total} fois` : m.parMotif ? `${m.parMotif} ${mot(m.parMotif, 'rang')} à répéter` : m.total ? `${m.total} ${mot(m.total, 'répétition')}` : 'Répétition')
-    : s.type === 'mesure' ? `Jusqu'à ${dire(s.cible)} cm` : s.type === 'mailles' ? `Jusqu'à ${s.cible} ${mot(s.cible, 'maille')}`
+    : s.type === 'mesure' ? `Jusqu'à ${U.longueur(s.cible)}` : s.type === 'mailles' ? `Jusqu'à ${s.cible} ${mot(s.cible, 'maille')}`
     : s.type === 'texte' ? s.mot.split('\n')[0] : s.but ? `${s.but} ${mot(s.but, 'rang')}` : 'Rangs';
 }
 const titreSection = s => s.nom || objectif(s);
@@ -537,7 +538,7 @@ function feuilleSection(s, type = s.type) {
   const reglages = {
     rangs: rangsAFaire,
     motif: () => `<div class="duo">${chiffre('secPar', 'Rangs à répéter', m.parMotif, 'ex. 8')}${chiffre('secFois', 'Nombre de fois', m.total, 'ex. 10')}</div><p id="secCalcul" class="hint" aria-live="polite"></p>${x.but ? rangsAFaire() : ''}${s ? champ('secRep', 'Répétition en cours', m.rep, 'type="number" inputmode="numeric" min="1"') : ''}`,
-    mesure: () => champ('secCible', 'Jusqu\'à combien de centimètres ?', dire(x.cible), 'type="text" inputmode="decimal" placeholder="ex. 38"'),
+    mesure: () => champ('secCible', `Jusqu'à combien ${U.pouces() ? 'd\'inches' : 'de centimètres'} ?`, U.nbLongueur(x.cible), `type="text" ${U.pouces() ? '' : 'inputmode="decimal"'} placeholder="ex. ${U.pouces() ? '15 3/4' : '38'}"`),
     mailles: () => chiffre('secCible', 'Jusqu\'à combien de mailles ?', x.cible, 'ex. 96'),
     texte: () => `<label for="secRetenir">Consigne</label><textarea id="secRetenir" rows="4" placeholder="ex. Mettre les mailles des manches en attente">${esc(x.mot)}</textarea>`,
   }[type]();
@@ -563,7 +564,8 @@ function feuilleSection(s, type = s.type) {
   $('secForm').onsubmit = e => {
     e.preventDefault();
     const manque = (id, texte) => { $(id).focus(); toast(texte); };
-    const cible = type === 'mesure' ? parseFloat(lire('secCible').replace(',', '.')) || 0 : nombre(lire('secCible'));
+    /* Longueur non retouchée : on garde la valeur exacte, sans l'arrondi de l'affichage. */
+    const cible = type === 'mesure' ? (x.cible && lire('secCible') === U.nbLongueur(x.cible) ? x.cible : U.enCm(lire('secCible')) || 0) : nombre(lire('secCible'));
     const par = nombre(lire('secPar')), total = nombre(lire('secFois'));
     if (type === 'motif' && !s && !par && !total) return manque('secPar', 'Indique les rangs à répéter');
     if (type === 'mesure' && !(cible > 0)) return manque('secCible', 'Indique une longueur');
@@ -1243,14 +1245,22 @@ async function showProfil(y = 0) {
   majProfilRavelry();
 }
 
-/* Clair, sombre ou comme le téléphone. Le choix est gardé et appliqué par window.Apparence (index.html). */
-const APPARENCES = {clair: ['Clair', 'Même la nuit.'], sombre: ['Sombre', 'Même en plein jour.'], auto: ['Automatique', 'Comme ton téléphone.']};
-function montrerApparence() { [$('apparenceNom').textContent, $('apparenceTxt').textContent] = APPARENCES[window.Apparence.lire()]; }
+/* Préférences : chaque ligne dit le réglage en cours, « Changer » ouvre les choix. L'apparence est gardée et appliquée par window.Apparence (index.html), les unités par unites.js. */
+const APPARENCES = {clair: ['Clair', 'Toujours claire'], sombre: ['Sombre', 'Toujours sombre'], auto: ['Automatique', 'Comme ton téléphone']};
+const uniteLaine = () => ({poids: 'En grammes', metrage: U.pouces() ? 'En yards' : 'En mètres'});
+const MESURES = {cm: 'Centimètres et mètres', in: 'Inches et yards'};
+function montrerPreferences() {
+  const u = U.choix();
+  $('laineTxt').textContent = uniteLaine()[u.laine]; $('mesuresTxt').textContent = MESURES[u.mesures]; $('apparenceTxt').textContent = APPARENCES[window.Apparence.lire()][1];
+}
+const choisirParmi = (title, noms, ici) => ask({title, buttons: Object.entries(noms).map(([k, t]) => ({label: t, value: k, cls: k === ici ? 'coche' : ''}))});
+$('uniteLaine').onclick = async () => { const c = await choisirParmi('Comment compter ta laine ?', uniteLaine(), U.choix().laine); if (c) { U.choisir('laine', c); montrerPreferences(); } };
+$('uniteMesures').onclick = async () => { const c = await choisirParmi('Quelles unités préfères-tu ?', MESURES, U.choix().mesures); if (c) { U.choisir('mesures', c); montrerPreferences(); } };
 $('apparence').onclick = async () => {
-  const c = await ask({title: 'Quelle apparence ?', buttons: Object.entries(APPARENCES).map(([k, [t]]) => ({label: t, value: k, cls: k === window.Apparence.lire() ? 'coche' : ''}))});
-  if (c) { window.Apparence.choisir(c); montrerApparence(); }
+  const c = await choisirParmi('Quelle apparence ?', Object.fromEntries(Object.entries(APPARENCES).map(([k, [t]]) => [k, t])), window.Apparence.lire());
+  if (c) { window.Apparence.choisir(c); montrerPreferences(); }
 };
-montrerApparence();
+montrerPreferences();
 
 /* ---------- Sauvegarde : iCloud Drive sur iPhone/Mac, Google Drive sur Android, sinon fichier ---------- */
 const appareil = (() => {
