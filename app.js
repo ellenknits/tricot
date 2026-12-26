@@ -215,6 +215,7 @@ $('moment').onclick = () => { if (!G.fermerCarte()) open(enCeMoment().id); };
 $('projects').onclick = async e => {
   const b = e.target.closest('button'); if (!b) return;
   if (b.dataset.ren) { G.fermerCarte(); return renommer(b.dataset.ren); }
+  if (b.dataset.dup) { G.fermerCarte(); return dupliquer(b.dataset.dup); }
   if (b.dataset.del) { G.fermerCarte(); return supprimer(b.dataset.del); }
   if (G.fermerCarte()) return;   // un toucher referme la carte ouverte
   open(b.dataset.id);
@@ -223,6 +224,23 @@ async function renommer(id) {
   const p = await S.getProjet(id); if (!p) return;
   const r = await ask({title: 'Renommer', fields: [{label: 'Nom du projet', value: p.nom}], buttons: [{label: 'Enregistrer', value: true, cls: 'primary'}, cancelBtn]});
   if (r && r[0].trim()) { p.nom = r[0].trim(); await S.saveProjet(p); lien.change(p); showList(); }
+}
+/* Le même projet, à tricoter une deuxième fois : modèle, laines, description et sections, mais ni rangs, ni temps, ni notes, ni photos.
+ * La copie n'est pas reliée à Ravelry. */
+async function dupliquer(id) {
+  const p = await S.getProjet(id); if (!p) return;
+  const base = p.nom.replace(/ \d{1,2}$/, ''), numero = x => x.nom === base ? 1 : x.nom.startsWith(base + ' ') && /^\d{1,2}$/.test(x.nom.slice(base.length + 1)) ? +x.nom.slice(base.length + 1) : 0;
+  const q = S.nouveauProjet(`${base} ${Math.max(1, ...(await S.listProjets()).map(numero)) + 1}`), r = p.ravelry;
+  const motif = m => ({total: m.total, parMotif: m.parMotif});
+  q.desc = p.desc; q.motif = Object.assign(q.motif, motif(p.motif));
+  q.sections = p.sections.map(s => S.nouvelleSection({type: s.type, nom: s.nom, but: s.but, cible: s.cible, mot: s.mot, motif: motif(s.motif)}));
+  q.section = q.sections.length ? q.sections[0].id : null;
+  Object.assign(q.ravelry, {modele: r.modele, laines: [...(r.laines || [])], aiguilles: r.aiguilles, taille: r.taille});
+  /* Juste sous l'original : le projet « En ce moment » reste le même. */
+  if (p.statut === 'encours') q.maj = p.maj - 1;
+  await S.saveProjet(q, true); localStorage.setItem(MODIF, Date.now());
+  if (pFiltre) pFiltre = 'encours';
+  await showList(window.scrollY); toast('Projet dupliqué', true);
 }
 async function supprimer(id) {
   const p = await S.getProjet(id); if (!p) return;

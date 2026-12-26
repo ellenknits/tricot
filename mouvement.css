@@ -11,8 +11,12 @@
 .plus:active{translate:3px 3px;box-shadow:1px 1px 0 var(--trait)}
 /* 2. Se tasse */
 .pcard,.addcard,.moment,.bilan,.filtres button,.lphoto,.tabbar button,.choix :is(button,label),.familles button{transition:scale .22s var(--doux-mvt)}
+.swipe:not(.tire,.ouvert) .actions{transition:opacity 0s .34s}
 .swipe>:not(.actions){transition:transform .34s var(--doux-mvt),scale .22s var(--doux-mvt)}
 :is(:not(.swipe)>.pcard,.swipe:not(.tire) .pcard,.addcard,.moment,.bilan:not(:has(.link[hidden])),.choix :is(button,label)):active{scale:.98}
+/* Une carte montre alors son ombre pleine, à droite et en bas */
+:is(:not(.swipe)>.pcard,.swipe:not(.tire) .pcard,.moment,.bilan:not(:has(.link[hidden]))):active{box-shadow:var(--ombre)}
+.swipe:not(.tire,.ouvert):has(>.pcard:active){overflow:visible}
 .filtres button:active,.tabbar button:active,.familles button:active{scale:.95}
 .lgrille button:active .lphoto{scale:.96}
 /* Une ligne soulevée suit le doigt, les autres s'écartent (reordonner, composants.js) */
