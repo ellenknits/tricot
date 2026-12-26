@@ -1,7 +1,7 @@
 /*
  * « Que tricoter avec cette laine ? » : les patrons Ravelry faisables avec la longueur disponible.
  * app.js crée la page avec window.creerPatrons(outils) ; laines.js l'ouvre depuis la fiche d'une laine ; le réseau passe par ravelry.js.
- * La recherche part de la longueur seule. Tout le reste (type d'ouvrage, langue, ordre, épaisseur…) est un choix de la feuille « Filtres ».
+ * La recherche part de la longueur seule. Le reste (type d'ouvrage, langue, épaisseur…) se choisit dans la feuille « Filtres », et l'ordre avec « Ranger par ».
  */
 'use strict';
 window.creerPatrons = ({montrer, visible, connecter}) => {
@@ -10,9 +10,9 @@ const {$, esc, mot, toast, feuille, fermerFeuille} = C;
 
 /* ---------- Filtres ----------
  * cle : le critère de Ravelry ; choix : [mot affiché, valeur chez Ravelry]. Plusieurs mots d'un même groupe : l'un ou l'autre.
- * Deux groupes peuvent partager un critère (pa) : il faut alors les deux. `un` : un seul choix, toujours présent. */
-const ORDRE = {nom: 'Ranger par', cle: 'sort', un: true, choix: [['Les plus tricotés', 'projects'], ['Populaires en ce moment', 'recently-popular'], ['Les plus récents', 'date']]};
-const DEPART = ORDRE.choix[0][1];
+ * Deux groupes peuvent partager un critère (pa) : il faut alors les deux. */
+const ORDRES = [['projects', 'popularité'], ['recently-popular', 'tendance'], ['date', 'nouveauté']];   // « projects » : le nombre de fois où le patron a été tricoté
+const DEPART = ORDRES[0][0];
 const FILTRES = [
   {nom: 'Type d\'ouvrage', cle: 'pc', choix: [['Pull', 'pullover'], ['Gilet', 'cardigan'], ['Débardeur', 'vest'], ['Haut léger', 'tops'], ['Bonnet', 'hat'], ['Écharpe', 'scarf|cowl'], ['Châle', 'shawl-wrap'], ['Chaussettes', 'socks'], ['Gants et moufles', 'mittens|gloves|fingerless'], ['Couverture', 'blanket']]},
   {nom: 'Pour qui', cle: 'fit', choix: [['Adulte', 'adult'], ['Enfant', 'child'], ['Bébé', 'baby']]},
@@ -37,7 +37,7 @@ const long = m => `${nb(U.metresAffiches(m))}\u00a0${U.pouces() ? 'yd' : 'm'}`;
 const disponible = l => l.grammes && U.densite(l) ? l.grammes * U.densite(l) : l.pelotes && l.metrage ? l.pelotes * l.metrage : 0;
 async function ouvrir(l) {
   laine = l; metres = disponible(l); epaisseur = ''; choix = new Set(); ordre = DEPART;
-  fermerFeuille(); montrer();
+  $('patrons').innerHTML = ''; fermerFeuille(); montrer();
 }
 /* Longueur inconnue : Ravelry la connaît peut-être, sinon on la demande. */
 async function preparer(n) {
@@ -88,7 +88,9 @@ async function afficher() {
   if (!laine) return;
   if (!R.connecte()) return sansCompte();
   if (navigator.onLine === false) return erreur({code: 'reseau'});
-  $('patrons').innerHTML = '<p class="lvide" role="status">Recherche des patrons…</p>';
+  /* Un filtre ou un ordre vient de changer : la barre reste en place, seule la liste se vide. */
+  if ($('pListe')) { guetteur.disconnect(); $('pListe').innerHTML = ''; $('pSuite').textContent = 'Recherche des patrons…'; }
+  else $('patrons').innerHTML = '<p class="lvide" role="status">Recherche des patrons…</p>';
   try {
     if (!metres || !epaisseur) await preparer(n);
     if (n !== tour) return;
@@ -115,10 +117,10 @@ const photo = p => p.photo ? `<img src="${esc(p.photo)}#passage" alt="" loading=
 const carte = p => `<li><button data-id="${p.id}"><span class="lphoto cliche">${photo(p)}</span><strong>${esc(p.nom)}</strong><span class="li">${esc(p.de)}</span><span class="li assez">${assez(p)}</span>${window.Mouvement.marque}</button></li>`;
 function dessiner(neufs) {
   if (page === 1) {
-    const n = choix.size + (ordre !== DEPART);
-    $('patrons').innerHTML = `<p class="pdepart">Avec tes ${long(metres)} de ${esc(laine.nom)}</p>
-      <div class="pbarre"><div><strong aria-live="polite">${nb(total)} ${mot(total, 'patron')}</strong><span>${esc(ORDRE.choix.find(x => x[1] === ordre)[0])}${ordre === 'recently-popular' ? '' : ' d\'abord'}</span></div><button id="pFiltrer" class="big">Filtres${n ? ` (${n})` : ''}</button></div>
+    $('patrons').innerHTML = `<p class="pdepart" aria-live="polite"><strong>${nb(total)} ${mot(total, 'patron')}</strong> avec tes ${long(metres)} de ${esc(laine.nom)}</p>
+      <div class="ranger pbarre"><button id="pFiltrer" class="big">Filtres${choix.size ? ` (${choix.size})` : ''}</button><label>Ranger par <select id="pOrdre">${ORDRES.map(([v, n]) => `<option value="${v}"${v === ordre ? ' selected' : ''}>${n}</option>`).join('')}</select></label></div>
       <ul id="pListe" class="lgrille deux"></ul><p id="pSuite" class="lvide" role="status"></p>`;
+    $('pOrdre').onchange = () => { ordre = $('pOrdre').value; afficher(); };
     $('pFiltrer').onclick = filtrer;
     $('pListe').onclick = e => { const b = e.target.closest('[data-id]'); if (b) fiche(liste.find(p => String(p.id) === b.dataset.id)); };
     guetteur.disconnect(); guetteur.observe($('pSuite'));
@@ -144,32 +146,31 @@ document.addEventListener('error', e => { if (e.target.tagName === 'IMG' && e.ta
 
 /* ---------- La feuille des filtres ---------- */
 function filtrer() {
-  const c = new Set(choix); let o = ordre, essai = 0, minuteur;
+  const c = new Set(choix); let essai = 0, minuteur;
   const mots = (g, i) => `<h3>${esc(g.nom)}</h3><div class="mots" role="group" aria-label="${esc(g.nom)}">${g.choix.map(([n, v]) => `<button type="button" data-g="${i}" data-v="${esc(v)}">${esc(n)}</button>`).join('')}</div>`;
-  feuille(`<h2>Filtres</h2>${mots(ORDRE, 'ordre')}${groupes().map(mots).join('')}<div class="btns pvoir"><button id="pVoir" class="big primary"><span></span></button><button id="pZero" class="link">Retirer les filtres</button></div>`);
+  feuille(`<h2>Filtres</h2>${groupes().map(mots).join('')}<div class="btns pvoir"><button id="pVoir" class="big primary"><span></span></button><button id="pZero" class="link">Retirer les filtres</button></div>`);
   const boutons = [...document.querySelectorAll('#dlgBody .mots button')];
   const etat = n => { $('pVoir').disabled = n === 0; $('pVoir').firstElementChild.textContent = n === 0 ? 'Aucun patron' : n == null ? 'Voir les patrons' : n === 1 ? 'Voir le patron' : `Voir les ${nb(n)} patrons`; };
-  const pareil = () => o === ordre && c.size === choix.size && [...c].every(x => choix.has(x));
-  function maj(change) {
-    boutons.forEach(b => b.setAttribute('aria-pressed', b.dataset.g === 'ordre' ? b.dataset.v === o : c.has(b.dataset.g + ':' + b.dataset.v)));
+  const pareil = () => c.size === choix.size && [...c].every(x => choix.has(x));
+  function maj() {
+    boutons.forEach(b => b.setAttribute('aria-pressed', c.has(b.dataset.g + ':' + b.dataset.v)));
     $('pZero').hidden = !c.size;
     clearTimeout(minuteur); const n = ++essai;
     if (pareil()) return etat(total);
-    if (!change) return;
     etat(null);
     /* Le nombre suit chaque choix. S'il ne vient pas, le bouton marche quand même. */
-    minuteur = setTimeout(() => R.patrons(metres, criteres(c, o), 1, 1, true).then(r => { if (n === essai && $('pVoir')) etat(r.total); }, () => {}), 350);
+    minuteur = setTimeout(() => R.patrons(metres, criteres(c, ordre), 1, 1, true).then(r => { if (n === essai && $('pVoir')) etat(r.total); }, () => {}), 350);
   }
   boutons.forEach(b => { b.onclick = () => {
-    const {g, v} = b.dataset, k = g + ':' + v, range = g === 'ordre';
-    if (range) o = v; else if (!c.delete(k)) c.add(k);
-    maj(!range);
+    const k = b.dataset.g + ':' + b.dataset.v;
+    if (!c.delete(k)) c.add(k);
+    maj();
   }; });
-  $('pZero').onclick = () => { c.clear(); maj(true); };
+  $('pZero').onclick = () => { c.clear(); maj(); };
   $('pVoir').onclick = () => {
     const rien = pareil(); clearTimeout(minuteur); essai++;
     fermerFeuille(); if (rien) return;
-    choix = c; ordre = o; window.scrollTo(0, 0); afficher();
+    choix = c; window.scrollTo(0, 0); afficher();
   };
   maj();
 }
