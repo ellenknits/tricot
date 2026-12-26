@@ -385,6 +385,9 @@ function avancement(m) {
 }
 /* Dans la liste, sous le nom : où en est la répétition commencée, sinon l'objectif (sauf pour des rangs, écrits à droite). */
 const sousLigne = (s, ici) => s.type === 'motif' && !s.fait && (ici || s.rangs > 0) && aMotif(s.motif) ? avancement(s.motif) : sousTitre(s);
+/* Rangs prévus : ceux qu'on a écrits, sinon rangs à répéter × nombre de fois. 0 sans fin connue, ou si une répétition a déjà
+ * plus de rangs que prévu (ceux comptés avant de découper le projet, par exemple) : « 72 / 32 » n'apprendrait rien. */
+const rangsPrevus = s => { const t = s.type === 'motif' ? s.motif.parMotif * s.motif.total : 0; return s.but || (s.rangs <= t ? t : 0); };
 /* L'objectif, quand le nom ne le dit pas. */
 const sousTitre = s => s.nom && s.type !== 'rangs' ? objectif(s) : '';
 const titreMotif = m => aMotif(m) ? 'Régler la répétition' : 'Ajouter une répétition';
@@ -394,7 +397,7 @@ function render() {
   const s = sectionDe(cur), c = compteurDe(cur), n = c ? c.rangs : 0;
   document.querySelector('.counter').classList.toggle('lecture', !c);
   $('rows').textContent = n;
-  $('rowsLbl').textContent = mot(n, 'rang') + (s && s.but ? ' sur ' + s.but : '');
+  $('rowsLbl').textContent = mot(n, 'rang') + (s && rangsPrevus(s) ? ' sur ' + rangsPrevus(s) : '');
   renderMotif(motifDe(cur)); renderSections(s); renderAvancement();
   renderTime();
 }
@@ -460,7 +463,7 @@ async function reglerMotif(m) {
 }
 
 /* ---------- Sections : un seul niveau, dans l'ordre où on les tricote ---------- */
-const compte = s => s.but ? s.rangs + ' / ' + s.but : s.rangs ? s.rangs + ' ' + mot(s.rangs, 'rang') : '';
+const compte = s => rangsPrevus(s) ? s.rangs + ' / ' + rangsPrevus(s) : s.rangs ? s.rangs + ' ' + mot(s.rangs, 'rang') : '';
 /* Trois zones par ligne : le rond coche, le milieu passe à cette section, les rangs et la flèche ouvrent sa fiche. Appui long : on la déplace. */
 function renderSections(s) {
   $('secIci').hidden = $('sections').hidden = !s; $('decouper').hidden = !!s;
@@ -1047,7 +1050,7 @@ function journal(p) {
   L.push('Rangs tricotés : ' + p.rangs);
   const ms = elapsed(p); if (ms >= 60000) L.push('Temps de tricot : ' + fmtDur(ms));
   const leMotif = m => !aMotif(m) ? '' : m.total && m.rep > m.total ? 'répétitions terminées' : 'répétition ' + m.rep + (m.total ? ' sur ' + m.total : '') + (m.parMotif ? ` · ${m.parMotif} ${mot(m.parMotif, 'rang')} à chaque fois` : '');
-  if (p.sections.length) for (const s of p.sections) L.push(`${s.fait ? '✓' : '•'} ${aCompteur(s) ? titreSection(s) : [s.nom, s.mot].filter(Boolean).join(' · ')}${aCompteur(s) ? ` : ${s.rangs} ${mot(s.rangs, 'rang')}${s.but ? ' sur ' + s.but : ''}` : ''}${[aCompteur(s) && sousTitre(s), aCompteur(s) && s.mot, aMotif(s.motif) && leMotif(s.motif)].filter(Boolean).map(t => ' · ' + t).join('')}`);
+  if (p.sections.length) for (const s of p.sections) L.push(`${s.fait ? '✓' : '•'} ${aCompteur(s) ? titreSection(s) : [s.nom, s.mot].filter(Boolean).join(' · ')}${aCompteur(s) ? ` : ${s.rangs} ${mot(s.rangs, 'rang')}${rangsPrevus(s) ? ' sur ' + rangsPrevus(s) : ''}` : ''}${[aCompteur(s) && sousTitre(s), aCompteur(s) && s.mot, aMotif(s.motif) && leMotif(s.motif)].filter(Boolean).map(t => ' · ' + t).join('')}`);
   else if (aMotif(p.motif)) L.push('Rangs à répéter : ' + leMotif(p.motif));
   if (p.ravelry.url) L.push('Ravelry : ' + p.ravelry.url);
   if (p.desc) L.push(trait, p.desc);
