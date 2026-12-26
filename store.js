@@ -24,6 +24,8 @@
  *   ravelry:{url,id,user,permalink, modele,laines[],aiguilles,taille,statut,photo,maj,
  *     mode:'import'|'synchro', base:{…} dernière version commune, avant:{…} ce que le dernier envoi a remplacé, vu, alerte, erreur} } (lien.js)
  *   ravelry.id = id du projet sur Ravelry quand il a été importé ou relié par l'API (ravelry.js).
+ *   patron = {id, nom} du modèle, taille, aiguilles (details-projet.js).
+ *   debut, fin peuvent être 'AAAA-MM' : Ravelry ne connaît parfois que le mois.
  *   laines = la laine du projet, avec la quantité utilisée (laine-projet.js) ; ravelry.laines : la même en texte, pour les anciennes versions.
  * Forme d'une photo : { id, projet, t, blob, ravelry } (projet = id d'un projet ou d'une laine ; ravelry = cette photo est aussi sur Ravelry)
  * Forme d'une laine : { id, nom, marque, couleur, famille (Bleu, Rose…), pelotes, grammes, parPelote, bain, notes,
@@ -38,6 +40,8 @@ function statutDe(nom) {
   const k = String(nom || '').toLowerCase();
   return k.includes('finish') ? 'fini' : k.includes('hibernat') ? 'pause' : k.includes('frog') ? 'detricote' : 'encours';
 }
+/* Des tailles d'aiguilles en un seul texte, de la plus fine à la plus grosse, sans doublon : « 3,5 mm, 4 mm ». */
+const aiguilles = t => [...new Set(t.map(x => String(x).trim().replace('.', ',')).filter(Boolean))].sort((a, b) => parseFloat(a.replace(',', '.')) - parseFloat(b.replace(',', '.'))).join(', ');
 const nouveauMotif = m => Object.assign({rep: 1, total: 0, parMotif: 0, ligne: 1}, m);
 /* Sans type (sections créées avant les types) : « motif » si elle en a un, sinon « rangs ». Tout le reste est gardé tel quel. */
 const nouvelleSection = infos => {
@@ -46,6 +50,8 @@ const nouvelleSection = infos => {
   return s;
 };
 /* Complète un projet ancien avec les champs ajoutés depuis (sans rien perdre). */
+/* Le modèle en un seul texte, pour le comparer avec Ravelry. */
+const patronTexte = m => m.nom ? `${m.id || ''}|${m.nom}` : '';
 function normalize(p) {
   p.motif = nouveauMotif(p.motif);
   p.sections = (Array.isArray(p.sections) ? p.sections : []).map(nouvelleSection);
@@ -57,6 +63,9 @@ function normalize(p) {
     p.temps.journal = p.temps.total > 0 ? [{id: 'avant', debut: p.cree || Date.now(), fin: null, ms: p.temps.total, manuel: true, avant: true}] : [];
   }
   p.ravelry = Object.assign({url: '', id: null, user: '', permalink: '', modele: '', laines: [], aiguilles: '', taille: '', statut: '', photo: '', maj: null}, p.ravelry);
+  /* Avant, le modèle, la taille et les aiguilles étaient seulement recopiés de Ravelry. */
+  const ancien = !p.patron, rav = p.ravelry;
+  if (ancien) { p.patron = {id: null, nom: rav.modele || ''}; p.taille = rav.taille || ''; p.aiguilles = aiguilles(String(rav.aiguilles || '').split(', ')); }
   if (!Array.isArray(p.laines)) p.laines = p.ravelry.laines.map(nom => ({nom, ...(p.ravelry.id ? {ancien: true} : {})}));
   p.rangs = p.rangs || 0;
   if (p.desc == null) {
@@ -69,6 +78,7 @@ function normalize(p) {
   if (p.ravelry.id && !p.ravelry.mode) p.ravelry.mode = 'import';
   p.statut = p.statut || statutDe(p.ravelry.statut);
   if (p.ravelry.id && !p.ravelry.base) p.ravelry.base = {...(p.ravelry.statut ? {statut: statutDe(p.ravelry.statut)} : {}), ...(p.desc ? {desc: p.desc} : {})};
+  if (ancien && rav.id) Object.assign(rav.base, {patron: patronTexte(p.patron), taille: p.taille, aiguilles: p.aiguilles});
   return p;
 }
 function nouveauProjet(nom) {
@@ -135,7 +145,7 @@ function localAdapter() {
 function makeStore(a) {
   const toData = b => new Promise(r => { const f = new FileReader(); f.onload = () => r(f.result); f.readAsDataURL(b); });
   return {
-    nouveauProjet, nouvelleSection, nouvelleLaine, statutDe,
+    nouveauProjet, nouvelleSection, nouvelleLaine, statutDe, aiguilles, patronTexte,
     async listProjets() { return (await a.listProjets()).map(normalize).sort((x, y) => y.maj - x.maj); },
     async getProjet(id) { const p = await a.getProjet(id); return p ? normalize(p) : null; },
     /* `discret` : la date de modification ne bouge pas. enVol ne vit qu'à l'écran. */

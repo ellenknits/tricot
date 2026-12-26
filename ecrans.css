@@ -92,13 +92,15 @@
 .sheet textarea{min-height:150px}
 .sheet .lchanger{margin-bottom:20px}
 .lienplus{margin-top:16px}
-.lstatut,.infos dt{font:italic 500 15px/1.35 var(--titre);color:var(--encre-douce)}
+.lstatut{font:italic 500 15px/1.35 var(--titre);color:var(--encre-douce)}
 .lstatut .statut{font-family:var(--texte);font-style:normal;color:var(--encre)}
-.infos dl{margin:0;display:grid;grid-template-columns:auto 1fr;gap:4px 12px;font-size:15px}
-.infos dd{margin:0;font-weight:500;overflow-wrap:anywhere}
-#ravInfos:not([hidden]){margin-top:12px;padding-top:10px;border-top:var(--filet)}
 .ravlink{display:block;min-height:var(--touche);line-height:var(--touche);color:var(--lien);font-size:15px;font-weight:600;text-decoration:underline wavy;text-decoration-thickness:var(--souligne);text-underline-offset:4px}
-#ravInfos:not([hidden])+.ravlink{margin:10px 0 -10px;border-top:var(--filet)}
+.plaines+.ravlink{margin:10px 0 -10px;border-top:var(--filet)}
+#patronNom,#aiguilles{display:block;max-width:68%;padding-right:26px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+:is(#patronNom,#aiguilles)::after{position:absolute;top:11px;right:11px}
+.tailles{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-bottom:18px}
+.tailles button{min-height:var(--touche);border:var(--bord);border-radius:var(--r);background:var(--carte);color:var(--encre);font-size:15px;font-weight:600}
+.tailles [aria-pressed=true]{background:var(--ici);color:var(--sur-clair);box-shadow:var(--ombre)}
 /* La laine du projet */
 .plaines{margin-top:12px}
 .plaines ul{list-style:none;margin:4px 0 0;padding:0}

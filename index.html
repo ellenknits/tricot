@@ -190,9 +190,11 @@ window.Apparence = (() => {
           <div class="lstatut"><span id="avLbl">Avancement</span><button id="avancement" class="statut" aria-labelledby="avLbl avancement"></button></div>
           <div class="lstatut"><span>Commencé le</span><label class="statut datebtn"><span id="debutTxt"></span><input id="debut" type="date" aria-label="Date de début"></label></div>
           <div class="lstatut"><span>Terminé le</span><label class="statut datebtn"><span id="finTxt"></span><input id="fin" type="date" aria-label="Date de fin"></label></div>
+          <div class="lstatut"><span id="patronLbl">Modèle</span><button id="patronNom" class="statut" aria-labelledby="patronLbl patronNom"></button></div>
+          <div class="lstatut"><span id="tailleLbl">Taille</span><button id="taille" class="statut" aria-labelledby="tailleLbl taille"></button></div>
+          <div class="lstatut"><span id="aigLbl">Aiguilles</span><button id="aiguilles" class="statut" aria-labelledby="aigLbl aiguilles"></button></div>
         </div>
         <div id="pLaines" class="plaines"></div>
-        <div id="ravInfos"></div>
         <a id="ravLink" class="ravlink" target="_blank" rel="noopener" hidden></a>
       </section>
       <section id="descPane" role="tabpanel" hidden>
@@ -261,6 +263,7 @@ window.Apparence = (() => {
 <script src="mouvement.js"></script>
 <script src="composants.js"></script>
 <script src="laines.js"></script>
+<script src="details-projet.js"></script>
 <script src="lien.js"></script>
 <script src="outils.js"></script>
 <script src="techniques.js"></script>

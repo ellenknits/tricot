@@ -195,7 +195,7 @@ function listerProjets() {
   $('pFiltres').innerHTML = C.filtres([...choix.map(k => ({v: k, nom: PLURIEL[k], n: nb(k)})), {v: '', nom: 'Tous', n: projetsVus.length}], pFiltre);
   const mots = plat(pDemande).split(/\s+/).filter(Boolean), tri = $('pTri').value;
   /* Une recherche regarde dans tous les projets, quel que soit le filtre. */
-  const v = projetsVus.filter(p => mots.length ? mots.every(x => plat([p.nom, p.ravelry.modele, ...p.laines.flatMap(l => [l.nom, l.couleur || ''])].join(' ')).includes(x)) : !pFiltre || p.statut === pFiltre);
+  const v = projetsVus.filter(p => mots.length ? mots.every(x => plat([p.nom, p.patron.nom, ...p.laines.flatMap(l => [l.nom, l.couleur || ''])].join(' ')).includes(x)) : !pFiltre || p.statut === pFiltre);
   v.sort(tri === 'nom' ? (a, b) => a.nom.localeCompare(b.nom, 'fr') : tri === 'temps' ? (a, b) => elapsed(b) - elapsed(a) : (a, b) => (b.maj || 0) - (a.maj || 0));
   $('pCompte').textContent = v.length + ' ' + mot(v.length, 'projet');
   $('pVide').hidden = v.length > 0 || !projetsVus.length; $('pVide').textContent = 'Aucun projet ne correspond.';
@@ -235,7 +235,7 @@ async function dupliquer(id) {
   q.desc = p.desc; q.motif = Object.assign(q.motif, motif(p.motif));
   q.sections = p.sections.map(s => S.nouvelleSection({type: s.type, nom: s.nom, but: s.but, cible: s.cible, mot: s.mot, motif: motif(s.motif)}));
   q.section = q.sections.length ? q.sections[0].id : null;
-  Object.assign(q.ravelry, {modele: r.modele, aiguilles: r.aiguilles, taille: r.taille});
+  Object.assign(q.ravelry, {modele: r.modele, aiguilles: r.aiguilles, taille: r.taille}); Object.assign(q, {patron: {...p.patron}, taille: p.taille, aiguilles: p.aiguilles});
   q.laines = p.laines.map(({pack, ancien, ...l}) => l);
   /* Juste sous l'original : le projet « En ce moment » reste le même. */
   if (p.statut === 'encours') q.maj = p.maj - 1;
@@ -770,13 +770,12 @@ function renderDesc() {
   $('desc').textContent = d || 'Raconte ton projet : tes modifications, la taille choisie, tes conseils pour la prochaine fois…'; $('desc').classList.toggle('vide', !d);
   $('descModif').textContent = d ? 'Modifier la description' : 'Écrire la description'; $('descRetour').hidden = !cur.descAvant;
 }
+/* Ravelry ne connaît parfois que le mois : on n'invente pas de jour. */
+const fmtDateProjet = (d, mois = 'short') => new Date(d.slice(0, 7) + (d.slice(7) || '-01') + 'T12:00').toLocaleDateString('fr-FR', {...(d.length > 7 ? {day: 'numeric'} : {}), month: mois, year: 'numeric'});
 function renderInfos() {
-  const r = cur.ravelry;
   $('statut').textContent = STATUTS[cur.statut]; renderAvancement(); renderLigne();
-  for (const k of ['debut', 'fin']) { $(k).value = cur[k]; $(k + 'Txt').textContent = cur[k] ? new Date(cur[k] + 'T12:00').toLocaleDateString('fr-FR', {day: 'numeric', month: 'short', year: 'numeric'}) : 'À remplir'; }
-  const lignes = [['Modèle', r.modele], ['Aiguilles', r.aiguilles], ['Taille', r.taille]].filter(l => l[1]);
-  $('ravInfos').hidden = !lignes.length;
-  $('ravInfos').innerHTML = '<dl>' + lignes.map(([k, v]) => `<dt>${esc(k)}</dt><dd>${esc(v)}</dd>`).join('') + '</dl>';
+  for (const k of ['debut', 'fin']) { $(k).value = cur[k]; $(k + 'Txt').textContent = cur[k] ? fmtDateProjet(cur[k]) : 'À remplir'; }
+  details.afficher(cur);
   ecranLaines.duProjet($('pLaines'), cur);
 }
 async function editRavelry() {
@@ -953,7 +952,7 @@ for (const k of ['debut', 'fin']) {
   $(k).onchange = e => {
     const v = e.target.value; if (v === cur[k]) return;
     cur[k] = v; renderInfos(); save();
-    if (cur.debut && cur.fin && cur.fin < cur.debut) toast('La date de fin est avant la date de début.');
+    if (cur.debut && cur.fin && cur.fin.slice(0, Math.min(cur.fin.length, cur.debut.length)) < cur.debut.slice(0, Math.min(cur.fin.length, cur.debut.length))) toast('La date de fin est avant la date de début.');
   };
 }
 $('descModif').onclick = () => {
@@ -1033,8 +1032,8 @@ $('notes').onclick = e => {
 function journal(p) {
   const L = [], trait = '━━━━━━━━━━━━━━━━━━';
   L.push('🧶 ' + p.nom.toUpperCase(), 'Journal de tricot', trait);
-  L.push('Commencé le ' + fmtJour(p.debut ? p.debut + 'T12:00' : p.cree));
-  if (p.fin) L.push('Terminé le ' + fmtJour(p.fin + 'T12:00'));
+  L.push('Commencé le ' + (p.debut ? fmtDateProjet(p.debut, 'long') : fmtJour(p.cree)));
+  if (p.fin) L.push('Terminé le ' + fmtDateProjet(p.fin, 'long'));
   L.push('Rangs tricotés : ' + p.rangs);
   const ms = elapsed(p); if (ms >= 60000) L.push('Temps de tricot : ' + fmtDur(ms));
   const leMotif = m => !aMotif(m) ? '' : m.total && m.rep > m.total ? 'répétitions terminées' : 'répétition ' + m.rep + (m.total ? ' sur ' + m.total : '') + (m.parMotif ? ` · ${m.parMotif} ${mot(m.parMotif, 'rang')} à chaque fois` : '');
@@ -1220,6 +1219,8 @@ $('bilan').onclick = () => { if (!G.fermerCarte()) detailStats(); };   // toute 
 const ecranLaines = window.creerLaines({reduire: shrink, connecter: ravConnecter, ravErreur,
   noterModif: () => localStorage.setItem(MODIF, Date.now()), visible: () => vue === 'laines',
   projetChange(p) { if (cur === p) save(); else S.saveProjet(p).then(() => lien.change(p)); }, versStash: () => { $('navLaines').click(); $('lAjouter').click(); }});
+const details = window.creerDetails({chercher: ecranLaines.recherche, change(p) { if (cur === p) { renderInfos(); save(); } else S.saveProjet(p).then(() => lien.change(p)); }});
+$('patronNom').onclick = () => details.patron(cur); $('taille').onclick = () => details.taille(cur); $('aiguilles').onclick = () => details.aiguilles(cur);
 async function showLaines(y = 0, force) {
   entete('laines');
   await ecranLaines.afficher(force === true);
