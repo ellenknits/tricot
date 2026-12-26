@@ -11,11 +11,11 @@
  */
 'use strict';
 window.creerLien = ({ouvert, redessiner, etat, reduire, connecter, ravErreur, listeProjets}) => {
-const S = window.Store, R = window.Ravelry, C = window.Composants, M = window.Mouvement;
+const S = window.Store, R = window.Ravelry, C = window.Composants, M = window.Mouvement, L = window.LaineProjet;
 const {$, esc, mot, toast, ask, feuille, fermerFeuille, cancelBtn} = C;
 const STATUTS = {encours: 'En cours', pause: 'En pause', fini: 'Terminé', detricote: 'Détricoté'};
-const CHAMPS = {nom: 'Nom', statut: 'Statut', av: 'Avancement', debut: 'Date de début', fin: 'Date de fin', desc: 'Description'};
-const LE = {nom: 'le nom', statut: 'le statut', av: 'l’avancement', debut: 'la date de début', fin: 'la date de fin', desc: 'la description'};
+const CHAMPS = {nom: 'Nom', statut: 'Statut', av: 'Avancement', debut: 'Date de début', fin: 'Date de fin', laine: 'Laine', desc: 'Description'};
+const LE = {nom: 'le nom', statut: 'le statut', av: 'l’avancement', debut: 'la date de début', fin: 'la date de fin', laine: 'la laine', desc: 'la description'};
 const CLES = Object.keys(CHAMPS), PLUS_TARD = {label: 'Décider plus tard', value: false};
 const RELIRE = 10 * 60000;   // on ne redemande pas à Ravelry à chaque ouverture d'un projet
 const rien = v => v == null || v === '';
@@ -32,13 +32,15 @@ function selonRangs(p) {
   return Math.floor(fait / total * 10) * 10;
 }
 /* L'avancement choisi à la main passe avant celui des rangs. */
-const val = (p, k) => k === 'av' ? (p.avancement != null ? p.avancement : selonRangs(p)) : p[k];
-const poser = (p, k, v) => { if (k === 'av') p.avancement = v; else if (k === 'desc') ecrireDesc(p, v); else p[k] = v; };
+const val = (p, k) => k === 'av' ? (p.avancement != null ? p.avancement : selonRangs(p)) : k === 'laine' ? L.ecrire(p.laines) : p[k];
+const poser = (p, k, v) => { if (k === 'av') p.avancement = v; else if (k === 'desc') ecrireDesc(p, v); else if (k === 'laine') p.laines = L.prendre(p.laines, v); else p[k] = v; };
 const jour = v => new Date(v + 'T12:00').toLocaleDateString('fr-FR', {day: 'numeric', month: 'long', year: 'numeric'});
-const dire = (k, v) => rien(v) ? {desc: 'Aucune description', av: 'Non rempli'}[k] || 'Aucune date' : k === 'statut' ? STATUTS[v] : k === 'av' ? v + ' %' : k === 'debut' || k === 'fin' ? jour(v) : v;
+const dire = (k, v) => rien(v) ? {desc: 'Aucune description', av: 'Non rempli', laine: 'Aucune laine'}[k] || 'Aucune date' : k === 'statut' ? STATUTS[v] : k === 'av' ? v + ' %' : k === 'debut' || k === 'fin' ? jour(v) : k === 'laine' ? L.texte(L.lire(v)) : v;
 const synchro = p => !!p.ravelry.id && p.ravelry.mode === 'synchro';
 const base = p => p.ravelry.base || (p.ravelry.base = {});
 const enAttente = p => synchro(p) ? CLES.filter(k => !(k === 'av' && rien(val(p, k))) && val(p, k) !== base(p)[k] && !(rien(val(p, k)) && rien(base(p)[k]))) : [];
+/* Ce que Ravelry a déjà refusé tel quel n'est pas renvoyé tout seul à chaque rang : seulement si on le demande, ou si ça change. */
+const aEnvoyer = p => enAttente(p).filter(k => !p.ravelry.refus || p.ravelry.refus[k] !== val(p, k));
 const liste = (ks, v) => `<dl class="relire">${ks.map(k => `<div><dt>${CHAMPS[k]}</dt><dd>${esc(dire(k, v(k)))}</dd></div>`).join('')}</dl>`;
 
 /* Toute nouvelle description laisse la précédente à portée de main. notes : ids des notes du journal qu'elle contient. */
@@ -50,7 +52,16 @@ function ecrireDesc(p, texte, notes) {
 }
 function comparer(p, r) {
   const envoyer = [], recevoir = [], conflits = [], supprimes = [], b = base(p), sy = synchro(p);
+  let laineRecue = false;
   for (const k of CLES) {
+    if (k === 'laine') {   // laine par laine ; la supprimer a déjà été confirmé sur sa fiche
+      const f = L.fusion(b.laine, p.laines, r.laine), avant = L.texte(p.laines);
+      if (f.conflit) { conflits.push(k); continue; }
+      laineRecue = b.laine !== undefined && L.texte(f.laines) !== avant;
+      p.laines = f.laines; b.laine = r.laine;
+      if (sy && L.ecrire(f.laines) !== r.laine) envoyer.push(k);
+      continue;
+    }
     const l = val(p, k), d = r[k], a = b[k];
     if (l === d || (rien(l) && rien(d))) { b[k] = d; continue; }
     if (k === 'av' && p.avancement == null && !rien(l)) { if (sy) envoyer.push(k); else b[k] = d; continue; }   // les rangs décident
@@ -58,7 +69,7 @@ function comparer(p, r) {
     if (d === a || (rien(d) && rien(a))) { if (sy) { if (!rien(l)) envoyer.push(k); else if (k !== 'av') supprimes.push(k); } }
     else if (l === a || (rien(l) && rien(a))) recevoir.push(k); else conflits.push(k);
   }
-  return {envoyer, recevoir, conflits, supprimes};
+  return {envoyer, recevoir, conflits, supprimes, laineRecue};
 }
 function prendre(p, r, ks) { ks.forEach(k => { poser(p, k, r[k]); base(p)[k] = r[k]; }); }
 /* Ce que le carnet montre de Ravelry sans le modifier : modèle, laine, aiguilles, taille, photo, adresse. */
@@ -78,7 +89,7 @@ function plusTard(id, ms = 1200, opts) { clearTimeout(minuteurs.get(id)); minute
 /* À appeler après chaque modification d'un projet. Ne fait rien s'il n'y a rien de nouveau pour Ravelry. */
 function change(p) {
   if (!synchro(p) || p.ravelry.alerte) return;
-  if (!enAttente(p).length) { if (!enVol.has(p.id)) clearTimeout(minuteurs.get(p.id)), minuteurs.delete(p.id); return montrer(p.id); }
+  if (!aEnvoyer(p).length) { if (!enVol.has(p.id)) clearTimeout(minuteurs.get(p.id)), minuteurs.delete(p.id); return montrer(p.id); }
   p.ravelry.erreur = ''; if (R.connecte() && enLigne()) plusTard(p.id); montrer(p.id);
 }
 /* demande : la personne a touché « Synchroniser » ou « Mettre à jour ». discret : simple vérification à l'ouverture. */
@@ -100,7 +111,7 @@ async function synchroniser(id, {demande, discret} = {}) {
     else { if (p && enAttente(p).length) { p.ravelry.erreur = 'reseau'; await garder(p); } if (demande || e.code === 'cle') ravErreur(e); }
   } finally {
     enVol.delete(id); const v = await vivant(id); if (v) delete v.enVol; montrer(id);
-    if (v && !suite && !v.ravelry.alerte && !v.ravelry.erreur && enAttente(v).length) plusTard(id);   // modifié pendant l'envoi
+    if (v && !suite && !v.ravelry.alerte && !v.ravelry.erreur && aEnvoyer(v).length) plusTard(id);   // modifié pendant l'envoi
   }
   if (suite) await suite();
 }
@@ -108,8 +119,8 @@ async function echanger(id, demande, discret) {
   let p = await vivant(id);
   const r = await R.projet(p.ravelry.id);
   p = await vivant(id); if (!p || !p.ravelry.id) return null;
-  const {envoyer, recevoir, conflits, supprimes} = comparer(p, r);
-  prendre(p, r, recevoir); lireInfos(p, r);
+  const {envoyer: tous, recevoir, conflits, supprimes, laineRecue} = comparer(p, r), envoyer = demande ? tous : tous.filter(k => aEnvoyer(p).includes(k));
+  prendre(p, r, recevoir); if (laineRecue) recevoir.push('laine'); lireInfos(p, r);
   if (conflits.length || supprimes.length) {
     p.ravelry.alerte = 'choix'; p.ravelry.vu = Date.now(); await garder(p); if (estOuvert(id)) redessiner();
     if (discret || !estOuvert(id)) { if (estOuvert(id)) toast('Ravelry et ton carnet sont différents. Ton choix est attendu dans les détails du patron.'); return null; }
@@ -125,14 +136,18 @@ async function echanger(id, demande, discret) {
   }
   return null;
 }
+/* Après un envoi : chaque laine retient sa place dans le projet Ravelry. Un choix fait entre-temps est conservé. */
+function caler(p, r) { p.laines = L.fusion(r.laine, p.laines, r.laine).laines; base(p).laine = r.laine; p.ravelry.laines = r.laines; }
 /* Écrit sur Ravelry, puis vérifie en relisant. r : ce qu'il y avait avant, gardé pour pouvoir l'annuler. */
 async function envoyerChamps(id, ks, r) {
   let p = await vivant(id);
-  const v = Object.fromEntries(ks.map(k => [k, val(p, k)])), {manque} = await R.modifierProjet(p.ravelry.id, v);
+  const v = Object.fromEntries(ks.map(k => [k, val(p, k)])), {projet, manque} = await R.modifierProjet(p.ravelry.id, v);
   p = await vivant(id); if (!p || !p.ravelry.id) return;
-  ks.filter(k => !manque.includes(k)).forEach(k => { base(p)[k] = v[k]; });
+  ks.filter(k => k !== 'laine' && !manque.includes(k)).forEach(k => { base(p)[k] = v[k]; });
+  if ('laine' in v) { caler(p, projet); if (estOuvert(id)) redessiner(); }
   if (manque.length < ks.length) p.ravelry.avant = Object.fromEntries(ks.filter(k => !manque.includes(k)).map(k => [k, r[k]]));
-  p.ravelry.erreur = manque.join(' '); p.ravelry.vu = Date.now();
+  const refus = p.ravelry.refus = {...p.ravelry.refus}; ks.forEach(k => { if (manque.includes(k)) refus[k] = val(p, k); else delete refus[k]; });
+  p.ravelry.erreur = Object.keys(refus).join(' '); p.ravelry.vu = Date.now();
   await garder(p);
   if (manque.length) toast(`Ravelry n'a pas enregistré ${lister(manque.map(k => LE[k]))}. Ton carnet, lui, est à jour.`);
 }
@@ -204,11 +219,13 @@ async function premierePhoto(p) {
 async function lier(p, id) {
   const r = await R.projet(id);
   lireInfos(p, r); Object.assign(p.ravelry, {mode: 'import', vu: Date.now(), base: Object.fromEntries(CLES.map(k => [k, r[k]])), avant: null, alerte: '', erreur: ''});
-  prendre(p, r, CLES.filter(k => rien(val(p, k)))); await premierePhoto(p); await S.saveProjet(p);
+  p.laines = L.fusion('', p.laines, r.laine).laines;
+  prendre(p, r, CLES.filter(k => k !== 'laine' && rien(val(p, k)))); await premierePhoto(p); await S.saveProjet(p);
 }
 async function separer(p) {
   clearTimeout(minuteurs.get(p.id)); minuteurs.delete(p.id);
-  Object.assign(p.ravelry, {id: null, url: '', user: '', permalink: '', mode: '', base: null, avant: null, alerte: '', erreur: '', vu: 0});
+  Object.assign(p.ravelry, {id: null, url: '', user: '', permalink: '', mode: '', base: null, avant: null, alerte: '', erreur: '', refus: null, vu: 0});
+  p.laines = p.laines.map(({ancien, ...x}) => ({...x, pack: null}));
   await S.marquerPhotos(p.id, false); await S.saveProjet(p);
 }
 async function relier(p) {
@@ -237,7 +254,8 @@ async function publier(p) {
   try {
     const v = Object.fromEntries(ks.map(k => [k, val(p, k)])), {projet: r, manque} = await R.creerProjet(v);
     const q = await vivant(p.id) || p;
-    lireInfos(q, r); Object.assign(q.ravelry, {mode: 'synchro', vu: Date.now(), base: Object.fromEntries(CLES.map(k => [k, manque.includes(k) ? r[k] : k in v ? v[k] : r[k]])), avant: null, alerte: '', erreur: manque.join(' ')});
+    lireInfos(q, r); Object.assign(q.ravelry, {mode: 'synchro', vu: Date.now(), base: Object.fromEntries(CLES.map(k => [k, manque.includes(k) ? r[k] : k in v ? v[k] : r[k]])), avant: null, alerte: '', erreur: manque.join(' '), refus: Object.fromEntries(manque.map(k => [k, v[k]]))});
+    caler(q, r);
     await S.saveProjet(q); if (estOuvert(q.id)) redessiner(true);
     if (manque.length) toast(`Le projet est sur Ravelry, mais il y manque ${lister(manque.map(k => LE[k]))}.`); else toast('Projet créé sur Ravelry', true);
   } catch (e) {
@@ -303,8 +321,8 @@ async function annuler(p) {
   if (!enLigne()) return toast('Une connexion internet est nécessaire.');
   try {
     toast('Un instant…');
-    const {manque} = await R.modifierProjet(p.ravelry.id, v);
-    ks.filter(k => !manque.includes(k)).forEach(k => { base(p)[k] = v[k]; });
+    const {projet, manque} = await R.modifierProjet(p.ravelry.id, v);
+    ks.filter(k => !manque.includes(k)).forEach(k => { base(p)[k] = k === 'laine' ? projet.laine : v[k]; });
     Object.assign(p.ravelry, {mode: 'import', avant: null, erreur: ''}); await garder(p); redessiner();
     if (manque.length) toast(`Ravelry n'a pas repris ${lister(manque.map(k => LE[k]))}.`); else toast('Ravelry a retrouvé la version précédente', true);
   } catch (e) { ravErreur(e); }
@@ -354,12 +372,12 @@ function ligne(p) {
 /* À l'ouverture d'un projet synchronisé : on envoie ce qui attend, et on regarde de temps en temps ce qui a changé là-bas. */
 function ouvrir(p) {
   if (!synchro(p) || p.ravelry.alerte || !R.connecte() || !enLigne()) return;
-  if (enAttente(p).length || Date.now() - (p.ravelry.vu || 0) > RELIRE) synchroniser(p.id, {discret: true});
+  if (aEnvoyer(p).length || p.laines.some(x => x.ancien) || Date.now() - (p.ravelry.vu || 0) > RELIRE) synchroniser(p.id, {discret: true});
 }
 /* Modifications restées dans le téléphone (pas de réseau, application fermée trop vite). */
 async function rattraper() {
   if (!R.connecte() || !enLigne()) return;
-  for (const p of await S.listProjets()) if (!p.ravelry.alerte && enAttente(p).length) await synchroniser(p.id, {discret: true});
+  for (const p of await S.listProjets()) if (!p.ravelry.alerte && aEnvoyer(p).length) await synchroniser(p.id, {discret: true});
 }
 addEventListener('online', () => { const o = ouvert(); if (o) montrer(o.id); rattraper(); });
 addEventListener('offline', () => { const o = ouvert(); if (o) montrer(o.id); });

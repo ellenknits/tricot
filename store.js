@@ -24,6 +24,7 @@
  *   ravelry:{url,id,user,permalink, modele,laines[],aiguilles,taille,statut,photo,maj,
  *     mode:'import'|'synchro', base:{…} dernière version commune, avant:{…} ce que le dernier envoi a remplacé, vu, alerte, erreur} } (lien.js)
  *   ravelry.id = id du projet sur Ravelry quand il a été importé ou relié par l'API (ravelry.js).
+ *   laines = la laine du projet, avec la quantité utilisée (laine-projet.js) ; ravelry.laines : la même en texte, pour les anciennes versions.
  * Forme d'une photo : { id, projet, t, blob, ravelry } (projet = id d'un projet ou d'une laine ; ravelry = cette photo est aussi sur Ravelry)
  * Forme d'une laine : { id, nom, marque, couleur, famille (Bleu, Rose…), pelotes, grammes, parPelote, bain, notes,
  *   photo (adresse Ravelry), aPhoto (photo du téléphone dans « photos »), ravelry:{id (fiche du stash), yarn (laine de la base)}, cree, maj }
@@ -56,6 +57,7 @@ function normalize(p) {
     p.temps.journal = p.temps.total > 0 ? [{id: 'avant', debut: p.cree || Date.now(), fin: null, ms: p.temps.total, manuel: true, avant: true}] : [];
   }
   p.ravelry = Object.assign({url: '', id: null, user: '', permalink: '', modele: '', laines: [], aiguilles: '', taille: '', statut: '', photo: '', maj: null}, p.ravelry);
+  if (!Array.isArray(p.laines)) p.laines = p.ravelry.laines.map(nom => ({nom, ...(p.ravelry.id ? {ancien: true} : {})}));
   p.rangs = p.rangs || 0;
   if (p.desc == null) {
     /* Avant la description, le texte de Ravelry arrivait dans le journal comme une note : il retrouve sa place. */

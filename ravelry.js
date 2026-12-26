@@ -87,6 +87,15 @@ async function appel(path, encore = true, corps, methode = corps ? 'POST' : 'GET
 /* « 2026/10/01 » chez Ravelry, « 2026-10-01 » ici. */
 const dateIci = d => { const m = String(d || '').match(/^(\d{4})[\/-](\d{1,2})[\/-](\d{1,2})/); return m ? `${m[1]}-${m[2].padStart(2, '0')}-${m[3].padStart(2, '0')}` : ''; };
 const dateLa = d => String(d || '').replace(/-/g, '/');
+/* La laine d'un projet, avec les noms du carnet (laine-projet.js). */
+function lainesProjet(packs) {
+  const chiffre = v => +v > 0 ? Math.round(v * 100) / 100 : null;
+  return window.LaineProjet.ecrire(packs.map(k => {
+    const parPelote = chiffre(k.grams_per_skein), grammes = chiffre(k.total_grams) || (parPelote && chiffre(k.skeins * parPelote));
+    return {pack: k.id, stash: k.stash_id, nom: k.yarn_name || k.personal_name || (k.yarn && k.yarn.name) || 'Laine', couleur: k.colorway || k.colorway_name || '',
+      pelotes: grammes && parPelote ? chiffre(grammes / parPelote) : chiffre(k.skeins), grammes, parPelote};
+  }));
+}
 /* Transforme un projet Ravelry (full) en infos utiles à l'appli. */
 function infos(rp, user) {
   const laines = (rp.packs || []).map(k => {
@@ -100,7 +109,7 @@ function infos(rp, user) {
     id: rp.id, nom: rp.name || '', user, permalink: rp.permalink || '',
     url: `https://www.ravelry.com/projects/${encodeURIComponent(user)}/${encodeURIComponent(rp.permalink || rp.id)}`,
     modele: rp.pattern_name || rp.personal_source_name || '',
-    laines, aiguilles: [...new Set(aig)].join(', '), taille: rp.size || '', statutNom: rp.status_name || '', statut: window.Store.statutDe(rp.status_name),
+    laines, laine: lainesProjet(rp.packs || []), aiguilles: [...new Set(aig)].join(', '), taille: rp.size || '', statutNom: rp.status_name || '', statut: window.Store.statutDe(rp.status_name),
     av: rp.progress == null || rp.progress === '' ? null : +rp.progress, debut: dateIci(rp.started), fin: dateIci(rp.completed),
     desc: (rp.notes || '').replace(/\r\n?/g, '\n').trim(),
     photo: photo ? (photo.medium2_url || photo.medium_url || photo.small2_url || '') : '',
@@ -130,7 +139,49 @@ async function versRavelry(v) {
   return c;
 }
 /* Ce que Ravelry n'a pas gardé, après relecture. */
-const pasGarde = (v, r) => Object.keys(v).filter(k => (v[k] == null ? '' : typeof v[k] === 'string' ? v[k].trim() : v[k]) !== (r[k] == null ? '' : r[k]));
+const pasGarde = (v, r) => Object.keys(v).filter(k => k === 'laine' ? !window.LaineProjet.conforme(v.laine, r.laine) : (v[k] == null ? '' : typeof v[k] === 'string' ? v[k].trim() : v[k]) !== (r[k] == null ? '' : r[k]));
+
+/* ---------- La laine d'un projet : des « packs » ----------
+ * Un pack relié à une fiche du stash reprend tout d'elle ; on ne dit que le poids utilisé. Rien n'est cru sur parole : chaque pack est relu.
+ * Un refus n'arrête pas les autres laines : ce qui manque se voit à la relecture du projet (pasGarde). */
+const refusPack = e => { if (![400, 403, 404, 415, 422].includes(e.statut)) throw e; return null; };
+const lirePack = id => appel(`/packs/${id}.json`).then(r => r.pack || null, refusPack);
+/* Le poids se donne dans l'unité de la fiche du stash. */
+async function quantitePack(x) {
+  if (!x.stash || !x.grammes) return x.pelotes ? {skeins: String(x.pelotes)} : null;
+  const r = await appel(`/people/${encodeURIComponent(lire().user)}/stash/${x.stash}.json`).catch(refusPack);
+  if (!r) return null;
+  const k = ((r.stash || {}).packs || []).find(y => y.primary_pack_id == null) || {};
+  return {total_weight: String(k.prefer_metric_weight === false ? Math.round(x.grammes / 28.349523 * 100) / 100 : x.grammes)};
+}
+async function ecrireLaines(projet, voulu, la) {
+  const L = window.LaineProjet, D = L.lire(la), V = L.reconnaitre(L.lire(voulu), D);
+  const envoyer = (chemin, corps, methode) => appel(chemin, true, corps, methode).catch(refusPack);
+  const enFormulaire = corps => new URLSearchParams({data: JSON.stringify(corps)});
+  const bon = (k, x) => !!k && L.meme(x, L.lire(lainesProjet([k]))[0]);
+  for (const x of V) {
+    const y = D.find(d => d.pack === x.pack);
+    if (y ? L.meme(x, y) : !x.stash) continue;
+    const q = await quantitePack(x);
+    if (!q) continue;
+    let id = y && y.pack;
+    if (!id) {
+      const r = await envoyer('/packs/create.json', {project_id: +projet, stash_id: +x.stash, ...q}, 'POST');
+      id = r && r.pack && r.pack.id;
+      if (!id) continue;
+      /* Créé, mais pas dans ce projet : on n'en laisse pas traîner un dans le stash. */
+      const k = await lirePack(id);
+      if (k && String(k.project_id) !== String(projet)) { if (k.primary_pack_id != null) await envoyer(`/packs/${id}.json`, null, 'DELETE'); continue; }
+      if (bon(k, x)) continue;
+    } else await envoyer(`/packs/${id}.json`, q, 'PUT');
+    if (!bon(await lirePack(id), x)) await envoyer(`/packs/${id}.json`, enFormulaire(q), 'PUT');
+  }
+  for (const d of D) if (!V.some(x => x.pack === d.pack)) {
+    const k = await lirePack(d.pack);
+    /* Jamais le pack principal d'une fiche : ce serait toucher au stash, pas au projet. */
+    if (k && String(k.project_id) === String(projet) && (k.stash_id == null || k.primary_pack_id != null)) await envoyer(`/packs/${d.pack}.json`, null, 'DELETE');
+  }
+}
 
 /* Ajoute une photo à une fiche du stash. blob : photo du téléphone, envoyée en trois temps (jeton, fichier, rattachement).
  * Sans blob, on donne à Ravelry l'adresse d'une image. L'erreur porte un code (P1 à P4 = étape, puis réponse) pour savoir où ça coince. */
@@ -220,15 +271,18 @@ window.Ravelry = {
     const r = await appel(`/projects/${encodeURIComponent(u)}/${encodeURIComponent(id)}.json`);
     return infos(r.project, u);
   },
-  /* Modifie seulement les informations données : {nom, statut, av, debut, fin, desc}. Relit la fiche pour vérifier.
+  /* Modifie seulement les informations données : {nom, statut, av, debut, fin, desc, laine}. Relit la fiche pour vérifier.
    * Renvoie {projet, manque} : manque liste ce que Ravelry n'a pas enregistré. */
   async modifierProjet(id, v) {
     const u = lire().user, chemin = `/projects/${encodeURIComponent(u)}/${encodeURIComponent(id)}.json`;
     const relire = async () => infos((await appel(chemin)).project, u), refus = e => { if (![400, 415, 422].includes(e.statut)) throw e; };
-    await appel(chemin, true, await versRavelry(v)).catch(refus);
+    const {laine, ...champs} = v;
+    if (Object.keys(champs).length) await appel(chemin, true, await versRavelry(champs)).catch(refus);
+    if (laine != null) await ecrireLaines(id, laine, (await relire()).laine);
     let projet = await relire(), manque = pasGarde(v, projet);
-    if (manque.length) {   // l'autre forme prévue par la documentation, pour ce qui n'est pas passé
-      await appel(chemin, true, new URLSearchParams({data: JSON.stringify(await versRavelry(Object.fromEntries(manque.map(k => [k, v[k]]))))})).catch(refus);
+    const reste = manque.filter(k => k !== 'laine');
+    if (reste.length) {   // l'autre forme prévue par la documentation, pour ce qui n'est pas passé
+      await appel(chemin, true, new URLSearchParams({data: JSON.stringify(await versRavelry(Object.fromEntries(reste.map(k => [k, v[k]]))))})).catch(refus);
       projet = await relire(); manque = pasGarde(v, projet);
     }
     return {projet, manque};
