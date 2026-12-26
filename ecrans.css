@@ -228,6 +228,7 @@ pre.journal{white-space:pre-wrap;overflow-wrap:anywhere;font:14px/1.5 ui-monospa
 .etat.todo .pastille{background:var(--agir);color:var(--sur-vif)}
 .etat.todo .pastille::after{content:"!"}
 .savecard .hint{margin:0}
-/* Apparence : le réglage en cours à gauche, « Changer » à droite */
+/* Préférences : le réglage en cours à gauche, « Changer » à droite */
 .reglage{display:flex;align-items:center;gap:12px}
 .reglage .big{flex:none;width:auto;margin:0;padding:0 16px}
+.reglage + .reglage{margin-top:12px;padding-top:12px;border-top:var(--filet)}

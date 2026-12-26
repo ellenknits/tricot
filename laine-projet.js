@@ -17,8 +17,10 @@ const lire = t => t ? JSON.parse(t).map(x => Object.fromEntries(CLES.map((k, i) 
 /* Même quantité, aux arrondis de Ravelry près. */
 const sans = x => !x.grammes && !x.pelotes;
 const meme = (a, b) => sans(a) || sans(b) ? sans(a) && sans(b) : a.grammes && b.grammes ? Math.abs(a.grammes - b.grammes) <= 1 : Math.abs((a.pelotes || 0) - (b.pelotes || 0)) < .05;
-/* À l'écran, on parle en poids (unites.js). Des pelotes seulement si le poids est inconnu. */
-const quantite = x => x.grammes ? window.Unites.poids.dire(x.grammes) : x.pelotes ? `${window.Unites.nb(x.pelotes, 2)} ${window.Composants.mot(x.pelotes, 'pelote')}` : '';
+/* Mètres par gramme des laines venues de Ravelry, par pack : hors de CLES, car ça ne sert qu'à l'affichage et ne doit pas compter comme un changement. */
+const densites = {};
+/* À l'écran, dans l'unité choisie (unites.js). Des pelotes seulement si le poids est inconnu. */
+const quantite = (x, densite = densites[x.pack]) => x.grammes ? window.Unites.laine(densite).dire(x.grammes) : x.pelotes ? `${window.Unites.nb(x.pelotes, 2)} ${window.Composants.mot(x.pelotes, 'pelote')}` : '';
 const texte = L => L.map(x => x.nom + ([x.couleur, quantite(x)].some(Boolean) ? ` (${[x.couleur, quantite(x)].filter(Boolean).join(', ')})` : '')).join('\n');
 
 /* Une laine choisie ici et déjà arrivée là-bas (réponse perdue en route) : on la reconnaît au lieu de l'ajouter deux fois. */
@@ -57,5 +59,5 @@ function conforme(voulu, la) {
   const D = lire(la), V = reconnaitre(lire(voulu), D).filter(x => x.stash || D.some(d => d.pack === x.pack));
   return V.length === D.length && V.every(x => D.some(d => d.pack === x.pack && meme(x, d)));
 }
-return {ecrire, lire, meme, quantite, texte, reconnaitre, fusion, prendre, conforme};
+return {ecrire, lire, meme, densites, quantite, texte, reconnaitre, fusion, prendre, conforme};
 })();

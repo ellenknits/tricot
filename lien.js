@@ -74,7 +74,7 @@ function comparer(p, r) {
 function prendre(p, r, ks) { ks.forEach(k => { poser(p, k, r[k]); base(p)[k] = r[k]; }); }
 /* Ce que le carnet montre de Ravelry sans le modifier : modèle, laine, aiguilles, taille, photo, adresse. */
 function lireInfos(p, r) {
-  for (const k of ['id', 'user', 'permalink', 'url', 'modele', 'laines', 'aiguilles', 'taille', 'photo']) p.ravelry[k] = r[k];
+  for (const k of ['id', 'user', 'permalink', 'url', 'modele', 'laines', 'aiguilles', 'taille', 'photo', 'metrages']) p.ravelry[k] = r[k];
   p.ravelry.statut = r.statutNom;
 }
 

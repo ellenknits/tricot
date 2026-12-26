@@ -13,7 +13,7 @@ Lien : https://ellenknits.github.io/tricot/
 - `ravelry.js` : bouton « Se connecter avec Ravelry » (OAuth 2.1 + PKCE) et import des projets.
   Les jetons de chacun restent dans son navigateur. Chaque projet a un champ `ravelry` (lien, id, modèle, laine, aiguilles…).
 - `laines.js` : espace Laines (stash) : résumé, stats, recherche, import depuis Ravelry, ajout.
-- `unites.js` : l'unité de poids montrée à l'écran (les données restent en grammes).
+- `unites.js` : les unités choisies dans Profil, grammes ou métrage, centimètres ou inches (les données restent en grammes, mètres et centimètres).
 - `laine-projet.js` : la laine d'un projet, comparée entre le carnet et Ravelry.
 - `details-projet.js` : modèle, taille et aiguilles d'un projet.
 - `lien.js` : lien d'un projet avec Ravelry (importer, synchroniser, choisir entre deux versions, créer, supprimer).

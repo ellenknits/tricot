@@ -101,6 +101,8 @@ function lainesProjet(packs) {
       pelotes: grammes && parPelote ? chiffre(grammes / parPelote) : chiffre(pelotes), grammes, parPelote};
   }));
 }
+/* Mètres par gramme de chaque laine du projet, quand Ravelry les connaît. */
+const metrages = packs => Object.fromEntries(packs.map(k => [k.id, (+k.meters_per_skein || k.yards_per_skein * .9144) / (+k.grams_per_skein || k.ounces_per_skein * 28.349523)]).filter(x => x[1] > 0 && x[1] < Infinity));
 /* Transforme un projet Ravelry (full) en infos utiles à l'appli. */
 function infos(rp, user) {
   const laines = (rp.packs || []).map(k => {
@@ -114,7 +116,7 @@ function infos(rp, user) {
     id: rp.id, nom: rp.name || '', user, permalink: rp.permalink || '',
     url: `https://www.ravelry.com/projects/${encodeURIComponent(user)}/${encodeURIComponent(rp.permalink || rp.id)}`,
     modele: rp.pattern_name || rp.personal_source_name || '',
-    laines, laine: lainesProjet(rp.packs || []), patron: window.Store.patronTexte({id: rp.pattern_id, nom: (rp.pattern_name || rp.personal_source_name || '').trim()}), aiguilles: window.Store.aiguilles(aig), taille: (rp.size || '').trim(), statutNom: rp.status_name || '', statut: window.Store.statutDe(rp.status_name),
+    laines, laine: lainesProjet(rp.packs || []), metrages: metrages(rp.packs || []), patron: window.Store.patronTexte({id: rp.pattern_id, nom: (rp.pattern_name || rp.personal_source_name || '').trim()}), aiguilles: window.Store.aiguilles(aig), taille: (rp.size || '').trim(), statutNom: rp.status_name || '', statut: window.Store.statutDe(rp.status_name),
     av: rp.progress == null || rp.progress === '' ? null : +rp.progress, debut: dateConnue(rp.started, rp.started_day_set), fin: dateConnue(rp.completed, rp.completed_day_set),
     desc: (rp.notes || '').replace(/\r\n?/g, '\n').trim(),
     photo: photo ? (photo.medium2_url || photo.medium_url || photo.small2_url || '') : '',
@@ -383,6 +385,7 @@ window.Ravelry = {
     const somme = f => packs.reduce((a, k) => a + (+f(k) || 0), 0);
     const pelotes = somme(k => k.skeins), parPelote = +(packs[0] || {}).grams_per_skein || +y.grams || null;
     return {...laineRav(x), pelotes: pelotes || null, parPelote, grammes: Math.round(somme(k => +k.total_grams || (+k.skeins || 0) * (+k.grams_per_skein || +y.grams || 0))) || null,
+      metrage: +(packs[0] || {}).meters_per_skein || (packs[0] || {}).yards_per_skein * .9144 || y.yardage * .9144 || 0,
       bain: x.dye_lot || (packs[0] || {}).dye_lot || '', notes: (x.notes || '').trim(), ravelry: {id: x.id, yarn: y.id || null}};
   },
   taillesAiguilles,
@@ -392,7 +395,7 @@ window.Ravelry = {
   },
   async chercherLaines(q) {
     const r = await appel('/yarns/search.json?' + new URLSearchParams({query: q, page_size: 20}));
-    return (r.yarns || []).map(y => ({id: y.id, nom: y.name || '', marque: marqueDe(y), grammes: +y.grams || null, photo: petite(y.first_photo)}));
+    return (r.yarns || []).map(y => ({id: y.id, nom: y.name || '', marque: marqueDe(y), grammes: +y.grams || null, metrage: y.yardage * .9144 || 0, photo: petite(y.first_photo)}));
   },
   /* Noms des couleurs connues d'une laine, les plus présentes dans les stashs d'abord. */
   async couleurs(yarn) {
@@ -438,6 +441,8 @@ window.Ravelry = {
     return {id, manque};
   },
   /* Marque d'une laine de la base, vide si Ravelry ne la connaît pas. */
+  /* Mètres et grammes d'une pelote, d'après la fiche de la laine. */
+  async metrage(yarn) { const y = (await appel(`/yarns/${encodeURIComponent(yarn)}.json`)).yarn || {}; return {metrage: y.yardage * .9144 || 0, parPelote: +y.grams || null}; },
   async marque(yarn) { return marqueDe((await appel(`/yarns/${encodeURIComponent(yarn)}.json`)).yarn); },
   /* Rattache une fiche du stash à une autre laine de la base (nom et marque). Rend true si Ravelry l'a bien enregistré. */
   async changerLaine(id, yarn) {

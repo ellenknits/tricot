@@ -24,12 +24,14 @@
  *   ravelry:{url,id,user,permalink, modele,laines[],aiguilles,taille,statut,photo,maj,
  *     mode:'import'|'synchro', base:{…} dernière version commune, avant:{…} ce que le dernier envoi a remplacé, vu, alerte, erreur} } (lien.js)
  *   ravelry.journal = {texte, vu, erreur, alerte} quand le journal est copié dans les notes privées de Ravelry (lien.js) ; texte = la dernière copie.
+ *   ravelry.metrages = {pack: mètres par gramme}, pour afficher la laine en métrage.
  *   ravelry.id = id du projet sur Ravelry quand il a été importé ou relié par l'API (ravelry.js).
  *   patron = {id, nom} du modèle, taille, aiguilles (details-projet.js).
  *   debut, fin peuvent être 'AAAA-MM' : Ravelry ne connaît parfois que le mois.
  *   laines = la laine du projet, avec la quantité utilisée (laine-projet.js) ; ravelry.laines : la même en texte, pour les anciennes versions.
  * Forme d'une photo : { id, projet, t, blob, ravelry } (projet = id d'un projet ou d'une laine ; ravelry = cette photo est aussi sur Ravelry)
- * Forme d'une laine : { id, nom, marque, couleur, famille (Bleu, Rose…), pelotes, grammes, parPelote, bain, notes,
+ * Forme d'une laine : { id, nom, marque, couleur, famille (Bleu, Rose…), pelotes, grammes, parPelote, metrage, bain, notes,
+ *   metrage = mètres d'une pelote ; null : pas encore cherché, 0 : inconnu de Ravelry
  *   photo (adresse Ravelry), aPhoto (photo du téléphone dans « photos »), ravelry:{id (fiche du stash), yarn (laine de la base)}, cree, maj }
  */
 (() => {
@@ -87,7 +89,7 @@ function nouveauProjet(nom) {
 }
 
 function nouvelleLaine(infos) {
-  const l = Object.assign({id: uid(), nom: '', marque: '', couleur: '', famille: '', pelotes: null, grammes: null, parPelote: null, bain: '', notes: '', photo: '', aPhoto: false, cree: Date.now(), maj: Date.now()}, infos);
+  const l = Object.assign({id: uid(), nom: '', marque: '', couleur: '', famille: '', pelotes: null, grammes: null, parPelote: null, metrage: null, bain: '', notes: '', photo: '', aPhoto: false, cree: Date.now(), maj: Date.now()}, infos);
   l.ravelry = Object.assign({id: null, yarn: null}, infos && infos.ravelry);
   return l;
 }
