@@ -339,7 +339,7 @@ function details() {
 /* ---------- Fiche d'une laine ---------- */
 function fiche(l) {
   const sur = surRavelry(l, lireCache());
-  const infos = [['Marque', l.marque || 'Non renseignée'], ['Métrage', U.enMetrage() ? l.grammes && U.densite(l) ? quantite(l) : 'Inconnu' : ''], ['Poids', l.grammes ? U.laine().dire(l.grammes) : ''], ['Pelotes', l.pelotes ? s(l.pelotes, 'pelote') : ''], ['Couleur', l.famille], ['Bain', l.bain], ['Notes', l.notes], ['Ravelry', sur ? 'Présente sur ton compte' : 'Dans ton carnet seulement']].filter(x => x[1]);
+  const infos = [['Marque', l.marque || 'Non renseignée'], ['Métrage', U.enMetrage() ? l.grammes && U.densite(l) ? quantite(l) : 'Inconnu' : ''], ['Poids', l.grammes ? U.laine().dire(l.grammes) : ''], ['Pelotes', l.pelotes ? s(l.pelotes, 'pelote') : ''], ['Épaisseur', l.epaisseur], ['Couleur', l.famille], ['Bain', l.bain], ['Notes', l.notes], ['Ravelry', sur ? 'Présente sur ton compte' : 'Dans ton carnet seulement']].filter(x => x[1]);
   feuille(`<div class="choisi">${vign(l)}${lignes(l)}</div><dl class="fichel">${infos.map(([k, v]) => `<dt>${k}</dt><dd>${esc(v)}</dd>`).join('')}</dl>
     ${R.pret ? '<button id="lPatrons" class="porte ouvre"><i class="ico aiguilles" aria-hidden="true"></i><span class="ct"><strong>Que tricoter avec cette laine ?</strong></span></button>' : ''}<div class="btns"><button id="lModif" class="big primary">Modifier</button>${!sur && l.ravelry.yarn && R.pret && R.connecte() ? '<button id="lEnvoi" class="big">Ajouter aussi sur Ravelry</button>' : ''}${sur && !l.ravelry.photo && (l.aPhoto || l.ravelry.photo === false && l.photo) && R.pret && R.connecte() ? '<button id="lEnvPh" class="big">Envoyer la photo sur Ravelry</button>' : ''}<button id="lSuppr" class="link">Supprimer</button></div>`);
   const voir = $('lModif').onclick = () => modifier(l);
@@ -383,7 +383,7 @@ function changerLaine(l, m, blob, change) {
   feuille(`<button class="lretour" id="lRet">‹ Retour</button><h2>Quelle laine&nbsp;?</h2>${champRecherche(m.nom)}`);
   $('lRet').onclick = () => modifier(l, m, blob, change);
   brancherRecherche({q: m.nom, res: []}, y => {
-    Object.assign(m, {nom: y.nom, marque: y.marque, parPelote: y.grammes || m.parPelote, metrage: y.metrage, ravelry: {...m.ravelry, yarn: y.id}});
+    Object.assign(m, {nom: y.nom, marque: y.marque, parPelote: y.grammes || m.parPelote, metrage: y.metrage, epaisseur: '', epaisseurDite: false, ravelry: {...m.ravelry, yarn: y.id}});
     if (!m.ravelry.id || !m.photo) m.photo = y.photo;   // une photo venue de ton stash est conservée
     modifier(l, m, blob, true);
   }, 'Réessaie dans un instant.');

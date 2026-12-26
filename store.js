@@ -31,6 +31,7 @@
  *   laines = la laine du projet, avec la quantité utilisée (laine-projet.js) ; ravelry.laines : la même en texte, pour les anciennes versions.
  * Forme d'une photo : { id, projet, t, blob, ravelry } (projet = id d'un projet ou d'une laine ; ravelry = cette photo est aussi sur Ravelry)
  * Forme d'une laine : { id, nom, marque, couleur, famille (Bleu, Rose…), pelotes, grammes, parPelote, metrage, bain, notes,
+ *   epaisseur = nom chez Ravelry (« DK »), appris en cherchant des patrons ; epaisseurDite : répondue à la main.
  *   metrage = mètres d'une pelote ; null : pas encore cherché, 0 : inconnu de Ravelry
  *   photo (adresse Ravelry), aPhoto (photo du téléphone dans « photos »), ravelry:{id (fiche du stash), yarn (laine de la base)}, cree, maj }
  */
