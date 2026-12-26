@@ -764,7 +764,8 @@ function renderRavelry() {
 /* Avancement choisi à la main, ou calculé avec les rangs prévus de chaque section. */
 function renderAvancement() { const v = lien.val(cur, 'av'); $('avancement').textContent = v == null ? 'À remplir' : v + ' %'; }
 /* Sous les trois onglets : où en est le lien avec Ravelry. Les flèches tournent pendant l'échange, ici et à côté du titre : l'une des deux est toujours sous les yeux. */
-function renderLigne() { const l = lien.ligne(cur); if (renderLigne.vu !== l.html || !$('ravLigne').innerHTML) $('ravLigne').innerHTML = renderLigne.vu = l.html; $('ravLigne').disabled = l.tourne; $('ravTourne').hidden = !l.tourne; }
+function renderLigne() { const l = lien.ligne(cur); if (renderLigne.vu !== l.html || !$('ravLigne').innerHTML) $('ravLigne').innerHTML = renderLigne.vu = l.html; $('ravLigne').disabled = l.tourne; $('ravTourne').hidden = !l.tourne; renderJournal(); }
+function renderJournal() { const j = lien.journalEtat(cur); $('journalRav').hidden = !j; if (j) { $('journalOn').checked = j.actif; $('journalEtat').textContent = j.texte; } }
 function renderDesc() {
   const d = cur.desc;
   $('desc').textContent = d || 'Raconte ton projet : tes modifications, la taille choisie, tes conseils pour la prochaine fois…'; $('desc').classList.toggle('vide', !d);
@@ -1005,8 +1006,9 @@ for (const [k, [t]] of Object.entries(VOLETS)) $(t).onclick = () => choisirTab(k
 /* ---------- Notes ---------- */
 function renderNotes() {
   $('notes').innerHTML = cur.notes.slice().reverse().map(n => `<li><div class="t"><span>${esc(fmtDate(n.t))} · ${n.section ? esc(n.section) + ', ' : ''}rang ${n.rang}</span>${C.miniBouton({ico: 'modifier', nom: 'Modifier la note', attrs: `data-id="${esc(n.id)}"`})}</div><p>${esc(n.texte)}</p></li>`).join('');
-  $('journalBtn').hidden = $('versDesc').hidden = cur.notes.length === 0;
+  $('journalBtn').hidden = $('versDesc').hidden = cur.notes.length === 0; renderJournal();
 }
+$('journalOn').onclick = e => { e.preventDefault(); lien.journalReglage(cur); };   // l'interrupteur bouge quand c'est fait, pas avant
 $('noteForm').onsubmit = e => {
   e.preventDefault();
   const texte = $('noteText').value.trim(); if (!texte) return;
@@ -1023,7 +1025,7 @@ $('notes').onclick = e => {
   $('nModif').oninput = e => { $('nGarder').disabled = !e.target.value.trim(); };
   $('nGarder').onclick = () => { const t = $('nModif').value.trim(); C.fermer(); if (t === n.texte) return; n.texte = t; renderNotes(); save(); };
   $('nSuppr').onclick = async () => {
-    if (!await ask({title: 'Supprimer cette note ?', text: 'Elle sera définitivement supprimée de ton journal.' + (n.dansDesc ? ' Le texte déjà ajouté à la description y reste.' : ''), buttons: [{label: 'Supprimer', value: true, cls: 'danger'}, cancelBtn]})) return;
+    if (!await ask({title: 'Supprimer cette note ?', text: 'Elle sera définitivement supprimée de ton journal' + (p.ravelry.journal && lien.synchro(p) ? ', et de sa copie dans tes notes privées Ravelry.' : '.') + (n.dansDesc ? ' Le texte déjà ajouté à la description y reste.' : ''), buttons: [{label: 'Supprimer', value: true, cls: 'danger'}, cancelBtn]})) return;
     p.notes = p.notes.filter(x => x !== n); renderNotes(); save(); toast('Note supprimée', true);
   };
 };

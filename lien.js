@@ -88,6 +88,7 @@ const montrer = id => { if (estOuvert(id)) etat(); };
 function plusTard(id, ms = 1200, opts) { clearTimeout(minuteurs.get(id)); minuteurs.set(id, setTimeout(() => { minuteurs.delete(id); synchroniser(id, opts); }, ms)); }
 /* À appeler après chaque modification d'un projet. Ne fait rien s'il n'y a rien de nouveau pour Ravelry. */
 function change(p) {
+  if (journalAttend(p) && !p.ravelry.journal.erreur) journalPlusTard(p.id);
   if (!synchro(p) || p.ravelry.alerte) return;
   if (!aEnvoyer(p).length) { if (!enVol.has(p.id)) clearTimeout(minuteurs.get(p.id)), minuteurs.delete(p.id); return montrer(p.id); }
   p.ravelry.erreur = ''; if (R.connecte() && enLigne()) plusTard(p.id); montrer(p.id);
@@ -227,7 +228,7 @@ async function lier(p, id) {
 }
 async function separer(p) {
   clearTimeout(minuteurs.get(p.id)); minuteurs.delete(p.id);
-  Object.assign(p.ravelry, {id: null, url: '', user: '', permalink: '', mode: '', base: null, avant: null, alerte: '', erreur: '', refus: null, vu: 0});
+  Object.assign(p.ravelry, {id: null, url: '', user: '', permalink: '', mode: '', base: null, avant: null, alerte: '', erreur: '', refus: null, journal: null, vu: 0});
   p.laines = p.laines.map(({ancien, ...x}) => ({...x, pack: null}));
   await S.marquerPhotos(p.id, false); await S.saveProjet(p);
 }
@@ -332,6 +333,84 @@ async function annuler(p) {
   } catch (e) { ravErreur(e); }
 }
 
+/* ---------- Le journal, copié dans les notes privées ----------
+ * Au choix pour chaque projet synchronisé, et dans un seul sens : du carnet vers Ravelry. La copie est entre deux lignes repères ;
+ * tout ce que la personne a écrit autour est conservé. Si la copie a été retouchée là-bas, on demande avant de la remplacer. */
+const DEBUT = '— Journal de tricot (mon carnet) —', FIN = '— Fin du journal —';
+const texteJournal = p => p.notes.length ? [DEBUT, ...p.notes.slice().sort((a, b) => a.t - b.t).map(n => `${new Date(n.t).toLocaleDateString('fr-FR', {day: 'numeric', month: 'long', year: 'numeric'})}, ${n.section ? n.section + ', ' : ''}rang ${n.rang} : ${n.texte}`), FIN].join('\n\n') : '';
+/* Sépare les notes privées en trois : avant la copie, la copie, après. */
+function couper(t) {
+  const a = t.indexOf(DEBUT), z = a < 0 ? -1 : t.indexOf(FIN, a), fin = z < 0 ? t.length : z + FIN.length;
+  return a < 0 ? {avant: t, copie: '', apres: ''} : {avant: t.slice(0, a), copie: t.slice(a, fin), apres: t.slice(fin)};
+}
+const recoller = (c, copie) => [c.avant.trim(), copie, c.apres.trim()].filter(Boolean).join('\n\n');
+const journalAttend = p => synchro(p) && !!p.ravelry.journal && !p.ravelry.journal.alerte && texteJournal(p) !== p.ravelry.journal.texte;
+const minJournal = new Map();
+function journalPlusTard(id, ms = 1500) { clearTimeout(minJournal.get(id)); minJournal.set(id, setTimeout(() => { minJournal.delete(id); copierJournal(id); }, ms)); }
+/* forcer : la personne a choisi de remplacer une copie retouchée sur Ravelry. */
+async function copierJournal(id, {demande, forcer} = {}) {
+  let p = await vivant(id);
+  if (!p || !synchro(p) || !p.ravelry.journal || !R.connecte() || !enLigne()) return montrer(id);
+  if (enVol.has(id)) return journalPlusTard(id);
+  enVol.add(id); p.enVol = true; montrer(id);
+  const voulu = texteJournal(p), dernier = p.ravelry.journal.texte || '';
+  let r, erreur = null, retouche = false;
+  try { r = await R.notesPrivees(p.ravelry.id, t => { const c = couper(t); if (c.copie && !forcer && c.copie !== dernier && c.copie !== voulu) { retouche = true; return null; } return recoller(c, voulu); }); }
+  catch (e) { erreur = e; }
+  finally { enVol.delete(id); }
+  p = await vivant(id); if (!p) return;
+  delete p.enVol;
+  const j = p.ravelry.journal;
+  if (j) {
+    if (erreur) j.erreur = 'reseau'; else if (retouche) j.alerte = 'retouche'; else if (r === 'ok' || r === 'rien') Object.assign(j, {texte: voulu, vu: Date.now(), erreur: '', alerte: ''}); else j.erreur = r;
+    await garder(p);
+    if (demande || r === 'refus' || r === 'illisible') {
+      if (erreur) erreur.code === 'cle' ? ravErreur(erreur) : toast('Ravelry n’a pas répondu. Ton journal est toujours dans ton carnet.');
+      else if (j.erreur) toast('Ravelry n’a pas enregistré ton journal. Il est toujours dans ton carnet.');
+      else if (!retouche) toast('Journal copié dans tes notes privées', true);
+    }
+  }
+  montrer(id);
+  if (enAttente(p).length || (journalAttend(p) && !j.erreur)) change(p);   // modifié pendant la copie
+}
+/* L'interrupteur, sous le journal. null : rien à proposer. */
+function journalEtat(p) {
+  const j = p.ravelry.journal;
+  if (!synchro(p) || (!j && !p.notes.length)) return null;
+  return {actif: !!j, texte: !j ? 'Dans tes notes privées, pour toi seul·e' : j.alerte ? 'La copie a été modifiée sur Ravelry. Touche ici pour décider.' : j.erreur ? 'Pas encore copié. Touche ici pour réessayer.'
+    : journalAttend(p) ? (enLigne() ? 'Copie en cours…' : 'En attente d’internet') : 'Copié dans tes notes privées'};
+}
+/* La personne touche l'interrupteur. Rien ne change avant sa réponse. */
+async function journalReglage(p) {
+  const j = p.ravelry.journal;
+  if (!R.connecte()) return connecter();
+  if (!enLigne()) return toast('Une connexion internet est nécessaire.');
+  if (!j) {
+    if (!await ask({title: 'Copier ton journal sur Ravelry\u00a0?', text: 'Il sera ajouté à tes notes privées, que toi seul·e peux lire. Ce que tu y as déjà écrit est conservé. Tes prochaines notes seront copiées aussi.', html: `<div class="relire prive">${esc(texteJournal(p))}</div>`,
+      buttons: [{label: 'Copier mon journal', value: true, cls: 'primary'}, cancelBtn]})) return;
+    p.ravelry.journal = {texte: '', vu: 0, erreur: '', alerte: ''}; await garder(p); return copierJournal(p.id, {demande: true});
+  }
+  if (j.erreur && !j.alerte) { j.erreur = ''; return copierJournal(p.id, {demande: true}); }
+  if (j.alerte) {
+    const c = await ask({title: 'La copie de ton journal a été modifiée sur Ravelry', text: 'La remplacer par le journal de ton carnet effacera ces modifications.', buttons: [{label: 'Conserver celle de Ravelry', value: 'la', cls: 'primary'}, {label: 'Remplacer par mon journal', value: 'ici'}, PLUS_TARD]});
+    if (c === 'ici') { j.alerte = ''; return copierJournal(p.id, {demande: true, forcer: true}); }
+    if (c === 'la') { p.ravelry.journal = null; await garder(p); montrer(p.id); toast('Ravelry ne change pas. Ton journal n’y est plus copié.', true); }
+    return;
+  }
+  const c = await ask({title: 'Ne plus copier ton journal sur Ravelry\u00a0?', text: 'Dans ton carnet, ton journal ne change pas.', buttons: [{label: 'Arrêter, et conserver la copie', value: 'garder', cls: 'primary'}, {label: 'Arrêter, et supprimer la copie', value: 'oter', cls: 'danger'}, cancelBtn]});
+  if (!c) return;
+  if (c === 'oter') {
+    if (enVol.has(p.id)) return toast('Un échange avec Ravelry est en cours. Réessaie dans un instant.');
+    enVol.add(p.id); p.enVol = true; montrer(p.id);
+    let r, retouche = false;
+    try { r = await R.notesPrivees(p.ravelry.id, t => { const k = couper(t); if (k.copie && k.copie !== j.texte) { retouche = true; return null; } return recoller(k, ''); }); } catch (e) {}
+    finally { enVol.delete(p.id); delete p.enVol; montrer(p.id); }
+    if (retouche) { j.alerte = 'retouche'; await garder(p); montrer(p.id); return toast('La copie a été modifiée sur Ravelry : elle n’est pas supprimée.'); }
+    if (r !== 'ok' && r !== 'rien') return toast('Ravelry n’a pas supprimé la copie. Réessaie dans un instant.');
+  }
+  p.ravelry.journal = null; await garder(p); montrer(p.id); toast(c === 'oter' ? 'La copie est supprimée de Ravelry' : 'Ton journal n’est plus copié sur Ravelry', true);
+}
+
 /* ---------- Supprimer aussi sur Ravelry ---------- */
 /* Deuxième question, avec une case à cocher. Ravelry d'abord : s'il refuse, le carnet garde tout. Rend true si c'est supprimé là-bas. */
 async function supprimerPartout(p) {
@@ -375,6 +454,7 @@ function ligne(p) {
 }
 /* À l'ouverture d'un projet synchronisé : on envoie ce qui attend, et on regarde de temps en temps ce qui a changé là-bas. */
 function ouvrir(p) {
+  if (journalAttend(p) && R.connecte() && enLigne()) journalPlusTard(p.id);
   if (!synchro(p) || p.ravelry.alerte || !R.connecte() || !enLigne()) return;
   if (aEnvoyer(p).length || p.laines.some(x => x.ancien) || Date.now() - (p.ravelry.vu || 0) > RELIRE) synchroniser(p.id, {discret: true});
 }
@@ -382,6 +462,7 @@ function ouvrir(p) {
 async function rattraper() {
   if (!R.connecte() || !enLigne()) return;
   for (const p of await S.listProjets()) if (!p.ravelry.alerte && aEnvoyer(p).length) await synchroniser(p.id, {discret: true});
+  for (const p of await S.listProjets()) if (journalAttend(p)) await copierJournal(p.id);
 }
 addEventListener('online', () => { const o = ouvert(); if (o) montrer(o.id); rattraper(); });
 addEventListener('offline', () => { const o = ouvert(); if (o) montrer(o.id); });
@@ -417,5 +498,5 @@ function notesVersDesc(p, fini) {
   choisirNotes();
 }
 
-return {MODES, CHAMPS, selonRangs, val, synchro, change, synchroniser, reglages, importer, publier, relier, ligne, ouvrir, rattraper, ecrireDesc, notesVersDesc, supprimerPartout};
+return {MODES, CHAMPS, selonRangs, val, synchro, change, synchroniser, reglages, importer, publier, relier, ligne, ouvrir, rattraper, ecrireDesc, notesVersDesc, journalEtat, journalReglage, supprimerPartout};
 };

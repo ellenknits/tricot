@@ -303,6 +303,25 @@ window.Ravelry = {
     }
     return {projet, manque};
   },
+  /* Notes privées d'un projet, lisibles par la seule personne qui le possède. calcul(texte actuel) rend le nouveau texte, ou null pour ne rien changer.
+   * Rien n'est écrit si Ravelry ne montre pas les notes déjà là : on risquerait de les effacer. Rend 'ok', 'rien', 'illisible' ou 'refus'. */
+  async notesPrivees(id, calcul) {
+    const chemin = `/projects/${encodeURIComponent(lire().user)}/${encodeURIComponent(id)}.json`, propre = t => String(t || '').replace(/\r\n?/g, '\n').trim();
+    const relire = async () => (await appel(chemin)).project, refus = e => { if (![400, 415, 422].includes(e.statut)) throw e; };
+    const avant = await relire();
+    if (!('private_notes' in avant)) return 'illisible';
+    const voulu = calcul(propre(avant.private_notes));
+    if (voulu == null || propre(voulu) === propre(avant.private_notes)) return 'rien';
+    const corps = {private_notes: voulu};
+    for (const c of [corps, new URLSearchParams({data: JSON.stringify(corps)})]) {
+      await appel(chemin, true, c).catch(refus);
+      const p = await relire();
+      /* La description, elle, est publique : si elle a bougé, on la remet comme avant et on s'arrête. */
+      if (propre(p.notes) !== propre(avant.notes)) { await appel(chemin, true, {notes: avant.notes || ''}).catch(refus); return 'refus'; }
+      if (propre(p.private_notes) === propre(voulu)) return 'ok';
+    }
+    return 'refus';
+  },
   /* Crée un projet de tricot (craft_id 2). Le reste est complété s'il en manque. */
   async creerProjet(v) {
     const r = await appel(`/projects/${encodeURIComponent(lire().user)}/create.json`, true, {craft_id: 2, ...await versRavelry(v)});

@@ -275,7 +275,7 @@ textarea{margin-bottom:8px;resize:vertical}
 .sheet input:is([type=text],[type=number],[type=url],[type=date]){min-height:var(--bouton);margin:4px 0 14px}
 textarea:focus,input:focus{outline:var(--contour) solid var(--agir);outline-offset:1px}
 /* Interrupteur oui / non */
-.sheet .lbascule{display:flex;align-items:center;gap:12px;justify-content:space-between;margin-bottom:18px;padding:10px 12px;border:var(--bord);border-radius:var(--r);background:var(--carte);color:var(--encre);font-size:16px}
+:is(.sheet,.partie) .lbascule{display:flex;align-items:center;gap:12px;justify-content:space-between;margin-bottom:18px;padding:10px 12px;border:var(--bord);border-radius:var(--r);background:var(--carte);color:var(--encre);font-size:16px}
 .lbascule small{display:block;font-weight:400;font-size:13px;line-height:1.35;color:var(--encre-douce)}
 .lbascule input{-webkit-appearance:none;appearance:none;flex:none;position:relative;width:52px;height:32px;margin:0;border:var(--bord);border-radius:16px;background:var(--ligne)}
 .lbascule input::after{content:"";position:absolute;top:2px;left:2px;width:24px;height:24px;border-radius:50%;background:var(--dessin-blanc);border:var(--bord)}
@@ -314,6 +314,7 @@ textarea:focus,input:focus{outline:var(--contour) solid var(--agir);outline-offs
 .relire div+div{border-top:var(--filet)}
 .relire dt{font-size:13px;color:var(--encre-douce)}
 .relire dd{margin:2px 0 0;font-weight:500;white-space:pre-wrap;overflow-wrap:anywhere}
+.relire.prive{max-height:34vh;padding:10px 12px;overflow-y:auto;white-space:pre-wrap;overflow-wrap:anywhere;font-size:15px}
 /* Molette : cinq crans de 44 px, celui du milieu est choisi (Composants.molette) */
 .molette{position:relative;height:220px;margin:0 0 16px;border:var(--bord);border-radius:var(--r);background:var(--carte);overflow:hidden}
 .molette::before{content:"";position:absolute;left:10px;right:10px;top:88px;height:44px;border:var(--fin) solid var(--sur-clair);border-radius:var(--r);background:var(--ici)}

@@ -23,6 +23,7 @@
  *   debut, fin = 'AAAA-MM-JJ' ou vide. avancement = 0 à 100, choisi à la main ; null : calculé avec les rangs prévus (lien.js).
  *   ravelry:{url,id,user,permalink, modele,laines[],aiguilles,taille,statut,photo,maj,
  *     mode:'import'|'synchro', base:{…} dernière version commune, avant:{…} ce que le dernier envoi a remplacé, vu, alerte, erreur} } (lien.js)
+ *   ravelry.journal = {texte, vu, erreur, alerte} quand le journal est copié dans les notes privées de Ravelry (lien.js) ; texte = la dernière copie.
  *   ravelry.id = id du projet sur Ravelry quand il a été importé ou relié par l'API (ravelry.js).
  *   patron = {id, nom} du modèle, taille, aiguilles (details-projet.js).
  *   debut, fin peuvent être 'AAAA-MM' : Ravelry ne connaît parfois que le mois.
