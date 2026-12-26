@@ -365,23 +365,34 @@ addEventListener('online', () => { const o = ouvert(); if (o) montrer(o.id); rat
 addEventListener('offline', () => { const o = ouvert(); if (o) montrer(o.id); });
 
 /* ---------- Des notes du journal à la description ---------- */
+/* Deux écrans : choisir les notes, puis relire et retoucher le texte. Les notes du journal, elles, ne changent pas. */
 function notesVersDesc(p, fini) {
   const l = p.notes.slice().sort((a, b) => a.t - b.t), ou = n => (n.section ? n.section + ', rang ' : 'Rang ') + n.rang;
-  feuille(`<h2>Quelles notes ajouter à la description ?</h2>${C.choix(l.map((n, i) => C.ligneCase(`value="${i}"`, n.texte, `<span class="ct">${n.dansDesc ? '<span class="deja"><i aria-hidden="true">✓</i>Déjà dans la description</span>' : ''}<span class="note">${esc(n.texte)}</span><span>${esc(new Date(n.t).toLocaleDateString('fr-FR', {day: 'numeric', month: 'long'}) + ' · ' + ou(n))}</span></span>`)))}
-    ${p.desc ? `<h3>Ta description existe déjà</h3>${C.unSeul([['suite', 'Ajouter les notes à la suite', 'Ta description actuelle est conservée.'], ['place', 'Remplacer la description', 'Tu pourras reprendre la version précédente.']], 'suite', 'Où placer les notes')}` : ''}
-    <h3>Aperçu</h3><dl class="relire"><div><dd id="apercu"></dd></div></dl>${synchro(p) ? '<p>La description sera aussi modifiée sur Ravelry.</p>' : ''}
-    <div class="btns ibas"><button id="nOk" class="big primary"></button></div>`);
-  const cases = [...$('dlgBody').querySelectorAll('.choix input')]; let place = false;
-  cases.forEach(i => { i.checked = !l[+i.value].dansDesc; });
-  const prises = () => cases.filter(i => i.checked).map(i => l[+i.value]);
-  const texte = () => { const t = prises().map(n => `${ou(n)} : ${n.texte}`).join('\n'); return p.desc && !place ? p.desc + (t ? '\n\n' + t : '') : t; };
-  const maj = () => { const n = prises().length; $('apercu').textContent = texte() || 'Choisis au moins une note.'; $('nOk').disabled = !n; $('nOk').textContent = place ? 'Remplacer la description' : n > 1 ? `Ajouter ${n} notes` : 'Ajouter la note'; };
-  cases.forEach(i => { i.onchange = maj; });
-  C.brancherUnSeul($('dlgBody'), v => { place = v === 'place'; maj(); }); maj();
-  $('nOk').onclick = () => {
-    const ids = prises().map(n => n.id); ecrireDesc(p, texte(), place ? ids : [...p.notes.filter(n => n.dansDesc).map(n => n.id), ...ids]);
-    fermerFeuille(); fini();
+  let prises = l.filter(n => !n.dansDesc), place = false, propose = '', retouche = '';
+  const texte = () => { const t = prises.map(n => `${ou(n)} : ${n.texte}`).join('\n'); return p.desc && !place ? p.desc + '\n\n' + t : t; };
+  const choisirNotes = () => {
+    feuille(`<span class="letape">Étape 1 sur 2</span><h2>Quelles notes ajouter à la description ?</h2>${C.choix(l.map((n, i) => C.ligneCase(`value="${i}"`, n.texte, `<span class="ct">${n.dansDesc ? '<span class="deja"><i aria-hidden="true">✓</i>Déjà dans la description</span>' : ''}<span class="note">${esc(n.texte)}</span><span>${esc(new Date(n.t).toLocaleDateString('fr-FR', {day: 'numeric', month: 'long'}) + ' · ' + ou(n))}</span></span>`)))}
+      ${p.desc ? `<h3>Ta description existe déjà</h3>${C.unSeul([['suite', 'Ajouter les notes à la suite', 'Ta description actuelle est conservée.'], ['place', 'Remplacer la description', 'Tu pourras reprendre la version précédente.']], place ? 'place' : 'suite', 'Où placer les notes')}` : ''}
+      <div class="btns ibas"><button id="nSuite" class="big primary">Continuer</button></div>`);
+    const cases = [...$('dlgBody').querySelectorAll('.choix input')];
+    const maj = () => { prises = cases.filter(i => i.checked).map(i => l[+i.value]); $('nSuite').disabled = !prises.length; };
+    cases.forEach(i => { i.checked = prises.includes(l[+i.value]); i.onchange = maj; }); maj();
+    C.brancherUnSeul($('dlgBody'), v => { place = v === 'place'; });
+    $('nSuite').onclick = relireTexte;
   };
+  const relireTexte = () => {
+    if (texte() !== propose) propose = retouche = texte();   // mêmes notes qu'avant le retour en arrière : les retouches sont toujours là
+    feuille(`<button type="button" id="nRetour" class="lretour">‹ Retour</button><h2>Relis ta description</h2><p>Tu peux encore la modifier.${synchro(p) ? ' Elle sera aussi modifiée sur Ravelry.' : ''}</p>
+      <textarea id="nTexte" rows="10" aria-label="Description"></textarea><div class="btns"><button id="nOk" class="big primary">Enregistrer la description</button></div>`);
+    $('nTexte').value = retouche;
+    $('nTexte').oninput = e => { retouche = e.target.value; $('nOk').disabled = !retouche.trim(); };
+    $('nRetour').onclick = choisirNotes;
+    $('nOk').onclick = () => {
+      const ids = prises.map(n => n.id); ecrireDesc(p, retouche.trim(), place ? ids : [...p.notes.filter(n => n.dansDesc).map(n => n.id), ...ids]);
+      fermerFeuille(); fini();
+    };
+  };
+  choisirNotes();
 }
 
 return {MODES, CHAMPS, selonRangs, val, synchro, change, synchroniser, reglages, importer, publier, relier, ligne, ouvrir, rattraper, ecrireDesc, notesVersDesc, supprimerPartout};

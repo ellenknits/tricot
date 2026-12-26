@@ -985,7 +985,7 @@ for (const [k, [t]] of Object.entries(VOLETS)) $(t).onclick = () => choisirTab(k
 
 /* ---------- Notes ---------- */
 function renderNotes() {
-  $('notes').innerHTML = cur.notes.slice().reverse().map(n => `<li><div class="t"><span>${esc(fmtDate(n.t))} · ${n.section ? esc(n.section) + ', ' : ''}rang ${n.rang}</span><button data-id="${esc(n.id)}">effacer</button></div><p>${esc(n.texte)}</p></li>`).join('');
+  $('notes').innerHTML = cur.notes.slice().reverse().map(n => `<li><div class="t"><span>${esc(fmtDate(n.t))} · ${n.section ? esc(n.section) + ', ' : ''}rang ${n.rang}</span>${C.miniBouton({ico: 'modifier', nom: 'Modifier la note', attrs: `data-id="${esc(n.id)}"`})}</div><p>${esc(n.texte)}</p></li>`).join('');
   $('journalBtn').hidden = $('versDesc').hidden = cur.notes.length === 0;
 }
 $('noteForm').onsubmit = e => {
@@ -995,11 +995,18 @@ $('noteForm').onsubmit = e => {
   cur.notes.push({id: crypto.randomUUID ? crypto.randomUUID() : String(Date.now()), t: Date.now(), rang: (s || cur).rangs, ...(s ? {section: court(titreSection(s))} : {}), texte});
   $('noteText').value = ''; $('noteText').blur(); renderNotes(); save();
 };
-$('notes').onclick = async e => {
-  const b = e.target.closest('button'); if (!b) return;
-  if (await ask({title: 'Effacer cette note ?', buttons: [{label: 'Effacer', value: true, cls: 'danger'}, cancelBtn]})) {
-    cur.notes = cur.notes.filter(n => n.id !== b.dataset.id); renderNotes(); save();
-  }
+/* Une seule action par note : ouvrir sa fiche, pour changer le texte ou la supprimer. */
+$('notes').onclick = e => {
+  const b = e.target.closest('button'), p = cur, n = b && p.notes.find(x => x.id === b.dataset.id); if (!n) return;
+  feuille(`<h2>Modifier la note</h2><textarea id="nModif" rows="5" aria-label="Texte de la note"></textarea>
+    <div class="btns"><button id="nGarder" class="big primary">Enregistrer</button><button id="nSuppr" class="big danger">Supprimer la note</button></div>`);
+  $('nModif').value = n.texte;
+  $('nModif').oninput = e => { $('nGarder').disabled = !e.target.value.trim(); };
+  $('nGarder').onclick = () => { const t = $('nModif').value.trim(); C.fermer(); if (t === n.texte) return; n.texte = t; renderNotes(); save(); };
+  $('nSuppr').onclick = async () => {
+    if (!await ask({title: 'Supprimer cette note ?', text: 'Elle sera définitivement supprimée de ton journal.' + (n.dansDesc ? ' Le texte déjà ajouté à la description y reste.' : ''), buttons: [{label: 'Supprimer', value: true, cls: 'danger'}, cancelBtn]})) return;
+    p.notes = p.notes.filter(x => x !== n); renderNotes(); save(); toast('Note supprimée', true);
+  };
 };
 
 /* ---------- Journal de tricot (texte à copier-coller) ---------- */
