@@ -9,7 +9,7 @@
  *   Carte         carte({…}) ; carteGlissante({…}) ajoute des actions découvertes en glissant vers la gauche.
  *                 actions([{nom, ico, attrs}]) : ces actions, pour toute ligne .swipe. miniBouton({ico, nom, attrs}) : une action sur une ligne.
  *                 reordonner(ul, fin) : appui long, puis on déplace la ligne.
- *   Listes        filtres, choix, chiffres, barres, colonnes, parts.
+ *   Listes        filtres, choix, chiffres, barres, colonnes, courbe, parts.
  *
  * Tout texte passé à un composant est échappé ici, sauf les champs nommés `html` ou `vignette`.
  */
@@ -288,6 +288,16 @@ const chiffres = t => `<div class="chiffres">${t.map(([v, l]) => `<div><b>${esc(
 const barres = t => { const maxi = Math.max(...t.map(x => x.v)); return `<ul class="barres">${t.map(x => `<li><div><span>${esc(x.nom)}</span><b>${esc(x.dire)}</b></div><span class="bar"><i style="width:${x.v / maxi * 100}%"></i></span></li>`).join('')}</ul>`; };
 /* [{nom, v}] : quelques nombres côte à côte, debout ; la plus haute colonne remplit la hauteur, un zéro reste au sol. */
 const colonnes = t => { const maxi = Math.max(1, ...t.map(x => x.v)); return `<ul class="colonnes">${t.map(x => `<li><span class="col"><b>${esc(x.v)}</b>${x.v ? `<i style="height:${x.v / maxi * 100}%"></i>` : ''}</span><span>${esc(x.nom)}</span></li>`).join('')}</ul>`; };
+/* [{nom, dire, v}] : une évolution, un point par période. `v` null : rien de noté, la courbe part du sol juste avant le premier point. */
+const courbe = t => {
+  const maxi = Math.max(1, ...t.map(x => x.v || 0)), l = 100 / t.length;
+  const pts = t.map((x, i) => ({x: (i + .5) * l, y: 100 - x.v / maxi * 100, vide: x.v === null})).filter(p => !p.vide), fin = pts[pts.length - 1];
+  const ligne = pts[0].x > l ? [{x: pts[0].x - l, y: 100}, ...pts] : pts;
+  /* Tangentes à plat sur chaque point : la courbe ne monte jamais plus haut que les vraies valeurs. */
+  const trace = ligne.map((p, i) => i ? `C${p.x - l / 2} ${ligne[i - 1].y} ${p.x - l / 2} ${p.y} ${p.x} ${p.y}` : `M${p.x} ${p.y}`).join('');
+  return `<div class="courbe"><div class="plan" aria-hidden="true">${ligne.length > 1 ? `<svg viewBox="0 0 100 100" preserveAspectRatio="none"><path class="aplat" d="${trace}V100H${ligne[0].x}Z"/><path d="${trace}"/></svg>` : ''}${pts.map(p => `<i style="left:${p.x}%;top:${p.y}%"${p === fin ? ' class="fin"' : ''}></i>`).join('')}</div>
+    <ul>${t.map(x => `<li>${esc(x.nom)}<b>${x.v === null ? '–' : esc(x.dire)}</b></li>`).join('')}</ul></div>`;
+};
 /* [{nom, dire, v, couleur}] : une bande partagée, et sa légende. */
 const parts = t => `<span class="bande" aria-hidden="true">${t.map(x => `<i style="flex:${x.v};background:${x.couleur}"></i>`).join('')}</span><ul class="legende">${t.map(x => `<li><i style="background:${x.couleur}"></i>${esc(x.nom)}<b>${esc(x.dire)}</b></li>`).join('')}</ul>`;
 
@@ -414,5 +424,5 @@ function gestes({page, rafraichir}) {
 }
 
 return {$, esc, mot, toast, poser, ask, cancelBtn, feuille, fermerFeuille, fermer, hauteurPage: () => document.body.style.position === 'fixed' ? pageY : window.scrollY,
-  photoEnGrand, PELOTE, icone, vignette, texteCarte, carte, carteGlissante, actions, miniBouton, filtres, brancherFiltres, choix, ligneChoix, ligneCase, titreGroupe, cocherTout, chiffres, barres, colonnes, parts, reordonner, gestes};
+  photoEnGrand, PELOTE, icone, vignette, texteCarte, carte, carteGlissante, actions, miniBouton, filtres, brancherFiltres, choix, ligneChoix, ligneCase, titreGroupe, cocherTout, chiffres, barres, colonnes, courbe, parts, reordonner, gestes};
 })();
