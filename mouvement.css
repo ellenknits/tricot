@@ -20,8 +20,8 @@
 .range>li:not(.porte){transition:transform .2s var(--doux-mvt)}
 .range>.porte{z-index:2;scale:1.02;box-shadow:0 6px 18px var(--ombre-floue)}
 /* 3. Pâlit */
-.hdrbtn,.x,.link,.lretour,.ravlink,.tj-x,.rbtns button:not(.primary),.ranger select,.tab:not(.on),.aller,.sfiche,.cocher,.ajouter,.etatrav,.ouvre{transition:opacity .15s}
-:is(.hdrbtn,.x,.link,.lretour,.ravlink,.tj-x,.rbtns button:not(.primary),.ranger select,.tab:not(.on),.aller,.sfiche,.cocher,.ajouter,.etatrav,.ouvre):active{opacity:.45}
+.hdrbtn,.x,.link,.lretour,.tj-x,.rbtns button:not(.primary),.ranger select,.tab:not(.on),.aller,.sfiche,.cocher,.ajouter,.etatrav,.ouvre{transition:opacity .15s}
+:is(.hdrbtn,.x,.link,.lretour,.tj-x,.rbtns button:not(.primary),.ranger select,.tab:not(.on),.aller,.sfiche,.cocher,.ajouter,.etatrav,.ouvre):active{opacity:.45}
 .porte :is(.aller,.sfiche,.cocher):active{opacity:1}
 /* 4. Se colore */
 .btns.menu .big:active{translate:none;background:var(--doux)}

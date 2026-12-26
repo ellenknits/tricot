@@ -93,8 +93,6 @@
 .sheet textarea{min-height:150px}
 .sheet .lchanger{margin-bottom:20px}
 .lienplus{margin-top:16px}
-.ravlink{display:block;min-height:var(--touche);line-height:var(--touche);color:var(--lien);font-size:15px;font-weight:600;text-decoration:underline wavy;text-decoration-thickness:var(--souligne);text-underline-offset:4px}
-.plaines+.ravlink{margin:4px 0 0;border-top:var(--filet)}
 .tailles{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-bottom:18px}
 .tailles button{min-height:var(--touche);border:var(--bord);border-radius:var(--r);background:var(--carte);color:var(--encre);font-size:15px;font-weight:600}
 .tailles [aria-pressed=true]{background:var(--ici);color:var(--sur-clair);box-shadow:var(--ombre)}
@@ -103,7 +101,7 @@
 .plaines ul{list-style:none;margin:-8px 0 0;padding:0}
 .plaines li button{display:flex;align-items:center;gap:12px;width:100%;min-height:60px;padding:6px 0;text-align:start}
 .plaines li+li{border-top:var(--filet)}
-.plaines>.link{margin-left:-4px}
+.plaines>.link{margin:0 0 8px -4px}
 .plaines .thumb{width:46px;height:46px}
 .plaines .ct strong{font-size:16px}
 /* Journal : « Ajouter une note » en haut, une ligne par note, le journal entier en bas */
