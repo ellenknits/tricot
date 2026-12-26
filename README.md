@@ -36,4 +36,6 @@ Lien : https://ellenknits.github.io/tricot/
 - `mouvement.css` : quatre réponses au toucher, pas une de plus : s'enfonce, se tasse, pâlit, se colore.
 - Ajouter une page : un `<main id="…" class="page" hidden>` dans `index.html` et une ligne dans `PAGES` (`app.js`).
   Elle a alors l'ouverture animée, la flèche et le retour en glissant.
+- Icônes : un SVG dans `icons/doodle/`, appelé `var(--d-son-nom)` dans le style, puis `node scripts/couleurs.js` qui l'écrit dans `dessins.css`.
+  Jamais `url(icons/…)` : l'image serait redemandée à chaque écran et clignoterait. Pour réafficher une liste avec des photos : `Composants.poser`.
 - Tout nouveau fichier s'ajoute à `FILES` dans `sw.js`.
