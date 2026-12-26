@@ -1,4 +1,4 @@
-const V = 'tricot-v85';
+const V = 'tricot-v86';
 const FILES = ['./', 'index.html', 'couleurs.css', 'dessins.css', 'composants.css', 'ecrans.css', 'app.js', 'store.js', 'ravelry.js', 'unites.js', 'laine-projet.js', 'laines.js', 'details-projet.js', 'lien.js', 'outils.js', 'techniques.js', 'composants.js', 'mouvement.js', 'mouvement.css', 'manifest.webmanifest', 'apple-touch-icon.png', 'icon-192.png', 'icon-512.png',
   'fonts/fraunces.woff2', 'fonts/fraunces-italique.woff2', 'fonts/spacegrotesk.woff2'];
 const IMG = 'tricot-images';   // photos Ravelry (autre site) : gardées pour le hors ligne

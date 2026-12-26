@@ -1245,7 +1245,7 @@ async function showProfil(y = 0) {
   majProfilRavelry();
 }
 
-/* Préférences : chaque ligne dit le réglage en cours, « Changer » ouvre les choix. L'apparence est gardée et appliquée par window.Apparence (index.html), les unités par unites.js. */
+/* Préférences : chaque ligne dit le réglage en cours, le crayon ouvre les choix. L'apparence est gardée et appliquée par window.Apparence (index.html), les unités par unites.js. */
 const APPARENCES = {clair: ['Clair', 'Toujours claire'], sombre: ['Sombre', 'Toujours sombre'], auto: ['Automatique', 'Comme ton téléphone']};
 const uniteLaine = () => ({poids: 'En grammes', metrage: U.pouces() ? 'En yards' : 'En mètres'});
 const MESURES = {cm: 'Centimètres et mètres', in: 'Inches et yards'};
