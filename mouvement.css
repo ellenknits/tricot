@@ -5,8 +5,8 @@
 
 /* ---------- Sous le doigt ---------- */
 /* 1. S'enfonce */
-.big,.go,.outils button,.statut,#photos button,.rbtns .primary,#motif,.mini{transition:translate .08s,box-shadow .08s}
-:is(.big,.go,.outils button,.statut,#photos button,#motif,.mini):active{translate:2px 2px;box-shadow:none}
+.big,.go,.outils button,.statut,#photos button,.rbtns .primary,#motif{transition:translate .08s,box-shadow .08s}
+:is(.big,.go,.outils button,.statut,#photos button,#motif):active{translate:2px 2px;box-shadow:none}
 .plus{transition:translate .08s,box-shadow .08s}
 .plus:active{translate:3px 3px;box-shadow:1px 1px 0 var(--trait)}
 /* 2. Se tasse : toute carte qui s'ouvre rétrécit sous le doigt, sans ombre. L'ombre qui disparaît est réservée aux boutons. */
@@ -20,9 +20,9 @@
 .range>li:not(.porte){transition:transform .2s var(--doux-mvt)}
 .range>.porte{z-index:2;scale:1.02;box-shadow:0 6px 18px var(--ombre-floue)}
 /* 3. Pâlit */
-.hdrbtn,.x,.link,.lretour,.ravlink,.tj-x,.rbtns button:not(.primary),.ranger select,.tab:not(.on),.aller,.cocher,.ajouter,.etatrav,.plaines li button{transition:opacity .15s}
-:is(.hdrbtn,.x,.link,.lretour,.ravlink,.tj-x,.rbtns button:not(.primary),.ranger select,.tab:not(.on),.aller,.cocher,.ajouter,.etatrav,.plaines li button):active{opacity:.45}
-.porte :is(.aller,.cocher):active{opacity:1}
+.hdrbtn,.x,.link,.lretour,.ravlink,.tj-x,.rbtns button:not(.primary),.ranger select,.tab:not(.on),.sfiche,.cocher,.ajouter,.etatrav,.ouvre{transition:opacity .15s}
+:is(.hdrbtn,.x,.link,.lretour,.ravlink,.tj-x,.rbtns button:not(.primary),.ranger select,.tab:not(.on),.sfiche,.cocher,.ajouter,.etatrav,.ouvre):active{opacity:.45}
+.porte :is(.sfiche,.cocher):active{opacity:1}
 /* 4. Se colore */
 .btns.menu .big:active{translate:none;background:var(--doux)}
 

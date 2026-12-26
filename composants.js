@@ -7,7 +7,7 @@
  *                 s'il y a un bouton « ‹ Retour » (.lretour), glisser vers la droite revient à l'étape d'avant.
  *   Page          gestes({page}) : glisser vers la droite revient à l'écran d'avant, la page suit le doigt.
  *   Carte         carte({…}) ; carteGlissante({…}) ajoute des actions découvertes en glissant vers la gauche.
- *                 actions([{nom, ico, attrs}]) : ces actions, pour toute ligne .swipe. miniBouton({ico, nom, attrs}) : une action sur une ligne.
+ *                 actions([{nom, ico, attrs}]) : ces actions, pour toute ligne .swipe.
  *                 reordonner(ul, fin) : appui long, puis on déplace la ligne.
  *   Listes        filtres, choix, chiffres, barres, colonnes, courbe, parts. unSeul(…) : un choix parmi deux ou trois, chacun expliqué.
  *   Pastille R    pastille('synchro') pleine, pastille('import') en pointillés.
@@ -258,8 +258,6 @@ const carte = ({titre, texte, vignette: v = '', attrs = '', lien, fin = ''}) => 
 const pastille = etat => `<span class="rpast${etat === 'import' ? ' importe' : ''}" role="img" aria-label="${{import: 'Importé de Ravelry', synchro: 'Synchronisé avec Ravelry'}[etat] || 'Aussi sur Ravelry'}">R</span>`;
 /* Icônes d'action, au trait : modifier, dupliquer, supprimer (composants.css). */
 const trace = ico => `<i class="trace i-${ico}" aria-hidden="true"></i>`;
-/* Une seule action, au bout d'une ligne. `nom` est lu par VoiceOver. */
-const miniBouton = ({ico, nom, attrs = ''}) => `<button class="mini" ${attrs} aria-label="${esc(nom)}">${trace(ico)}</button>`;
 /* Actions découvertes en glissant une ligne vers la gauche : deux ou trois, toujours une icône et un mot. */
 const actions = liste => `<div class="actions">${liste.map(a => `<button class="act ${a.ico}" ${a.attrs} tabindex="-1">${trace(a.ico)}${esc(a.nom)}</button>`).join('')}</div>`;
 /* La même, avec « Renommer », « Dupliquer » et « Supprimer » dessous. */
@@ -447,5 +445,5 @@ function gestes({page, rafraichir}) {
 }
 
 return {$, esc, mot, toast, poser, ask, cancelBtn, feuille, fermerFeuille, fermer, hauteurPage: () => document.body.style.position === 'fixed' ? pageY : window.scrollY,
-  photoEnGrand, PELOTE, icone, vignette, texteCarte, carte, carteGlissante, actions, miniBouton, pastille, unSeul, brancherUnSeul, molette, brancherMolette, filtres, brancherFiltres, choix, ligneChoix, ligneCase, titreGroupe, cocherTout, chiffres, barres, colonnes, courbe, parts, reordonner, gestes};
+  photoEnGrand, PELOTE, icone, vignette, texteCarte, carte, carteGlissante, actions, pastille, unSeul, brancherUnSeul, molette, brancherMolette, filtres, brancherFiltres, choix, ligneChoix, ligneCase, titreGroupe, cocherTout, chiffres, barres, colonnes, courbe, parts, reordonner, gestes};
 })();

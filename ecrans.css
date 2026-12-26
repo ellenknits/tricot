@@ -42,22 +42,23 @@
 #secListe .actions{inset:0 0 0 auto;border-radius:0}
 .sligne{display:flex;flex-wrap:wrap;align-items:stretch;background:var(--carte)}
 .on>.sligne{background:var(--ici);color:var(--sur-clair)}
-.aller{flex:1;display:flex;align-items:center;gap:10px;min-height:52px;padding:6px 0;text-align:start}
+.sfiche{flex:1;display:flex;align-items:center;gap:10px;min-height:52px;padding:6px 14px 6px 0;text-align:start}
 /* Le rond se touche à part : 46 px de large, toute la hauteur de la ligne */
 .cocher{flex:none;display:grid;place-items:center;width:46px;min-height:52px;padding:0 0 0 4px}
-.aller b{flex:1;font:700 17px/1.2 var(--titre);overflow-wrap:anywhere}
-.aller b span{display:block;font:14px/1.3 var(--texte);letter-spacing:0;color:var(--encre-douce)}
-.on .aller b span{color:inherit}
-.aller small{flex:none;font-size:14px;color:var(--encre-douce);font-variant-numeric:tabular-nums}
-.on .aller small{color:inherit;font-weight:600}
+.sfiche b{flex:1;font:700 17px/1.2 var(--titre);overflow-wrap:anywhere}
+.sfiche b span{display:block;font:14px/1.3 var(--texte);letter-spacing:0;color:var(--encre-douce)}
+.on .sfiche b span{color:inherit}
+.sfiche small{flex:none;font-size:14px;color:var(--encre-douce);font-variant-numeric:tabular-nums}
+.on .sfiche small{color:inherit;font-weight:600}
 .rond{flex:none;display:grid;place-items:center;width:22px;height:22px;border:var(--fin) solid currentColor;border-radius:50%;font:700 13px/1 var(--texte)}
 .on .rond{border-style:dashed}
 .fait .rond{border-color:var(--reussite);background:var(--reussite);color:var(--sur-vif)}
 .fait .rond::after{content:"✓"}
 .alamain{flex:none;width:100%;display:grid;grid-template-columns:1fr 1fr;gap:10px;padding:2px 14px 12px}
 .alamain .big{min-height:var(--touche);padding:0;font-size:15px}
-.sligne .mini{align-self:center;margin:0 14px 0 12px}
+.on .ouvre::after{border-color:currentColor}
 #secForm>.link{display:block;margin:10px auto 0}
+#secTricoter{margin:4px 0 18px}
 .ajouter{display:block;width:calc(100% + 28px);min-height:50px;margin:0 -14px -12px;border-top:var(--couture);color:var(--lien);font-weight:600}
 /* Ajouter ou modifier une section */
 #secTypes .thumb{background:var(--motif)}   /* claire jour et nuit : dessins au trait foncé */
@@ -84,7 +85,7 @@
 .datebtn input{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;font-size:16px}
 .etatrav{display:flex;align-items:center;gap:12px;width:calc(100% + 28px);min-height:60px;margin:14px -14px -12px;padding:8px 14px;border-top:var(--filet);text-align:start}
 .etatrav .ct strong{font-size:16px}
-.etatrav:not(:has(.tournant))::after,.plaines li button::after{content:"";flex:none;width:7px;height:7px;margin-right:3px;border:solid var(--lien);border-width:var(--fleche) var(--fleche) 0 0;rotate:45deg}
+.etatrav:has(.tournant)::after{content:none}
 .etatrav .trace{color:var(--lien);width:22px;height:22px}
 .desc{white-space:pre-wrap;overflow-wrap:anywhere;-webkit-user-select:text;user-select:text}
 .desc.vide{color:var(--encre-douce)}
@@ -109,19 +110,16 @@
 .plaines>.link{margin-left:-4px}
 .plaines .thumb{width:46px;height:46px}
 .plaines .ct strong{font-size:16px}
-/* Notes : des bouts de papier scotchés */
-#noteForm{display:grid;margin-top:14px}
-#noteForm .big{width:auto;justify-self:end}
-.journalbtn{margin-top:10px}
-#journalRav:not([hidden]){margin:14px 0 0}
-#notes{list-style:none;padding:0;margin:22px 0 0;display:grid;gap:16px}
-#notes li{position:relative;padding:10px 12px;background:var(--carte);border:var(--bord);border-radius:var(--r);transform:rotate(-.5deg)}
-#notes li:nth-child(2n){transform:rotate(.6deg)}
-#notes li::before{content:"";position:absolute;top:-7px;left:50%;width:48px;height:12px;margin-left:-24px;background:var(--scotch-note-1);box-shadow:inset 0 0 0 1px var(--scotch-bord);transform:rotate(-3deg);
-  clip-path:polygon(0 6%,5% 0,10% 10%,15% 0,85% 4%,90% 0,95% 12%,100% 2%,100% 94%,95% 100%,90% 88%,85% 100%,15% 96%,10% 100%,5% 90%,0 100%)}
-#notes li:nth-child(2n)::before{transform:rotate(4deg);background:var(--scotch-note-2)}
-#notes .t{display:flex;justify-content:space-between;align-items:center;gap:8px;color:var(--encre-douce);font-size:13px;font-weight:500}
-#notes p{margin-top:2px;white-space:pre-wrap;overflow-wrap:anywhere;-webkit-user-select:text;user-select:text}
+/* Journal : « Ajouter une note » en haut, une ligne par note, le journal entier en bas */
+#noter{margin-top:14px}
+#journal .ajouter{margin:-12px -14px 0;border-top:0;border-bottom:var(--couture)}
+#notes{list-style:none;margin:0;padding:0}
+#notes li+li{border-top:var(--filet)}
+#notes button{display:flex;align-items:center;gap:12px;width:100%;min-height:60px;padding:10px 0;text-align:start}
+#notes button>span{flex:1;min-width:0;white-space:pre-wrap;overflow-wrap:anywhere}
+#notes small{display:block;margin-bottom:2px;color:var(--encre-douce);font-size:13px;font-weight:500}
+#journal .etatrav{margin-top:0}
+#journalRav:not([hidden]){margin:12px 0 0}
 pre.journal{white-space:pre-wrap;overflow-wrap:anywhere;font:14px/1.5 ui-monospace,"SF Mono",Menlo,monospace;background:var(--carte);border:var(--filet);border-radius:8px;padding:14px;margin:0 0 14px;max-height:50vh;overflow:auto;-webkit-user-select:text;user-select:text}
 /* Photos */
 #photos{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
@@ -228,6 +226,8 @@ pre.journal{white-space:pre-wrap;overflow-wrap:anywhere;font:14px/1.5 ui-monospa
 .etat.todo .pastille{background:var(--agir);color:var(--sur-vif)}
 .etat.todo .pastille::after{content:"!"}
 .savecard .hint{margin:0}
-/* Préférences : le réglage en cours à gauche, un mini bouton à droite */
-.reglage{display:flex;align-items:center;justify-content:space-between;gap:12px}
-.reglage + .reglage{margin-top:12px;padding-top:12px;border-top:var(--filet)}
+/* Préférences : le réglage en cours ; toute la ligne ouvre les choix */
+.preferences{gap:0}
+.reglage{display:flex;align-items:center;gap:12px;min-height:64px;padding:10px 0;text-align:start}
+.reglage:last-child{margin-bottom:-10px}
+.reglage+.reglage{border-top:var(--filet)}

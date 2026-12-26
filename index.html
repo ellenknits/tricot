@@ -143,9 +143,9 @@ window.Apparence = (() => {
 
   <section class="pcard2 preferences" aria-labelledby="preferencesT">
     <h2 id="preferencesT"><i class="ico metre" aria-hidden="true"></i>Préférences</h2>
-    <div class="reglage"><div class="ct"><strong id="laineT">Quantités de laine</strong><span id="laineTxt"></span></div><button id="uniteLaine" class="mini" aria-label="Changer l'unité des quantités de laine"><i class="trace i-modifier" aria-hidden="true"></i></button></div>
-    <div class="reglage"><div class="ct"><strong id="mesuresT">Mesures</strong><span id="mesuresTxt"></span></div><button id="uniteMesures" class="mini" aria-label="Changer l'unité des mesures"><i class="trace i-modifier" aria-hidden="true"></i></button></div>
-    <div class="reglage"><div class="ct"><strong id="apparenceT">Apparence</strong><span id="apparenceTxt"></span></div><button id="apparence" class="mini" aria-label="Changer l'apparence"><i class="trace i-modifier" aria-hidden="true"></i></button></div>
+    <button id="uniteLaine" class="reglage ouvre"><span class="ct"><strong>Quantités de laine</strong><span id="laineTxt"></span></span></button>
+    <button id="uniteMesures" class="reglage ouvre"><span class="ct"><strong>Mesures</strong><span id="mesuresTxt"></span></span></button>
+    <button id="apparence" class="reglage ouvre"><span class="ct"><strong>Apparence</strong><span id="apparenceTxt"></span></span></button>
   </section>
 </main>
 
@@ -210,20 +210,19 @@ window.Apparence = (() => {
           <input id="photoInput" type="file" accept="image/*" multiple>
         </label>
       </section>
-      <button id="ravLigne" class="etatrav"></button>
+      <button id="ravLigne" class="etatrav ouvre"></button>
     </div>
   </section>
 
   <section class="partie" aria-labelledby="journalT">
   <h2 id="journalT">Journal de tricot</h2>
-    <form id="noteForm">
-      <textarea id="noteText" rows="2" placeholder="Écris une note (ex. diminution au rang 42)" aria-label="Nouvelle note"></textarea>
-      <button class="big primary" type="submit">Ajouter la note</button>
-    </form>
-    <button id="versDesc" class="big journalbtn" hidden>Ajouter mes notes à la description</button>
-    <button id="journalBtn" class="big ghost journalbtn" hidden>Tout relire et copier</button>
+    <button id="noter" class="addcard" hidden><span class="plusrond" aria-hidden="true">+</span><span class="ct"><strong>Ajouter une note</strong></span></button>
+    <div id="journal" class="box" hidden>
+      <button id="noteAjouter" class="ajouter">+ Ajouter une note</button>
+      <ul id="notes"></ul>
+      <button id="journalBtn" class="etatrav ouvre"><span class="ct"><strong>Relire et partager mon journal</strong><span>Le copier ou l’ajouter à la description</span></span></button>
+    </div>
     <label id="journalRav" class="lbascule" hidden><span>Copier mon journal sur Ravelry<small id="journalEtat"></small></span><input id="journalOn" type="checkbox" role="switch"></label>
-    <ul id="notes"></ul>
   </section>
 </main>
 
