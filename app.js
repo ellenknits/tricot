@@ -767,7 +767,7 @@ function renderLigne() { const l = lien.ligne(cur); if (renderLigne.vu !== l.htm
 function renderDesc() {
   const d = cur.desc;
   $('desc').textContent = d || 'Raconte ton projet : tes modifications, la taille choisie, tes conseils pour la prochaine fois…'; $('desc').classList.toggle('vide', !d);
-  $('descModif').textContent = d ? 'Modifier' : 'Écrire la description'; $('descRetour').hidden = !cur.descAvant;
+  $('descModif').textContent = d ? 'Modifier la description' : 'Écrire la description'; $('descRetour').hidden = !cur.descAvant;
 }
 function renderInfos() {
   const r = cur.ravelry;
