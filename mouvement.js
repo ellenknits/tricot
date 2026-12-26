@@ -45,6 +45,7 @@ function sortirFeuille(dlg) {
   const c = dlg.cloneNode(true), f = c.firstElementChild, vrai = dlg.firstElementChild, champs = vrai.querySelectorAll('input,textarea,select');
   c.querySelectorAll('input,textarea,select').forEach((x, i) => { x.value = champs[i].value; x.checked = champs[i].checked; });
   [c, ...f.querySelectorAll('[id]:not(#dlgBody,#dlgBtns)')].forEach(x => x.removeAttribute('id'));   // ces deux-là servent au style
+  figerPhotos(dlg, c);
   c.classList.add('fantome'); c.inert = true;
   document.body.append(c); f.scrollTop = vrai.scrollTop; fantome = c;
   anime(f, [{transform: vrai.style.transform || 'none'}, {transform: 'translateY(100%)'}], 260, {fill: 'forwards'});
@@ -53,6 +54,17 @@ function sortirFeuille(dlg) {
 
 /* ---------- Copie d'un écran, posée sous la page le temps d'une transition ---------- */
 let copie = null;
+/* Dans une copie d'écran, les photos sont redessinées sur place : recopiées telles quelles, elles s'afficheraient vides un instant. */
+function figerPhotos(vrai, double) {
+  const doubles = double.querySelectorAll('img');
+  vrai.querySelectorAll('img').forEach((i, n) => {
+    if (!i.complete || !i.naturalWidth) return;
+    const c = document.createElement('canvas'), k = Math.min(1, 400 / Math.max(i.naturalWidth, i.naturalHeight));
+    c.width = Math.max(1, Math.round(i.naturalWidth * k)); c.height = Math.max(1, Math.round(i.naturalHeight * k));
+    c.getContext('2d').drawImage(i, 0, 0, c.width, c.height);
+    doubles[n].replaceWith(c);
+  });
+}
 function retirerCopie() { if (copie) { copie.remove(); copie = null; } }
 function copier(elements, barre, y) {
   retirerCopie();
@@ -62,5 +74,5 @@ function copier(elements, barre, y) {
   c.append(d, barre, v); document.body.append(c); d.scrollTop = y;
   return copie = c;
 }
-return {DOUX, calme, anime, arrive, derouler, roule, etiquette, marque, sensible, sortirFeuille, oublierFantome, copier, retirerCopie};
+return {DOUX, calme, anime, arrive, derouler, roule, etiquette, marque, sensible, sortirFeuille, oublierFantome, figerPhotos, copier, retirerCopie};
 })();

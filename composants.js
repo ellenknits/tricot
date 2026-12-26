@@ -233,6 +233,15 @@ function photoEnGrand(el, ferme) {
   }});
 }
 
+/* ---------- Réafficher sans clignoter ----------
+ * Remplace le contenu de `el` en gardant les photos déjà chargées : une image recréée s'affiche vide un instant sur iPhone. */
+function poser(el, html) {
+  const t = document.createElement('template'); t.innerHTML = html;
+  const la = [...el.querySelectorAll('img')].filter(i => i.complete && i.naturalWidth);
+  t.content.querySelectorAll('img').forEach(n => { const i = la.findIndex(a => a.getAttribute('src') === n.getAttribute('src')); if (i >= 0) n.replaceWith(la.splice(i, 1)[0]); });
+  el.replaceChildren(t.content);
+}
+
 /* ---------- Cartes ---------- */
 const PELOTE = '<i class="ico yarn def" aria-hidden="true"></i>';
 const icone = n => `<i class="ico ${n} def" aria-hidden="true"></i>`;
@@ -402,6 +411,6 @@ function gestes({page, rafraichir}) {
   return {retour, entrer, fermerCarte};
 }
 
-return {$, esc, mot, toast, ask, cancelBtn, feuille, fermerFeuille, fermer, hauteurPage: () => document.body.style.position === 'fixed' ? pageY : window.scrollY,
+return {$, esc, mot, toast, poser, ask, cancelBtn, feuille, fermerFeuille, fermer, hauteurPage: () => document.body.style.position === 'fixed' ? pageY : window.scrollY,
   photoEnGrand, PELOTE, icone, vignette, texteCarte, carte, carteGlissante, actions, miniBouton, filtres, brancherFiltres, choix, ligneChoix, ligneCase, titreGroupe, cocherTout, chiffres, barres, parts, reordonner, gestes};
 })();

@@ -51,11 +51,11 @@ const urls = new Map();   // id de laine -> adresse blob:
 async function chargerPhoto(l) {
   if (!l.aPhoto || urls.has(l.id)) return;
   const ph = (await S.listPhotos(l.id))[0];
-  if (ph) urls.set(l.id, URL.createObjectURL(ph.blob));
+  if (ph) urls.set(l.id, URL.createObjectURL(await reduire(ph.blob, false, 400)));
 }
 function oublierPhoto(id) { const u = urls.get(id); if (u) { URL.revokeObjectURL(u); urls.delete(id); } }
 const image = l => urls.get(l.id) || l.photo || '';
-const dessin = (l, src = image(l)) => pelote(uni(l.famille)) + (src ? `<img src="${esc(src)}" alt="" loading="lazy" decoding="async">` : '');
+const dessin = (l, src = image(l)) => pelote(uni(l.famille)) + (src ? `<img src="${esc(src)}" alt="" decoding="sync">` : '');
 /* Image impossible à ouvrir : la pelote dessinée est déjà dessous. */
 document.addEventListener('error', e => { if (e.target.tagName === 'IMG' && e.target.closest('.lphoto,.lvign')) e.target.remove(); }, true);
 const vign = (l, src) => `<span class="thumb lvign">${dessin(l, src)}</span>`;
@@ -109,9 +109,9 @@ function stock() {
   $('lCompte').textContent = `${s(v.length, 'laine')} · ${poids(total(v))}`;
   const groupes = tri === 'famille' ? parts(v, fam) : tri === 'marque' ? parts(v, l => l.marque || 'Sans marque')
     : [{nom: '', liste: v.sort(tri === 'poids' ? (a, b) => (b.grammes || 0) - (a.grammes || 0) : (a, b) => b.cree - a.cree)}];
-  $('stock').innerHTML = !laines.length ? '' : !v.length ? '<p class="lvide">Aucune laine ne correspond.</p>' : groupes.map(g =>
+  C.poser($('stock'), !laines.length ? '' : !v.length ? '<p class="lvide">Aucune laine ne correspond.</p>' : groupes.map(g =>
     (g.nom ? `<h2 class="lgroupe">${esc(g.nom)}<small>${s(g.liste.length, 'laine')} · ${poids(g.g)}</small></h2>` : '') +
-    `<ul class="lgrille">${g.liste.map(l => `<li><button data-id="${esc(l.id)}"><span class="lphoto" style="--teinte:${uni(l.famille)}">${dessin(l)}${surRavelry(l, c) ? '<span class="rpast" role="img" aria-label="Aussi sur Ravelry">R</span>' : ''}</span><strong>${esc(l.nom)}</strong><span class="li">${esc(l.couleur || l.marque || '')}</span><span class="li">${l.grammes ? poids(l.grammes) : quantite(l)}</span>${window.Mouvement.marque}</button></li>`).join('')}</ul>`).join('');
+    `<ul class="lgrille">${g.liste.map(l => `<li><button data-id="${esc(l.id)}"><span class="lphoto" style="--teinte:${uni(l.famille)}">${dessin(l)}${surRavelry(l, c) ? '<span class="rpast" role="img" aria-label="Aussi sur Ravelry">R</span>' : ''}</span><strong>${esc(l.nom)}</strong><span class="li">${esc(l.couleur || l.marque || '')}</span><span class="li">${l.grammes ? poids(l.grammes) : quantite(l)}</span>${window.Mouvement.marque}</button></li>`).join('')}</ul>`).join(''));
 }
 
 /* ---------- Stats ---------- */
@@ -381,7 +381,7 @@ async function envoyer(l) {
 }
 
 /* ---------- Boutons de la page ---------- */
-$('stashVoir').onclick = stats;
+$('stashVoir').closest('.bilan').onclick = () => { if (laines.length) stats(); };
 $('lAjouter').onclick = () => (reprise || chercher)();
 $('lCherche').oninput = e => { demande = e.target.value; stock(); };
 $('lTri').onchange = stock;

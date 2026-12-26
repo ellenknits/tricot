@@ -53,7 +53,7 @@ async function fillThumbs(projets) {
       const deja = vignettes.get(p.id);
       if (ph && deja && deja.cle === ph.id) continue;
       let u = '';
-      if (ph) u = URL.createObjectURL(ph.blob);
+      if (ph) u = URL.createObjectURL(await shrink(ph.blob, false, 360));   // en petit : une grande photo met un instant à s'afficher
       else {
         /* Projet relié à Ravelry sans photo connue : on va la chercher une fois (si connecté et en ligne). */
         if (!p.ravelry.photo && p.ravelry.id && R.pret && R.connecte() && navigator.onLine !== false && !ravCherche.has(p.id)) {
@@ -69,7 +69,7 @@ async function fillThumbs(projets) {
       if (!u) { garder(null); pelote(); continue; }
       if (cur || !el.isConnected) { if (ph) URL.revokeObjectURL(u); continue; }
       const img = new Image();
-      img.alt = ''; img.decoding = 'async';
+      img.alt = ''; img.decoding = 'sync';
       /* Photo du téléphone illisible : on essaie la photo Ravelry, sinon la pelote. */
       img.onerror = () => { if (ph && p.ravelry.photo && img.src !== p.ravelry.photo) img.src = p.ravelry.photo; else { garder(null); pelote(); } };
       img.onload = () => { garder({cle: ph ? ph.id : u, url: img.src}); els.forEach((e, i) => { const a = e.querySelector('img,.def'); if (a && a !== img) a.replaceWith(i ? img.cloneNode() : img); }); };
@@ -160,13 +160,13 @@ function infosProjet(p) {
   const s = sectionDe(p), m = motifDe(p), t = elapsed(p), encours = p.statut === 'encours';
   return [encours ? '' : STATUTS[p.statut], encours && s && (s.nom || s.type !== 'rangs') ? court(titreSection(s)) + (aCompteur(s) ? ', rang ' + s.rangs : '') : encours || p.rangs ? 'Rang ' + (encours && s || p).rangs : '', encours && aMotif(m) ? 'répétition ' + (m.total ? `${Math.min(m.rep, m.total)}/${m.total}` : m.rep) : '', encours || t ? fmtDur(t) : '', p.temps.depuis ? 'chrono en marche' : ''].filter(Boolean).join(' · ');
 }
-const vignetteProjet = p => C.vignette((vignettes.has(p.id) ? `<img src="${esc(vignettes.get(p.id).url)}" alt="">` : PELOTE) + (p.temps.depuis ? '<i class="live"></i>' : ''), `data-ph="${esc(p.id)}"`);
+const vignetteProjet = p => C.vignette((vignettes.has(p.id) ? `<img src="${esc(vignettes.get(p.id).url)}" alt="" decoding="sync">` : PELOTE) + (p.temps.depuis ? '<i class="live"></i>' : ''), `data-ph="${esc(p.id)}"`);
 /* « En ce moment » : le projet dont le chrono tourne, sinon le dernier touché parmi ceux en cours. */
 const enCeMoment = () => projetsVus.filter(p => p.statut === 'encours').sort((a, b) => !!b.temps.depuis - !!a.temps.depuis || (b.maj || 0) - (a.maj || 0))[0];
 function montrerMoment() {
   const p = enCeMoment();
   $('moment').hidden = !p;
-  if (p) $('momentProjet').innerHTML = vignetteProjet(p) + C.texteCarte(p.nom, `${p.rangs} ${mot(p.rangs, 'rang')} · ${fmtDur(elapsed(p))}`);   // les totaux du projet, sections réunies
+  if (p) C.poser($('momentProjet'), vignetteProjet(p) + C.texteCarte(p.nom, `${p.rangs} ${mot(p.rangs, 'rang')} · ${fmtDur(elapsed(p))}`));   // les totaux du projet, sections réunies
 }
 function remplirListe() {
   const n = projetsVus.length;
@@ -199,9 +199,7 @@ function listerProjets() {
   v.sort(tri === 'nom' ? (a, b) => a.nom.localeCompare(b.nom, 'fr') : tri === 'temps' ? (a, b) => elapsed(b) - elapsed(a) : (a, b) => (b.maj || 0) - (a.maj || 0));
   $('pCompte').textContent = v.length + ' ' + mot(v.length, 'projet');
   $('pVide').hidden = v.length > 0 || !projetsVus.length; $('pVide').textContent = 'Aucun projet ne correspond.';
-  $('projects').innerHTML = v.map(p => {
-    return C.carteGlissante({id: p.id, titre: p.nom, texte: infosProjet(p), vignette: vignetteProjet(p)});
-  }).join('');
+  C.poser($('projects'), v.map(p => C.carteGlissante({id: p.id, titre: p.nom, texte: infosProjet(p), vignette: vignetteProjet(p)})).join(''));
   const p = enCeMoment();
   fillThumbs(p && !v.includes(p) ? [p, ...v] : v);
 }
@@ -268,6 +266,7 @@ async function rafraichir() {
 /* Copie de l'onglet d'où vient une page (bandeau, contenu, barre du bas), posée dessous pendant qu'elle glisse. */
 function copierOnglet(v, page) {
   const o = ONGLETS[v], t = $('top').cloneNode(true), l = $(o.ecran).cloneNode(true), b = $('tabbar').cloneNode(true);
+  M.figerPhotos($(o.ecran), l);
   t.className = 'home ' + v; t.removeAttribute('style');
   t.querySelector('#back').hidden = t.querySelector('#menu').hidden = true;
   if (v === 'liste') bandeauListe(t); else { t.querySelector('#title').textContent = o.titre; t.querySelector('#sub').textContent = ''; }
@@ -404,7 +403,7 @@ function avancerRepetition(n) {
 $('motifPlus').onclick = () => avancerRepetition(1);
 $('motifMinus').onclick = () => avancerRepetition(-1);
 M.sensible($('rowPlus'), $('rowMinus'), $('motifPlus'), $('motifMinus'), $('timeBtn'),
-  $('navProjets'), $('navLaines'), $('navOutils'), $('navProfil'), $('pAjouter'), $('new'), $('ravImport'), $('lAjouter'), $('stashVoir'), $('tricotVoir'), $('moment'), $('moment').querySelector('.link'));
+  $('navProjets'), $('navLaines'), $('navOutils'), $('navProfil'), $('pAjouter'), $('new'), $('ravImport'), $('lAjouter'), ...document.querySelectorAll('.moment,.bilan,:is(.moment,.bilan) .link'));
 $('motif').onclick = () => reglerMotif(motifDe(cur));
 async function reglerMotif(m) {
   const r = await ask({title: 'Rangs à répéter',
@@ -761,7 +760,7 @@ function renderRavCard(projets) {
   if (pr && pr.amis != null) chiffre('ravNbAmis', pr.amis, 'ami'); else $('ravNbAmis').textContent = '–';
   if (projets) $('ravNbAppli').textContent = projets.filter(p => p.ravelry.id).length;
   const av = $('ravAvatar'), pelote = '<i class="ico yarn" aria-hidden="true"></i>';
-  av.innerHTML = on && pr && pr.photo ? `<img src="${esc(pr.photo)}" alt="">` : pelote;
+  C.poser(av, on && pr && pr.photo ? `<img src="${esc(pr.photo)}" alt="">` : pelote);
   const img = av.querySelector('img'); if (img) img.onerror = () => { av.innerHTML = pelote; };
   $('ravBtn').hidden = on;
   $('ravProfil').hidden = !on; if (on) $('ravProfil').href = 'https://www.ravelry.com/people/' + encodeURIComponent(R.pseudo());
@@ -1124,7 +1123,7 @@ async function detailStats() {
     <div class="btns" style="margin-top:22px"><button id="dFermer" class="big">Fermer</button></div>`);
   $('dFermer').onclick = fermerFeuille;
 }
-$('tricotVoir').onclick = detailStats;
+$('bilan').onclick = () => { if (!G.fermerCarte()) detailStats(); };   // toute la carte, « Voir les stats » compris
 
 /* ---------- Écran Laines (laines.js) ---------- */
 const ecranLaines = window.creerLaines({reduire: shrink, connecter: ravConnecter, ravErreur,
