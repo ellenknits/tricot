@@ -393,6 +393,24 @@ window.Ravelry = {
     const r = await appel('/patterns/search.json?' + new URLSearchParams({query: q, page_size: 20}));
     return (r.patterns || []).map(y => ({id: y.id, nom: y.name || '', marque: (y.designer || y.pattern_author || {}).name || '', photo: petite(y.first_photo)}));
   },
+  /* Les patrons de tricot qui demandent au plus `metres` de laine. criteres : les filtres du site, avec leurs noms (pc, fit, pa, language, availability, weight, sort).
+   * Ravelry compte en yards. `compter` : seulement le nombre, sans les fiches. */
+  async patrons(metres, criteres, page, parPage, compter) {
+    const r = await appel('/patterns/search.json?' + new URLSearchParams({craft: 'knitting', photo: 'yes', yardage: '1|' + Math.max(1, Math.floor(metres / .9144)), ...criteres, page, page_size: parPage}));
+    const recus = r.patterns || [], pg = r.paginator || {}, total = pg.results == null ? recus.length : +pg.results;
+    if (compter) return {total};
+    /* La recherche ne donne que le nom et la photo : les quantités, les aiguilles et les langues sont dans les fiches. Sans elles, la liste reste utile. */
+    const f = recus.length ? await appel('/patterns.json?ids=' + recus.map(p => +p.id).join('+')).then(x => x.patterns || {}, e => { if (e.code !== 'http') throw e; return {}; }) : {};
+    const m = v => +v > 0 ? v * .9144 : 0;
+    return {total, recus: recus.length, pages: +pg.page_count || +pg.last_page || 1, liste: recus.map(p => {
+      const d = f[p.id] || {}, a = m(d.yardage), b = m(d.yardage_max), ph = p.first_photo || (d.photos || [])[0] || {}, libre = 'free' in d ? d.free : p.free;
+      return {id: p.id, nom: p.name || '', de: (p.pattern_author || p.designer || d.pattern_author || {}).name || '', photo: ph.medium2_url || ph.medium_url || petite(ph),
+        min: a && b ? Math.min(a, b) : a || b, max: a && b ? Math.max(a, b) : 0, epaisseur: (d.yarn_weight || {}).name || '',
+        aiguilles: (d.pattern_needle_sizes || []).filter(x => +x.metric).map(x => String(+x.metric).replace('.', ',') + ' mm').join(', '),
+        langues: (d.languages || []).map(x => ({fr: 'français', en: 'anglais', de: 'allemand', es: 'espagnol', it: 'italien', nl: 'néerlandais', da: 'danois', no: 'norvégien', sv: 'suédois', fi: 'finnois', ja: 'japonais', pt: 'portugais'}[x.code] || x.name)).filter(Boolean).join(', '),
+        gratuit: libre == null ? null : !!libre, url: 'https://www.ravelry.com/patterns/library/' + encodeURIComponent(p.permalink || d.permalink || p.id)};
+    })};
+  },
   async chercherLaines(q) {
     const r = await appel('/yarns/search.json?' + new URLSearchParams({query: q, page_size: 20}));
     return (r.yarns || []).map(y => ({id: y.id, nom: y.name || '', marque: marqueDe(y), grammes: +y.grams || null, metrage: y.yardage * .9144 || 0, photo: petite(y.first_photo)}));
@@ -441,8 +459,8 @@ window.Ravelry = {
     return {id, manque};
   },
   /* Marque d'une laine de la base, vide si Ravelry ne la connaît pas. */
-  /* Mètres et grammes d'une pelote, d'après la fiche de la laine. */
-  async metrage(yarn) { const y = (await appel(`/yarns/${encodeURIComponent(yarn)}.json`)).yarn || {}; return {metrage: y.yardage * .9144 || 0, parPelote: +y.grams || null}; },
+  /* Mètres, grammes et épaisseur (« Sport », « DK »…) d'une laine, d'après sa fiche. */
+  async metrage(yarn) { const y = (await appel(`/yarns/${encodeURIComponent(yarn)}.json`)).yarn || {}; return {metrage: y.yardage * .9144 || 0, parPelote: +y.grams || null, epaisseur: (y.yarn_weight || {}).name || ''}; },
   async marque(yarn) { return marqueDe((await appel(`/yarns/${encodeURIComponent(yarn)}.json`)).yarn); },
   /* Rattache une fiche du stash à une autre laine de la base (nom et marque). Rend true si Ravelry l'a bien enregistré. */
   async changerLaine(id, yarn) {

@@ -105,6 +105,7 @@ const ONGLETS = {
 const PAGES = {
   projet: {ecran: 'proj-view', de: 'liste', retour: 'Retour aux projets', ouvrir: () => open(cur.id)},
   guide: {ecran: 'guide-view', de: 'boite', retour: 'Retour aux outils', barre: true, titre: 'Liste des techniques', adresse: '#abreviations', afficher: () => ecranGuide.afficher(), ouvrir: () => ouvrirPage('guide')},
+  patrons: {ecran: 'patrons-view', de: 'laines', retour: 'Retour aux laines', barre: true, titre: 'Que tricoter ?', adresse: '#laines', afficher: () => ecranPatrons.afficher(), ouvrir: () => ouvrirPage('patrons')},   // sans la laine choisie, un rechargement revient aux laines
 };
 const ECRANS = {...ONGLETS, ...PAGES};
 const hauteurs = {};   // hauteur de chaque onglet au moment d'ouvrir une page, pour la retrouver au retour
@@ -1228,7 +1229,8 @@ $('bilan').onclick = () => { if (!G.fermerCarte()) detailStats(); };   // toute 
 /* ---------- Écran Laines (laines.js) ---------- */
 const ecranLaines = window.creerLaines({reduire: shrink, connecter: ravConnecter, ravErreur,
   noterModif: () => localStorage.setItem(MODIF, Date.now()), visible: () => vue === 'laines',
-  projetChange(p) { if (cur === p) save(); else S.saveProjet(p).then(() => lien.change(p)); }, versStash: () => { $('navLaines').click(); $('lAjouter').click(); }});
+  projetChange(p) { if (cur === p) save(); else S.saveProjet(p).then(() => lien.change(p)); }, versStash: () => { $('navLaines').click(); $('lAjouter').click(); }, patrons: l => ecranPatrons.ouvrir(l)});
+const ecranPatrons = window.creerPatrons({montrer: () => ouvrirPage('patrons'), visible: () => vue === 'patrons', connecter: ravConnecter});
 const details = window.creerDetails({chercher: ecranLaines.recherche, change(p) { if (cur === p) { renderInfos(); save(); } else S.saveProjet(p).then(() => lien.change(p)); }});
 $('patronOuvre').onclick = () => details.patron(cur); $('tailleOuvre').onclick = () => details.taille(cur); $('aigOuvre').onclick = () => details.aiguilles(cur);
 async function showLaines(y = 0, force) {
