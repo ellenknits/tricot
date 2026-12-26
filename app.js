@@ -1160,6 +1160,16 @@ function suiteJours(J) {
 const tempsDepuis = (projets, t0) => Math.max(0, projets.reduce((a, {temps: t}) =>
   a + t.journal.reduce((b, e) => b + (!e.avant && e.debut >= t0 ? e.ms : 0), 0) + (t.depuis >= t0 ? Date.now() - t.depuis : 0), 0));
 /* Le détail des stats, dans la même feuille que « Mon stash en chiffres ». */
+/* Les six derniers mois, celui-ci compris. Avant la première séance datée, on ne sait pas : v est null, pas zéro. */
+function tempsParMois(projets) {
+  const d = new Date(), rang = t => { const x = new Date(t); return (x.getFullYear() - d.getFullYear()) * 12 + x.getMonth() - d.getMonth(); };
+  const seances = projets.flatMap(({temps: t}) => [...t.journal.filter(e => !e.avant).map(e => [rang(e.debut), e.ms]), ...(t.depuis ? [[rang(t.depuis), Date.now() - t.depuis]] : [])]);
+  const debut = Math.min(...seances.map(x => x[0]));
+  return [-5, -4, -3, -2, -1, 0].map(k => {
+    const v = Math.max(0, seances.reduce((a, [r, ms]) => a + (r === k ? ms : 0), 0));
+    return {nom: new Date(d.getFullYear(), d.getMonth() + k, 1).toLocaleDateString('fr-FR', {month: 'short'}), v: k < debut ? null : v, dire: v >= 36e6 ? Math.round(v / 36e5) + ' h' : fmtDur(v)};
+  });
+}
 async function detailStats() {
   const projets = await S.listProjets(), J = lireStats().jours, somme = (t, f) => t.reduce((a, x) => a + f(x), 0);
   const jour = new Date(); jour.setHours(0, 0, 0, 0);
@@ -1167,17 +1177,13 @@ async function detailStats() {
   const auj = J[jourCle(jour)] || {o: 0, r: 0}, sept = Object.keys(J).filter(k => k >= jourCle(sem)).map(k => J[k]);
   const cases = C.chiffres;
   const rangs = v => [v, mot(v, 'rang')];
-  const statuts = Object.keys(STATUTS).map(k => [k, projets.filter(p => p.statut === k).length]).filter(x => x[1]);
-  /* Par projet : le temps ; tant qu'aucun chrono n'a tourné, les rangs. Les cinq premiers, puis le reste ensemble. */
-  const T = somme(projets, elapsed), val = T ? elapsed : p => p.rangs, dire = v => T ? fmtDur(v) : `${v} ${mot(v, 'rang')}`;
-  const tri = projets.map(p => ({nom: p.nom, v: val(p)})).filter(x => x.v >= (T ? 30000 : 1)).sort((a, b) => b.v - a.v), reste = tri.length > 6 ? tri.splice(5) : [];
-  if (reste.length) tri.push({nom: `${reste.length} autres projets`, v: somme(reste, x => x.v)});
+  const mois = tempsParMois(projets);
   feuille(`<h2>Mon tricot en chiffres</h2>${totaux(projets)}
     ${suiteJours(J)}
     <h3>Aujourd’hui</h3>${cases([[fmtDur(tempsDepuis(projets, +jour)), 'de tricot'], rangs(auj.r), [auj.o, mot(auj.o, 'visite')]])}
     <h3>Ces 7 derniers jours</h3>${cases([[fmtDur(tempsDepuis(projets, +sem)), 'de tricot'], rangs(somme(sept, d => d.r || 0)), [sept.length, mot(sept.length, 'jour') + ' de tricot']])}
-    ${tri.length ? `<h3>${T ? 'Temps' : 'Rangs'} par projet</h3>${C.barres(tri.map(x => ({...x, dire: dire(x.v)})))}` : ''}
-    ${statuts.length ? `<h3>Où en sont mes projets</h3>${C.barres(statuts.map(([k, v]) => ({nom: STATUTS[k], v, dire: `${v} ${mot(v, 'projet')}`})))}` : ''}
+    ${mois.some(m => m.v) ? `<h3>Temps par mois</h3>${C.courbe(mois)}` : ''}
+    ${projets.length ? `<h3>Où en sont mes projets</h3>${C.colonnes(Object.keys(STATUTS).map(k => ({nom: STATUTS[k], v: projets.filter(p => p.statut === k).length})))}` : ''}
     <div class="btns" style="margin-top:22px"><button id="dFermer" class="big">Fermer</button></div>`);
   $('dFermer').onclick = fermerFeuille;
 }
