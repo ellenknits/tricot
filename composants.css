@@ -293,7 +293,7 @@ textarea:focus,input:focus{outline:var(--contour) solid var(--agir);outline-offs
 
 /* ---------- Liste de choix, dans une feuille : une seule réponse (bouton) ou plusieurs (case à cocher) ---------- */
 .choix{list-style:none;margin:0 0 16px;padding:0;display:grid;gap:10px}
-.sheet .choix :is(button,label){display:flex;gap:12px;align-items:center;width:100%;min-height:52px;padding:8px 10px;border:var(--bord);border-radius:var(--r);background:var(--carte);color:var(--encre);font-weight:400;text-align:start}
+:is(.sheet,.plongueur) .choix :is(button,label){display:flex;gap:12px;align-items:center;width:100%;min-height:52px;padding:8px 10px;border:var(--bord);border-radius:var(--r);background:var(--carte);color:var(--encre);font-weight:400;text-align:start}
 .choix .thumb{width:52px;height:52px}
 .choix .ct strong{font-size:16px}
 .choix input,.igroupe input{flex:none;width:26px;height:26px;accent-color:var(--coche)}
@@ -302,9 +302,9 @@ textarea:focus,input:focus{outline:var(--contour) solid var(--agir);outline-offs
 .igroupe input{margin:0}
 .igroupe input:indeterminate{accent-color:var(--encre-douce)}
 /* Un seul choix, expliqué (Composants.unSeul) */
-.sheet .choix [role=radio]{align-items:flex-start;padding:12px}
+:is(.sheet,.plongueur) .choix [role=radio]{align-items:flex-start;padding:12px}
 .choix [role=radio]::before{content:"";flex:none;width:22px;height:22px;border:var(--bord);border-radius:50%;background:var(--carte)}
-.sheet .choix [role=radio][aria-checked=true]{background:var(--ici);color:var(--sur-clair);border-color:var(--sur-clair)}
+:is(.sheet,.plongueur) .choix [role=radio][aria-checked=true]{background:var(--ici);color:var(--sur-clair);border-color:var(--sur-clair)}
 .choix [role=radio][aria-checked=true] .ct span{color:inherit}
 .choix [role=radio][aria-checked=true]::before{border-color:var(--sur-clair);background:radial-gradient(var(--sur-clair) 0 5px,var(--dessin-blanc) 6px)}
 .choix [role=radio] .ct span{white-space:pre-wrap;overflow-wrap:anywhere}

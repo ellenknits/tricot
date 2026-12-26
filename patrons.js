@@ -1,7 +1,7 @@
 /*
  * « Que tricoter avec cette laine ? » : les patrons Ravelry faisables avec la longueur disponible.
  * app.js crée la page avec window.creerPatrons(outils) ; laines.js l'ouvre depuis la fiche d'une laine ; le réseau passe par ravelry.js.
- * La recherche part de la longueur seule. Le reste (type d'ouvrage, langue, épaisseur…) se choisit dans la feuille « Filtres », et l'ordre avec « Ranger par ».
+ * La recherche part toujours de la longueur et de l'épaisseur de la laine. Le reste (type d'ouvrage, langue…) se choisit dans la feuille « Filtres », et l'ordre avec « Ranger par ».
  */
 'use strict';
 window.creerPatrons = ({montrer, visible, connecter}) => {
@@ -24,12 +24,13 @@ const FILTRES = [
   {nom: 'Langue', tout: 'Toutes', cle: 'language', choix: [['Français', 'fr'], ['Anglais', 'en'], ['Allemand', 'de'], ['Espagnol', 'es'], ['Italien', 'it'], ['Néerlandais', 'nl'], ['Danois', 'da'], ['Norvégien', 'no'], ['Suédois', 'sv']]},
   {nom: 'Prix', tout: 'Tous', cle: 'availability', choix: [['Gratuit', 'free'], ['Payant', '-free']]},
 ];
-/* L'épaisseur de la laine, quand Ravelry la connaît : proposée, jamais imposée. */
-const groupes = () => [...FILTRES, ...(epaisseur ? [{nom: 'Épaisseur', tout: 'Toutes', cle: 'weight', choix: [[`Comme la mienne (${epaisseur})`, epaisseur.toLowerCase().replace(/\s+/g, '-')]]}] : [])];
-/* choix : ensemble de « numéro du groupe:valeur ». */
+/* choix : ensemble de « numéro du groupe:valeur ». Rien de coché ou tout coché dans un groupe : le critère ne trie pas. */
+const coches = (choix, g, i) => { const L = g.choix.filter(x => choix.has(i + ':' + x[1])); return L.length === g.choix.length ? [] : L; };
+const actifs = choix => FILTRES.reduce((n, g, i) => n + coches(choix, g, i).length, 0);
+/* L'épaisseur et la longueur de la laine sont toujours appliquées, sans filtre à l'écran (décision de Camille). D'autres parcours auront leurs règles. */
 function criteres(choix, ordre) {
-  const c = {sort: ordre};
-  groupes().forEach((g, i) => { const v = g.choix.filter(x => choix.has(i + ':' + x[1])).map(x => x[1]).join('|'); if (v) c[g.cle] = c[g.cle] ? c[g.cle] + '+' + v : v; });
+  const c = {sort: ordre, weight: epaisseur.split(' / ').map(x => x.toLowerCase().replace(/\s+/g, '-')).join('|')};
+  FILTRES.forEach((g, i) => { const v = coches(choix, g, i).map(x => x[1]).join('|'); if (v) c[g.cle] = c[g.cle] ? c[g.cle] + '+' + v : v; });
   return c;
 }
 
@@ -39,38 +40,41 @@ const nb = n => (+n).toLocaleString('fr-FR', {maximumFractionDigits: 0});
 const long = m => `${nb(U.metresAffiches(m))}\u00a0${U.pouces() ? 'yd' : 'm'}`;
 const disponible = l => l.grammes && U.densite(l) ? l.grammes * U.densite(l) : l.pelotes && l.metrage ? l.pelotes * l.metrage : 0;
 async function ouvrir(l) {
-  laine = l; metres = disponible(l); epaisseur = ''; choix = new Set(); ordre = DEPART;
+  laine = l; metres = disponible(l); epaisseur = l.epaisseur || ''; choix = new Set(); ordre = DEPART;
   $('patrons').innerHTML = ''; fermerFeuille(); montrer();
 }
-/* Longueur inconnue : Ravelry la connaît peut-être, sinon on la demande. */
+/* Longueur ou épaisseur inconnue : Ravelry la connaît peut-être, sinon on la demande. Ce qu'on apprend est conservé avec la laine. */
+const conserver = async infos => { const l = Object.assign((await S.listLaines()).find(x => x.id === laine.id) || laine, infos); await S.saveLaine(l); laine = l; metres = disponible(l) || metres; epaisseur = l.epaisseur || ''; };
 async function preparer(n) {
   if (laine.ravelry.yarn) {
     const y = await R.metrage(laine.ravelry.yarn).catch(e => { if (e.code !== 'http') throw e; return {}; });
     if (n !== tour) return;
-    epaisseur = y.epaisseur || '';
-    if (!metres && y.metrage) {
-      const frais = (await S.listLaines()).find(x => x.id === laine.id) || laine;
-      if (!frais.metrage) frais.metrage = y.metrage;
-      frais.parPelote = frais.parPelote || y.parPelote; await S.saveLaine(frais);
-      laine = frais; metres = disponible(frais);
-    }
+    const su = {};
+    if (!epaisseur && y.epaisseur) su.epaisseur = y.epaisseur;
+    if (!metres && y.metrage) { su.metrage = laine.metrage || y.metrage; su.parPelote = laine.parPelote || y.parPelote; }
+    if (Object.keys(su).length) await conserver(su);
   }
 }
 function demanderLongueur() {
   const une = laine.pelotes > 0, u = U.uniteMetrage();
-  $('patrons').innerHTML = `<form id="pLongueur" class="box plongueur"><h2>Quelle longueur de laine as-tu ?</h2><label for="pMetres">${une ? 'Longueur d\'une pelote' : 'Longueur disponible'}, en ${u}</label>
+  $('patrons').innerHTML = `<form id="pLongueur" class="box plongueur"><h2>Quelle longueur de laine as-tu ?</h2><label for="pMetres">${une ? 'Longueur d\'une pelote' : 'Longueur disponible'}, en ${u}</label>
     <input id="pMetres" type="number" inputmode="decimal" min="1" step="any" placeholder="${une ? 'Ex. 150' : 'Ex. 600'}"><p class="hint">Elle est écrite sur l'étiquette de la pelote, à côté du poids.</p><button class="big primary">Voir les patrons</button></form>`;
   $('pLongueur').onsubmit = async e => {
     e.preventDefault();
     const m = U.metresSaisis(parseFloat($('pMetres').value));
     if (!m) { $('pMetres').focus(); return toast('Indique une longueur pour continuer.'); }
     $('pMetres').blur();
-    if (une) {   // une vraie information sur cette laine : elle est conservée
-      const frais = (await S.listLaines()).find(x => x.id === laine.id) || laine;
-      frais.metrage = m; await S.saveLaine(frais); laine = frais; metres = disponible(frais);
-    } else metres = m;
+    if (une) await conserver({metrage: m}); else metres = m;   // la longueur d'une pelote est une vraie information sur cette laine
     afficher();
   };
+}
+/* [nom chez Ravelry, titre, repère, mètres pour 100 g au moins]. La plus probable d'après le poids et la longueur est déjà cochée. */
+const EPAISSEURS = [['Lace', 'Très fine (Lace)', 'Plus de 550 m pour 100 g', 550], ['Fingering', 'Fine (Fingering)', 'Environ 350 à 550 m pour 100 g', 350], ['Sport', 'Assez fine (Sport)', 'Environ 270 à 350 m pour 100 g', 270], ['DK', 'Moyenne (DK)', 'Environ 200 à 270 m pour 100 g', 200],
+  ['Worsted / Aran', 'Assez épaisse (Worsted ou Aran)', 'Environ 150 à 200 m pour 100 g', 150], ['Bulky', 'Épaisse (Bulky)', 'Environ 90 à 150 m pour 100 g', 90], ['Super Bulky', 'Très épaisse (Super Bulky)', 'Moins de 90 m pour 100 g', 0]];
+function demanderEpaisseur() {
+  const d = 100 * (U.densite(laine) || (laine.grammes ? metres / laine.grammes : 0)), ici = epaisseur || (d ? EPAISSEURS.find(x => d >= x[3])[0] : '');
+  $('patrons').innerHTML = `<div class="box plongueur"><h2>Quelle est l'épaisseur de ta laine ?</h2><p class="hint">Compare avec le poids et la longueur écrits sur l'étiquette de la pelote.</p>${C.unSeul(EPAISSEURS, ici, 'Épaisseur de la laine')}</div>`;
+  C.brancherUnSeul($('patrons'), async v => { await conserver({epaisseur: v, epaisseurDite: true}); $('patrons').innerHTML = ''; window.scrollTo(0, 0); afficher(); }, true);
 }
 
 /* ---------- La page ---------- */
@@ -98,6 +102,7 @@ async function afficher() {
     if (!metres || !epaisseur) await preparer(n);
     if (n !== tour) return;
     if (!metres) return demanderLongueur();
+    if (!epaisseur) return demanderEpaisseur();
     liste = []; page = 0; fini = false;
     await suite(n);
   } catch (e) { if (n === tour) erreur(e); }
@@ -122,16 +127,17 @@ const photo = p => p.photo ? `<img src="${esc(p.photo)}#passage" alt="" loading=
 const carte = p => `<li><a href="${esc(p.url)}" target="_blank" rel="noopener"><span class="lphoto cliche">${photo(p)}</span><strong>${esc(p.nom)}</strong><span class="li">${esc(p.de)}</span><span class="li assez">${assez(p)}</span></a></li>`;
 function dessiner(neufs) {
   if (page === 1) {
-    $('patrons').innerHTML = `<p class="pdepart" aria-live="polite"><strong>${nb(total)} ${mot(total, 'patron')}</strong> pour tes ${long(metres)} de ${esc(laine.nom)}</p>
-      <div class="ranger pbarre"><button id="pFiltrer" class="big">Filtres${choix.size ? ` (${choix.size})` : ''}</button><label>Ranger par <select id="pOrdre">${ORDRES.map(([v, n]) => `<option value="${v}"${v === ordre ? ' selected' : ''}>${n}</option>`).join('')}</select></label></div>
+    $('patrons').innerHTML = `<p class="pdepart" aria-live="polite"><strong>${nb(total)} ${mot(total, 'patron')}</strong> pour tes ${long(metres)} de ${esc(laine.nom)}, épaisseur ${laine.epaisseurDite ? `<button id="pEpais" class="link">${esc(epaisseur)}</button>` : esc(epaisseur)}</p>
+      <div class="ranger pbarre"><button id="pFiltrer" class="big">Filtres${actifs(choix) ? ` (${actifs(choix)})` : ''}</button><label>Ranger par <select id="pOrdre">${ORDRES.map(([v, n]) => `<option value="${v}"${v === ordre ? ' selected' : ''}>${n}</option>`).join('')}</select></label></div>
       <ul id="pListe" class="lgrille ppatrons"></ul><p id="pSuite" class="lvide" role="status"></p>`;
     $('pOrdre').onchange = () => { ordre = $('pOrdre').value; afficher(); };
     $('pFiltrer').onclick = filtrer;
+    if ($('pEpais')) $('pEpais').onclick = () => { tour++; guetteur.disconnect(); demanderEpaisseur(); };   // une réponse donnée à la main se corrige
     $('pListe').onclick = e => { const a = e.target.closest('a'); if (a) C.ouvrirSite(e, {lien: a.href, ico: 'yarn'}); };
     guetteur.disconnect(); guetteur.observe($('pSuite'));
   }
   $('pListe').insertAdjacentHTML('beforeend', neufs.map(carte).join(''));
-  $('pSuite').innerHTML = !fini ? 'La suite arrive…' : liste.length ? '' : choix.size ? 'Aucun patron ne correspond à ces filtres.' : 'Aucun patron trouvé pour cette longueur.';
+  $('pSuite').innerHTML = !fini ? 'La suite arrive…' : liste.length ? '' : actifs(choix) ? 'Aucun patron ne correspond à ces filtres.' : 'Aucun patron trouvé pour cette laine.';
   if (!fini) { guetteur.unobserve($('pSuite')); guetteur.observe($('pSuite')); }   // encore visible : la page suivante part aussitôt
 }
 /* La suite se charge un peu avant d'arriver en bas. */
@@ -153,7 +159,7 @@ document.addEventListener('error', e => { if (e.target.tagName === 'IMG' && e.ta
  * D'abord une ligne par critère avec ce qui est choisi, comme « Détails du patron » ; toucher une ligne ouvre ses choix.
  * Le bouton du bas est le même aux deux étapes : on voit le nombre changer, et on peut partir voir la liste à tout moment. */
 function filtrer() {
-  const c = new Set(choix), G = groupes(); let essai = 0, minuteur, nombre = total;
+  const c = new Set(choix); let essai = 0, minuteur, nombre = total;
   const pareil = () => c.size === choix.size && [...c].every(x => choix.has(x));
   const bouton = '<div class="btns pvoir"><button id="pVoir" class="big primary"><span></span></button></div>';
   function etat(n) {
@@ -173,16 +179,19 @@ function filtrer() {
     choix = c; window.scrollTo(0, 0); afficher();
   }
   function criteresChoisis() {
-    const ligne = (g, i) => { const v = g.choix.filter(x => c.has(i + ':' + x[1])).map(x => x[0].split(' (')[0]).join(', '); return `<button class="valeur ouvre" data-g="${i}"><span>${esc(g.nom)}</span><b${v ? '' : ' class="vide"'}>${esc(v || g.tout)}</b></button>`; };
-    feuille(`<h2>Filtres</h2><div class="box valeurs">${G.map(ligne).join('')}</div><button id="pZero" class="link"${c.size ? '' : ' hidden'}>Retirer les filtres</button>${bouton}`);
+    const ligne = (g, i) => { const v = coches(c, g, i).map(x => x[0]).join(', '); return `<button class="valeur ouvre" data-g="${i}"><span>${esc(g.nom)}</span><b${v ? '' : ' class="vide"'}>${esc(v || g.tout)}</b></button>`; };
+    feuille(`<h2>Filtres</h2><div class="box valeurs">${FILTRES.map(ligne).join('')}</div><button id="pZero" class="link"${c.size ? '' : ' hidden'}>Retirer les filtres</button>${bouton}`);
     document.querySelectorAll('#dlgBody [data-g]').forEach(b => { b.onclick = () => choisir(+b.dataset.g); });
     $('pZero').onclick = () => { c.clear(); compter(); criteresChoisis(); };
     $('pVoir').onclick = voir; etat(nombre);
   }
   function choisir(i) {
-    const g = G[i];
-    feuille(`<button class="lretour" id="pRetour">‹ Filtres</button><h2>${esc(g.nom)}</h2>${C.choix(g.choix.map(([n, v]) => C.ligneCase(`value="${esc(v)}"`, n, C.texteCarte(n), c.has(i + ':' + v))))}${bouton}`);
-    document.querySelectorAll('#dlgBody .choix input').forEach(x => { x.onchange = () => { c[x.checked ? 'add' : 'delete'](i + ':' + x.value); compter(); }; });
+    const g = FILTRES[i];
+    feuille(`<button class="lretour" id="pRetour">‹ Filtres</button>${C.titreGroupe(g.nom, g.choix.length, 'id="pTout"')}${C.choix(g.choix.map(([n, v]) => C.ligneCase(`value="${esc(v)}"`, n, C.texteCarte(n), c.has(i + ':' + v))))}${bouton}`);
+    const cases = [...document.querySelectorAll('#dlgBody .choix input')], tout = $('pTout');
+    const lire = () => { cases.forEach(x => c[x.checked ? 'add' : 'delete'](i + ':' + x.value)); C.cocherTout(tout, cases); compter(); };
+    cases.forEach(x => { x.onchange = lire; }); C.cocherTout(tout, cases);
+    tout.onchange = () => { cases.forEach(x => { x.checked = tout.checked; }); lire(); };
     $('pRetour').onclick = criteresChoisis;
     $('pVoir').onclick = voir; etat(nombre);
   }
