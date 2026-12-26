@@ -1109,7 +1109,6 @@ async function detailStats() {
   const auj = J[jourCle(jour)] || {o: 0, r: 0}, sept = Object.keys(J).filter(k => k >= jourCle(sem)).map(k => J[k]);
   const cases = C.chiffres;
   const rangs = v => [v, mot(v, 'rang')];
-  const statuts = Object.keys(STATUTS).map(k => [k, projets.filter(p => p.statut === k).length]).filter(x => x[1]);
   /* Par projet : le temps ; tant qu'aucun chrono n'a tourné, les rangs. Les cinq premiers, puis le reste ensemble. */
   const T = somme(projets, elapsed), val = T ? elapsed : p => p.rangs, dire = v => T ? fmtDur(v) : `${v} ${mot(v, 'rang')}`;
   const tri = projets.map(p => ({nom: p.nom, v: val(p)})).filter(x => x.v >= (T ? 30000 : 1)).sort((a, b) => b.v - a.v), reste = tri.length > 6 ? tri.splice(5) : [];
@@ -1119,7 +1118,7 @@ async function detailStats() {
     <h3>Aujourd’hui</h3>${cases([[fmtDur(tempsDepuis(projets, +jour)), 'de tricot'], rangs(auj.r), [auj.o, mot(auj.o, 'visite')]])}
     <h3>Ces 7 derniers jours</h3>${cases([[fmtDur(tempsDepuis(projets, +sem)), 'de tricot'], rangs(somme(sept, d => d.r || 0)), [sept.length, mot(sept.length, 'jour') + ' de tricot']])}
     ${tri.length ? `<h3>${T ? 'Temps' : 'Rangs'} par projet</h3>${C.barres(tri.map(x => ({...x, dire: dire(x.v)})))}` : ''}
-    ${statuts.length ? `<h3>Où en sont mes projets</h3>${C.barres(statuts.map(([k, v]) => ({nom: STATUTS[k], v, dire: `${v} ${mot(v, 'projet')}`})))}` : ''}
+    ${projets.length ? `<h3>Où en sont mes projets</h3>${C.colonnes(Object.keys(STATUTS).map(k => ({nom: STATUTS[k], v: projets.filter(p => p.statut === k).length})))}` : ''}
     <div class="btns" style="margin-top:22px"><button id="dFermer" class="big">Fermer</button></div>`);
   $('dFermer').onclick = fermerFeuille;
 }

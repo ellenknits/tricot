@@ -9,7 +9,7 @@
  *   Carte         carte({…}) ; carteGlissante({…}) ajoute des actions découvertes en glissant vers la gauche.
  *                 actions([{nom, ico, attrs}]) : ces actions, pour toute ligne .swipe. miniBouton({ico, nom, attrs}) : une action sur une ligne.
  *                 reordonner(ul, fin) : appui long, puis on déplace la ligne.
- *   Listes        filtres, choix, chiffres, barres, parts.
+ *   Listes        filtres, choix, chiffres, barres, colonnes, parts.
  *
  * Tout texte passé à un composant est échappé ici, sauf les champs nommés `html` ou `vignette`.
  */
@@ -286,6 +286,8 @@ function cocherTout(t, g) { const n = g.filter(i => i.checked).length; t.checked
 const chiffres = t => `<div class="chiffres">${t.map(([v, l]) => `<div><b>${esc(v)}</b><small>${esc(l)}</small></div>`).join('')}</div>`;
 /* [{nom, dire: « 3 h 20 », v: 200}] : la plus longue barre remplit la largeur. */
 const barres = t => { const maxi = Math.max(...t.map(x => x.v)); return `<ul class="barres">${t.map(x => `<li><div><span>${esc(x.nom)}</span><b>${esc(x.dire)}</b></div><span class="bar"><i style="width:${x.v / maxi * 100}%"></i></span></li>`).join('')}</ul>`; };
+/* [{nom, v}] : quelques nombres côte à côte, debout ; la plus haute colonne remplit la hauteur, un zéro reste au sol. */
+const colonnes = t => { const maxi = Math.max(1, ...t.map(x => x.v)); return `<ul class="colonnes">${t.map(x => `<li><span class="col"><b>${esc(x.v)}</b>${x.v ? `<i style="height:${x.v / maxi * 100}%"></i>` : ''}</span><span>${esc(x.nom)}</span></li>`).join('')}</ul>`; };
 /* [{nom, dire, v, couleur}] : une bande partagée, et sa légende. */
 const parts = t => `<span class="bande" aria-hidden="true">${t.map(x => `<i style="flex:${x.v};background:${x.couleur}"></i>`).join('')}</span><ul class="legende">${t.map(x => `<li><i style="background:${x.couleur}"></i>${esc(x.nom)}<b>${esc(x.dire)}</b></li>`).join('')}</ul>`;
 
@@ -412,5 +414,5 @@ function gestes({page, rafraichir}) {
 }
 
 return {$, esc, mot, toast, poser, ask, cancelBtn, feuille, fermerFeuille, fermer, hauteurPage: () => document.body.style.position === 'fixed' ? pageY : window.scrollY,
-  photoEnGrand, PELOTE, icone, vignette, texteCarte, carte, carteGlissante, actions, miniBouton, filtres, brancherFiltres, choix, ligneChoix, ligneCase, titreGroupe, cocherTout, chiffres, barres, parts, reordonner, gestes};
+  photoEnGrand, PELOTE, icone, vignette, texteCarte, carte, carteGlissante, actions, miniBouton, filtres, brancherFiltres, choix, ligneChoix, ligneCase, titreGroupe, cocherTout, chiffres, barres, colonnes, parts, reordonner, gestes};
 })();
