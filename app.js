@@ -763,7 +763,7 @@ function renderRavelry() {
   if (r.url) { a.href = r.url; a.textContent = 'Voir sur Ravelry ↗'; }
 }
 /* Avancement choisi à la main, ou calculé avec les rangs prévus de chaque section. */
-function renderAvancement() { const v = lien.val(cur, 'av'); $('avancement').textContent = v == null ? 'À remplir' : v + ' %'; }
+function renderAvancement() { const v = lien.val(cur, 'av'); C.valeur('avancement', v == null ? '' : v + ' %'); }
 /* Sous les trois onglets : où en est le lien avec Ravelry. Les flèches tournent pendant l'échange, ici et à côté du titre : l'une des deux est toujours sous les yeux. */
 function renderLigne() { const l = lien.ligne(cur); if (renderLigne.vu !== l.html || !$('ravLigne').innerHTML) $('ravLigne').innerHTML = renderLigne.vu = l.html; $('ravLigne').disabled = l.tourne; $('ravTourne').hidden = !l.tourne; renderJournal(); }
 function renderJournal() { const j = lien.journalEtat(cur); $('journalRav').hidden = !j; if (j) { $('journalOn').checked = j.actif; $('journalEtat').textContent = j.texte; } }
@@ -776,7 +776,7 @@ function renderDesc() {
 const fmtDateProjet = (d, mois = 'short') => new Date(d.slice(0, 7) + (d.slice(7) || '-01') + 'T12:00').toLocaleDateString('fr-FR', {...(d.length > 7 ? {day: 'numeric'} : {}), month: mois, year: 'numeric'});
 function renderInfos() {
   $('statut').textContent = STATUTS[cur.statut]; renderAvancement(); renderLigne();
-  for (const k of ['debut', 'fin']) { $(k).value = cur[k]; $(k + 'Txt').textContent = cur[k] ? fmtDateProjet(cur[k]) : 'À remplir'; }
+  for (const k of ['debut', 'fin']) { $(k).value = cur[k]; C.valeur(k + 'Txt', cur[k] && fmtDateProjet(cur[k])); }
   details.afficher(cur);
   ecranLaines.duProjet($('pLaines'), cur);
 }
@@ -933,7 +933,7 @@ $('ravOut').onclick = async () => {
 };
 
 /* ---------- Statut du projet ---------- */
-$('statut').onclick = async () => {
+$('statutOuvre').onclick = async () => {
   const c = await ask({title: 'Où en est ce projet ?', buttons: Object.entries(STATUTS).map(([k, t]) => ({label: t, value: k, cls: k === cur.statut ? 'coche' : ''}))});
   if (!c || c === cur.statut) return;
   if (c !== 'encours' && cur.temps.depuis) $('timeBtn').onclick();   // un projet arrêté ne garde pas son chrono en marche
@@ -942,7 +942,7 @@ $('statut').onclick = async () => {
 };
 
 /* ---------- Avancement, dates, description ---------- */
-$('avancement').onclick = () => {
+$('avOuvre').onclick = () => {
   const p = cur, auto = lien.selonRangs(p), v = lien.val(p, 'av'), depart = p.avancement == null && auto != null ? 'auto' : v == null ? 0 : v;
   const t = [...Array(11).keys()].map(i => i * 10); if (v != null && !t.includes(v)) t.push(v);   // une valeur précise venue de Ravelry reste dans la liste
   feuille(`<h2>Où en est ton projet ?</h2>${C.molette([...(auto == null ? [] : [['auto', `Selon mes rangs : ${auto} %`]]), ...t.sort((a, b) => a - b).map(n => [n, n + ' %'])], 'Avancement')}<div class="btns"><button id="avOk" class="big primary">Enregistrer</button></div>`);
@@ -1235,7 +1235,7 @@ const ecranLaines = window.creerLaines({reduire: shrink, connecter: ravConnecter
   noterModif: () => localStorage.setItem(MODIF, Date.now()), visible: () => vue === 'laines',
   projetChange(p) { if (cur === p) save(); else S.saveProjet(p).then(() => lien.change(p)); }, versStash: () => { $('navLaines').click(); $('lAjouter').click(); }});
 const details = window.creerDetails({chercher: ecranLaines.recherche, change(p) { if (cur === p) { renderInfos(); save(); } else S.saveProjet(p).then(() => lien.change(p)); }});
-$('patronNom').onclick = () => details.patron(cur); $('taille').onclick = () => details.taille(cur); $('aiguilles').onclick = () => details.aiguilles(cur);
+$('patronOuvre').onclick = () => details.patron(cur); $('tailleOuvre').onclick = () => details.taille(cur); $('aigOuvre').onclick = () => details.aiguilles(cur);
 async function showLaines(y = 0, force) {
   entete('laines');
   await ecranLaines.afficher(force === true);

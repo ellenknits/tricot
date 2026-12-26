@@ -461,8 +461,8 @@ const vignProjet = x => vign(auCarnet(x) || {famille: devine(x.couleur), photo: 
 async function duProjet(el, p) {
   el.pour = p; await charger(); if (el.pour !== p) return;
   Object.assign(LP.densites, p.ravelry.metrages); chercherMetrages().then(n => { if (n && el.pour === p) duProjet(el, p); });
-  C.poser(el, `<div class="lstatut"><span>Laine</span>${p.laines.length ? '' : '<button class="statut" data-plus>À choisir</button>'}</div>` + (p.laines.length ? `<ul>${p.laines.map((x, i) =>
-    `<li><button class="ouvre" data-i="${i}">${vignProjet(x)}${C.texteCarte(x.nom, [x.couleur, LP.quantite(x, densiteDe(x)) || 'Quantité à préciser'].filter(Boolean).join(' · '))}</button></li>`).join('')}</ul><button class="link" data-plus>Ajouter une laine</button>` : ''));
+  C.poser(el, p.laines.length ? `<div class="valeur"><span>Laine</span></div><ul>${p.laines.map((x, i) =>
+    `<li><button class="ouvre" data-i="${i}">${vignProjet(x)}${C.texteCarte(x.nom, [x.couleur, LP.quantite(x, densiteDe(x)) || 'Quantité à préciser'].filter(Boolean).join(' · '))}</button></li>`).join('')}</ul><button class="link" data-plus>Ajouter une laine</button>` : '<button class="valeur ouvre" data-plus><span>Laine</span><b class="vide">À choisir</b></button>');
   el.onclick = e => {
     const b = e.target.closest('button'); if (!b) return;
     if ('plus' in b.dataset) return choisirPour(p);

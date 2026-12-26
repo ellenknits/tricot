@@ -187,21 +187,21 @@ window.Apparence = (() => {
         <button id="tabPhotos" class="tab" role="tab" aria-controls="photosPane">Photos</button>
       </nav>
       <section id="infosPane" role="tabpanel">
-        <div class="reglables">
-          <div class="lstatut"><span id="statutLbl">Statut</span><button id="statut" class="statut" aria-labelledby="statutLbl statut"></button></div>
-          <div class="lstatut"><span id="avLbl">Avancement</span><button id="avancement" class="statut" aria-labelledby="avLbl avancement"></button></div>
-          <div class="lstatut"><span>Commencé le</span><label class="statut datebtn"><span id="debutTxt"></span><input id="debut" type="date" aria-label="Date de début"></label></div>
-          <div class="lstatut"><span>Terminé le</span><label class="statut datebtn"><span id="finTxt"></span><input id="fin" type="date" aria-label="Date de fin"></label></div>
-          <div class="lstatut"><span id="patronLbl">Modèle</span><button id="patronNom" class="statut" aria-labelledby="patronLbl patronNom"></button></div>
-          <div class="lstatut"><span id="tailleLbl">Taille</span><button id="taille" class="statut" aria-labelledby="tailleLbl taille"></button></div>
-          <div class="lstatut"><span id="aigLbl">Aiguilles</span><button id="aiguilles" class="statut" aria-labelledby="aigLbl aiguilles"></button></div>
+        <div class="valeurs">
+          <button id="statutOuvre" class="valeur ouvre"><span>Statut</span><b id="statut"></b></button>
+          <button id="avOuvre" class="valeur ouvre"><span>Avancement</span><b id="avancement"></b></button>
+          <label class="valeur ouvre"><span>Commencé le</span><b id="debutTxt"></b><input id="debut" type="date" aria-label="Date de début"></label>
+          <label class="valeur ouvre"><span>Terminé le</span><b id="finTxt"></b><input id="fin" type="date" aria-label="Date de fin"></label>
+          <button id="patronOuvre" class="valeur ouvre"><span>Modèle</span><b id="patronNom"></b></button>
+          <button id="tailleOuvre" class="valeur ouvre"><span>Taille</span><b id="taille"></b></button>
+          <button id="aigOuvre" class="valeur ouvre"><span>Aiguilles</span><b id="aiguilles"></b></button>
         </div>
         <div id="pLaines" class="plaines"></div>
         <a id="ravLink" class="ravlink" target="_blank" rel="noopener" hidden></a>
       </section>
       <section id="descPane" role="tabpanel" hidden>
         <p id="desc" class="desc"></p>
-        <div class="descbas"><button id="descModif" class="link"></button><button id="descRetour" class="link" hidden>Reprendre la version précédente</button></div>
+        <div class="valeurs descbas"><button id="descModif" class="valeur ouvre"></button><button id="descRetour" class="valeur ouvre" hidden>Reprendre la version précédente</button></div>
       </section>
       <section id="photosPane" role="tabpanel" hidden>
         <div id="photos"></div>

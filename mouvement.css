@@ -5,8 +5,8 @@
 
 /* ---------- Sous le doigt ---------- */
 /* 1. S'enfonce */
-.big,.go,.outils button,.statut,#photos button,.rbtns .primary,#motif{transition:translate .08s,box-shadow .08s}
-:is(.big,.go,.outils button,.statut,#photos button,#motif):active{translate:2px 2px;box-shadow:none}
+.big,.go,.outils button,#photos button,.rbtns .primary,#motif{transition:translate .08s,box-shadow .08s}
+:is(.big,.go,.outils button,#photos button,#motif):active{translate:2px 2px;box-shadow:none}
 .plus{transition:translate .08s,box-shadow .08s}
 .plus:active{translate:3px 3px;box-shadow:1px 1px 0 var(--trait)}
 /* 2. Se tasse : toute carte qui s'ouvre rétrécit sous le doigt, sans ombre. L'ombre qui disparaît est réservée aux boutons. */

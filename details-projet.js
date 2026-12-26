@@ -13,7 +13,7 @@ const enLigne = () => R.pret && R.connecte() && navigator.onLine !== false;
 const suivi = p => p.ravelry.mode === 'synchro' ? '<p class="hint">Ton projet sur Ravelry sera mis à jour.</p>' : '';
 
 function afficher(p) {
-  $('patronNom').textContent = p.patron.nom || 'À remplir'; $('taille').textContent = p.taille || 'À remplir'; $('aiguilles').textContent = p.aiguilles || 'À remplir';
+  C.valeur('patronNom', p.patron.nom); C.valeur('taille', p.taille); C.valeur('aiguilles', p.aiguilles);
 }
 const garder = (p, k, v) => { fermerFeuille(); if (JSON.stringify(v) === JSON.stringify(p[k])) return; p[k] = v; change(p); };
 
