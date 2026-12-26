@@ -164,10 +164,12 @@ async function envoyerPhoto(chemin, blob, adresse) {
   } catch (e) { throw Object.assign(e, {photo: `P${etape}${e.statut ? '-' + e.statut : e.code ? '-' + e.code : ''}`}); }
 }
 const petite = p => p ? (p.small2_url || p.small_url || p.medium_url || p.square_url || '') : '';
+/* La marque n'est pas au même endroit dans une fiche courte et dans une fiche complète. */
+const marqueDe = y => (y && (y.yarn_company_name || (y.yarn_company || {}).name)) || '';
 /* Ce qu'une fiche du stash dit de la laine (liste ou fiche complète). */
 function laineRav(x) {
   const y = x.yarn || {}, k = (x.packs || [])[0] || {};
-  return {nom: y.name || x.name || 'Laine', marque: y.yarn_company_name || '', couleur: x.colorway_name || k.colorway_name || k.colorway || '',
+  return {nom: y.name || x.name || 'Laine', marque: marqueDe(y), couleur: x.colorway_name || k.colorway_name || k.colorway || '',
     famille: x.color_family_name || k.color_family_name || '', photo: petite((x.photos && x.photos[0]) || x.first_photo || y.first_photo || (y.photos && y.photos[0]))};
 }
 
@@ -287,7 +289,7 @@ window.Ravelry = {
   },
   async chercherLaines(q) {
     const r = await appel('/yarns/search.json?' + new URLSearchParams({query: q, page_size: 20}));
-    return (r.yarns || []).map(y => ({id: y.id, nom: y.name || '', marque: y.yarn_company_name || '', grammes: +y.grams || null, photo: petite(y.first_photo)}));
+    return (r.yarns || []).map(y => ({id: y.id, nom: y.name || '', marque: marqueDe(y), grammes: +y.grams || null, photo: petite(y.first_photo)}));
   },
   /* Noms des couleurs connues d'une laine, les plus présentes dans les stashs d'abord. */
   async couleurs(yarn) {
@@ -331,6 +333,15 @@ window.Ravelry = {
       }
     } catch (e) { if (!manque.length) manque = ['les détails']; }
     return {id, manque};
+  },
+  /* Marque d'une laine de la base, vide si Ravelry ne la connaît pas. */
+  async marque(yarn) { return marqueDe((await appel(`/yarns/${encodeURIComponent(yarn)}.json`)).yarn); },
+  /* Rattache une fiche du stash à une autre laine de la base (nom et marque). Rend true si Ravelry l'a bien enregistré. */
+  async changerLaine(id, yarn) {
+    const chemin = `/people/${encodeURIComponent(lire().user)}/stash/${encodeURIComponent(id)}.json`;
+    await appel(chemin, true, {yarn_id: yarn});
+    const {stash} = await appel(chemin);
+    return String(((stash || {}).yarn || {}).id) === String(yarn);
   },
   /* Photo d'une fiche déjà créée : celle du téléphone, sinon la photo de la laine trouvée par la recherche. */
   async photoLaine(id, l, blob) {

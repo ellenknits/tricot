@@ -182,38 +182,44 @@ function chercher() {
   neuf = {nom: '', marque: '', couleur: '', famille: '', pelotes: 1, grammes: null, parPelote: null, photo: '', ravelry: {id: null, yarn: null}, couleurs: []};
   const enLigne = R.pret && R.connecte();
   if (!enLigne) return saisir('', true);
-  feuille(`<span class="letape">Étape 1 sur 3</span><h2>Quelle laine&nbsp;?</h2><label for="lq">Nom ou marque</label><input id="lq" type="text" value="${esc(cherche.q)}" placeholder="Ex. kid silk" autocomplete="off" autocorrect="off"><p id="lEtat" class="hint" role="status"></p><ul id="lRes" class="choix"></ul><div class="btns"><button id="lMain" class="big">Je ne la trouve pas, je la saisis</button>${boutonImport()}</div>`);
+  feuille(`<span class="letape">Étape 1 sur 3</span><h2>Quelle laine&nbsp;?</h2>${champRecherche(cherche.q)}<div class="btns"><button id="lMain" class="big">Je ne la trouve pas, je la saisis</button>${boutonImport()}</div>`);
   brancherImport();
-  let minuteur, tour = 0;
-  const montrerRes = () => { $('lRes').innerHTML = cherche.res.map((y, i) => C.ligneChoix(`data-y="${i}"`, `${vign(y, y.photo)}${lignes(y)}`)).join(''); };
-  montrerRes();
-  $('lq').oninput = () => {
-    clearTimeout(minuteur); const q = $('lq').value.trim(), t = ++tour; cherche.q = q;
-    if (q.length < 2) { cherche.res = []; $('lRes').innerHTML = ''; $('lEtat').textContent = ''; return; }
-    minuteur = setTimeout(async () => {
-      $('lEtat').textContent = 'Recherche…';
-      let r;
-      try { r = await R.chercherLaines(q); if (t !== tour || cherche.q !== q) return; cherche.res = r; if (!$('lRes')) return; }
-      catch (e) { if (t === tour && $('lEtat')) $('lEtat').textContent = e.code === 'reseau' ? 'Pas de réseau. Tu peux saisir ta laine à la main.' : 'La recherche ne répond pas. Tu peux saisir ta laine à la main.'; return; }
-      $('lEtat').textContent = r.length ? '' : 'Aucune laine trouvée.';
-      montrerRes();
-    }, 350);
-  };
-  $('lRes').onclick = async e => {
-    const b = e.target.closest('[data-y]'); if (!b) return;
-    const y = cherche.res[b.dataset.y], ici = neuf;
+  brancherRecherche(cherche, async y => {
+    const ici = neuf;
     Object.assign(ici, {nom: y.nom, marque: y.marque, parPelote: y.grammes || null, photo: y.photo, ravelry: {id: null, yarn: y.id}});
     couleur(true);
     ici.couleurs = await R.couleurs(y.id).catch(() => []);
     if (neuf === ici && $('lCoul')) couleurs();
-  };
+  }, 'Tu peux saisir ta laine à la main.');
   $('lMain').onclick = () => saisir($('lq').value.trim());
-  setTimeout(() => $('lq') && $('lq').focus(), 340);
-  if (cherche.q.length > 1 && !cherche.res.length) $('lq').oninput();
+}
+/* La recherche dans Ravelry, pour ajouter une laine ou en changer. `etat` = {q, res} ; `secours` : quoi faire si elle ne répond pas. */
+const champRecherche = q => `<label for="lq">Nom ou marque</label><input id="lq" type="text" value="${esc(q)}" placeholder="Ex. kid silk" autocomplete="off" autocorrect="off"><p id="lEtat" class="hint" role="status"></p><ul id="lRes" class="choix"></ul>`;
+function brancherRecherche(etat, choisir, secours) {
+  const champ = $('lq'), ici = () => $('lq') === champ;   // la feuille a pu changer pendant la recherche
+  let minuteur, tour = 0;
+  const montrerRes = () => { $('lRes').innerHTML = etat.res.map((y, i) => C.ligneChoix(`data-y="${i}"`, `${vign(y, y.photo)}${lignes(y)}`)).join(''); };
+  montrerRes();
+  champ.oninput = () => {
+    clearTimeout(minuteur); const q = champ.value.trim(), t = ++tour; etat.q = q;
+    if (q.length < 2) { etat.res = []; $('lRes').innerHTML = ''; $('lEtat').textContent = ''; return; }
+    minuteur = setTimeout(async () => {
+      if (!ici()) return;
+      $('lEtat').textContent = 'Recherche…';
+      let r;
+      try { r = await R.chercherLaines(q); if (t !== tour || etat.q !== q) return; etat.res = r; if (!ici()) return; }
+      catch (e) { if (t === tour && ici()) $('lEtat').textContent = (e.code === 'reseau' ? 'Pas de réseau. ' : 'La recherche ne répond pas. ') + secours; return; }
+      $('lEtat').textContent = r.length ? '' : 'Aucune laine trouvée.';
+      montrerRes();
+    }, 350);
+  };
+  $('lRes').onclick = e => { const b = e.target.closest('[data-y]'); if (b) choisir(etat.res[b.dataset.y]); };
+  setTimeout(() => ici() && champ.focus(), 340);
+  if (etat.q.length > 1 && !etat.res.length) champ.oninput();
 }
 function saisir(nom, premiere) {
   reprise = () => saisir($('lNom') ? $('lNom').value : neuf.nom || nom, premiere);
-  feuille(`${premiere ? '<span class="letape">Étape 1 sur 3</span>' : '<button class="lretour" id="lRet">‹ Retour</button>'}<h2>Quelle laine&nbsp;?</h2><label for="lNom">Nom</label><input id="lNom" type="text" value="${esc(nom)}" autocomplete="off"><label for="lMarque">Marque, si tu la connais</label><input id="lMarque" type="text" value="${esc(neuf.marque)}" autocomplete="off"><div class="btns"><button id="lOk" class="big primary">Choisir la couleur</button>${premiere ? boutonImport() : ''}</div>`);
+  feuille(`${premiere ? '<span class="letape">Étape 1 sur 3</span>' : '<button class="lretour" id="lRet">‹ Retour</button>'}<h2>Quelle laine&nbsp;?</h2><label for="lNom">Nom</label><input id="lNom" type="text" value="${esc(nom)}" autocomplete="off"><label for="lMarque">Marque, si tu la connais</label><input id="lMarque" type="text" value="${esc(neuf.marque)}" autocomplete="off">${premiere ? '' : '<p class="hint" style="margin-bottom:14px">Une laine saisie à la main reste dans ton carnet. Pour l\'ajouter aussi à Ravelry, choisis-la dans la recherche.</p>'}<div class="btns"><button id="lOk" class="big primary">Choisir la couleur</button>${premiere ? boutonImport() : ''}</div>`);
   brancherImport();
   if (!premiere) $('lRet').onclick = chercher;
   $('lNom').oninput = () => { neuf.nom = $('lNom').value; }; $('lMarque').oninput = () => { neuf.marque = $('lMarque').value; };
@@ -304,26 +310,63 @@ function details() {
 /* ---------- Fiche d'une laine ---------- */
 function fiche(l) {
   const sur = surRavelry(l, lireCache());
-  const infos = [['Poids', l.grammes ? poids(l.grammes) : ''], ['Pelotes', l.pelotes ? s(l.pelotes, 'pelote') : ''], ['Couleur', l.famille], ['Bain', l.bain], ['Notes', l.notes], ['Ravelry', sur ? 'Aussi dans ton stash' : 'Dans ton carnet seulement']].filter(x => x[1]);
+  const infos = [['Marque', l.marque || 'Non renseignée'], ['Poids', l.grammes ? poids(l.grammes) : ''], ['Pelotes', l.pelotes ? s(l.pelotes, 'pelote') : ''], ['Couleur', l.famille], ['Bain', l.bain], ['Notes', l.notes], ['Ravelry', sur ? 'Présente sur ton compte' : 'Dans ton carnet seulement']].filter(x => x[1]);
   feuille(`<div class="choisi">${vign(l)}${lignes(l)}</div><dl class="fichel">${infos.map(([k, v]) => `<dt>${k}</dt><dd>${esc(v)}</dd>`).join('')}</dl>
     <div class="btns"><button id="lModif" class="big primary">Modifier</button>${!sur && l.ravelry.yarn && R.pret && R.connecte() ? '<button id="lEnvoi" class="big">Ajouter aussi sur Ravelry</button>' : ''}${sur && !l.ravelry.photo && (l.aPhoto || l.ravelry.photo === false && l.photo) && R.pret && R.connecte() ? '<button id="lEnvPh" class="big">Envoyer la photo sur Ravelry</button>' : ''}<button id="lSuppr" class="link">Supprimer</button></div>`);
-  $('lModif').onclick = () => modifier(l);
+  const voir = $('lModif').onclick = () => modifier(l);
+  /* Marque manquante mais connue de Ravelry : on la complète, et la fiche ouverte se met à jour. */
+  if (!l.marque && l.ravelry.yarn && R.pret && R.connecte() && navigator.onLine !== false) R.marque(l.ravelry.yarn).then(async m => {
+    const frais = m && (await S.listLaines()).find(x => x.id === l.id); if (!frais || frais.marque) return;
+    frais.marque = m; await S.saveLaine(frais);
+    const ouverte = $('lModif') && $('lModif').onclick === voir; if (visible()) await afficher(); if (ouverte) fiche(frais);
+  }).catch(() => {});
   $('lSuppr').onclick = () => supprimer(l);
   if ($('lEnvoi')) $('lEnvoi').onclick = () => envoyer(l);
   if ($('lEnvPh')) $('lEnvPh').onclick = () => envoyerPhotoSeule(l);
 }
-function modifier(l) {
-  const m = structuredClone(l);
-  feuille(`<button class="lretour" id="lRet">‹ Retour</button><h2>Modifier</h2><label for="lNom">Nom</label><input id="lNom" type="text" value="${esc(m.nom)}" autocomplete="off"><label for="lMarque">Marque</label><input id="lMarque" type="text" value="${esc(m.marque)}" autocomplete="off"><label for="lCoul">Nom ou numéro de la couleur</label><input id="lCoul" type="text" value="${esc(m.couleur)}" autocomplete="off"><label>Couleur la plus proche</label>${pastilles(m.famille)}${champs(m)}
-    ${l.ravelry.id ? '<p class="hint" style="margin-bottom:14px">Tes changements restent dans ton carnet, la fiche Ravelry ne bouge pas.</p>' : ''}<div class="btns"><button id="lOk" class="big primary">Enregistrer</button></div>`);
+/* Une laine reliée à Ravelry ne se renomme pas à la main : son nom et sa marque viennent de la recherche.
+ * `m` et `blob` : les changements en cours, gardés pendant un détour par la recherche. `change` : la laine vient d'être choisie. */
+function modifier(l, m = structuredClone(l), blob = null, change = false) {
+  const connecte = R.pret && R.connecte(), relie = connecte && !!(m.ravelry.id || m.ravelry.yarn), la = !!l.ravelry.id;
+  feuille(`<button class="lretour" id="lRet">‹ Retour</button><h2>Modifier</h2>
+    ${relie ? `<div class="choisi">${vign(m)}${lignes(m)}</div>` : `<label for="lNom">Nom</label><input id="lNom" type="text" value="${esc(m.nom)}" autocomplete="off"><label for="lMarque">Marque</label><input id="lMarque" type="text" value="${esc(m.marque)}" autocomplete="off">`}
+    ${connecte ? `<div class="btns lchanger"><button type="button" id="lChange" class="big">${relie ? 'Choisir une autre laine' : 'La retrouver dans Ravelry'}</button></div>` : ''}
+    ${change && la ? '<label class="lbascule"><span>Changer aussi sur Ravelry<small>Le nom et la marque, dans ton stash</small></span><input id="lAussi" type="checkbox" role="switch" checked></label>' : ''}
+    <label for="lCoul">Nom ou numéro de la couleur</label><input id="lCoul" type="text" value="${esc(m.couleur)}" autocomplete="off"><label>Couleur la plus proche</label>${pastilles(m.famille)}${champs(m, blob)}
+    ${la ? `<p class="hint" style="margin-bottom:14px">${change ? 'La couleur, les pelotes, le poids et la photo changent dans ton carnet seulement.' : 'Tes changements restent dans ton carnet, la fiche Ravelry ne bouge pas.'}</p>` : ''}<div class="btns"><button id="lOk" class="big primary">Enregistrer</button></div>`);
   brancher(f => { m.famille = f; });
-  const photo = brancherChamps(m);
+  const photo = brancherChamps(m, blob);
+  const noter = () => { if ($('lNom')) { m.nom = $('lNom').value.trim(); m.marque = $('lMarque').value.trim(); } m.couleur = $('lCoul').value.trim(); };
   $('lRet').onclick = () => fiche(l);
-  $('lOk').onclick = async () => {
-    m.nom = $('lNom').value.trim(); if (!m.nom) { $('lNom').focus(); return toast('Donne un nom à cette laine'); }
-    m.marque = $('lMarque').value.trim(); m.couleur = $('lCoul').value.trim();
-    await garderPhoto(m, photo()); if (photo() && m.ravelry.id) m.ravelry.photo = false; await S.saveLaine(m); fermerFeuille(); await afficher(); toast('Laine enregistrée', true);
+  if ($('lChange')) $('lChange').onclick = () => {
+    if (navigator.onLine === false) return toast('Une connexion internet est nécessaire pour chercher dans Ravelry.');
+    noter(); changerLaine(l, m, photo(), change);
   };
+  $('lOk').onclick = async () => {
+    noter(); if (!m.nom) { $('lNom').focus(); return toast('Donne un nom à cette laine'); }
+    const aussi = $('lAussi') && $('lAussi').checked;
+    await garderPhoto(m, photo()); if (photo() && m.ravelry.id) m.ravelry.photo = false; await S.saveLaine(m); fermerFeuille(); await afficher();
+    if (aussi) await changerSurRavelry(m); else toast('Laine enregistrée', true);
+  };
+}
+function changerLaine(l, m, blob, change) {
+  feuille(`<button class="lretour" id="lRet">‹ Retour</button><h2>Quelle laine&nbsp;?</h2>${champRecherche(m.nom)}`);
+  $('lRet').onclick = () => modifier(l, m, blob, change);
+  brancherRecherche({q: m.nom, res: []}, y => {
+    Object.assign(m, {nom: y.nom, marque: y.marque, parPelote: y.grammes || m.parPelote, ravelry: {...m.ravelry, yarn: y.id}});
+    if (!m.ravelry.id || !m.photo) m.photo = y.photo;   // une photo venue de ton stash est conservée
+    modifier(l, m, blob, true);
+  }, 'Réessaie dans un instant.');
+}
+/* La fiche du stash passe à la laine choisie. Le carnet est déjà enregistré : un raté ici ne perd rien. */
+async function changerSurRavelry(l) {
+  if (navigator.onLine === false) return toast('Laine enregistrée dans ton carnet. Pour Ravelry, une connexion internet est nécessaire.');
+  toast('Envoi vers Ravelry…', false, true);
+  try {
+    if (!await R.changerLaine(l.ravelry.id, l.ravelry.yarn)) return toast('Ton carnet est à jour, mais Ravelry n\'a pas enregistré la nouvelle laine.');
+    const k = lireCache(); if (k) ecrireCache(k.liste.map(x => String(x.id) === String(l.ravelry.id) ? {...x, nom: l.nom, marque: l.marque} : x));
+    toast('Laine changée dans ton carnet et sur Ravelry', true);
+  } catch (e) { e.code === 'cle' ? ravErreur(e) : toast('Ton carnet est à jour, mais Ravelry n\'a pas répondu. Tu peux choisir la laine à nouveau pour réessayer.'); }
 }
 /* Comme pour une application de l'iPhone : enlever d'ici seulement, ou supprimer partout. */
 async function supprimer(l) {

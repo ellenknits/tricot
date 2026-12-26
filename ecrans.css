@@ -90,6 +90,7 @@
 .desc.vide{color:var(--encre-douce)}
 .descbas{display:flex;flex-wrap:wrap;justify-content:space-between;gap:0 16px;margin-top:8px}
 .sheet textarea{min-height:150px}
+.sheet .lchanger{margin-bottom:20px}
 .lienplus{margin-top:16px}
 .lstatut,.infos dt{font:italic 500 15px/1.35 var(--titre);color:var(--encre-douce)}
 .lstatut .statut{font-family:var(--texte);font-style:normal;color:var(--encre)}
