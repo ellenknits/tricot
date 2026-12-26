@@ -109,7 +109,6 @@
   clip-path:polygon(0 6%,5% 0,10% 10%,15% 0,85% 4%,90% 0,95% 12%,100% 2%,100% 94%,95% 100%,90% 88%,85% 100%,15% 96%,10% 100%,5% 90%,0 100%)}
 #notes li:nth-child(2n)::before{transform:rotate(4deg);background:var(--scotch-note-2)}
 #notes .t{display:flex;justify-content:space-between;align-items:center;gap:8px;color:var(--encre-douce);font-size:13px;font-weight:500}
-#notes .t button{min-height:var(--touche);margin:-10px 0;padding:0 4px;color:var(--lien);font:italic 500 14px/1 var(--titre)}
 #notes p{margin-top:2px;white-space:pre-wrap;overflow-wrap:anywhere;-webkit-user-select:text;user-select:text}
 pre.journal{white-space:pre-wrap;overflow-wrap:anywhere;font:14px/1.5 ui-monospace,"SF Mono",Menlo,monospace;background:var(--carte);border:var(--filet);border-radius:8px;padding:14px;margin:0 0 14px;max-height:50vh;overflow:auto;-webkit-user-select:text;user-select:text}
 /* Photos */
