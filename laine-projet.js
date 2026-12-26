@@ -3,7 +3,8 @@
  *
  * p.laines = [{pack, stash, laine, nom, couleur, pelotes, grammes, parPelote, ancien}]
  *   laine : id de la laine dans le carnet. stash : sa fiche dans le stash Ravelry. pack : ce qu'elle est dans le projet Ravelry (un « pack »).
- *   pelotes, grammes : ce que le projet utilise, pas ce qu'il y a dans le stash.
+ *   grammes : ce que le projet utilise, pas ce qu'il y a dans le stash ; null si ce n'est pas précisé. pelotes : la même chose en pelotes,
+ *   et la seule quantité connue quand Ravelry ne donne pas de poids.
  *   ancien : lue avant cette version, sous forme de texte ; remplacée à la prochaine lecture de Ravelry.
  * Sans pack ni stash, une laine reste dans le carnet seulement.
  */
@@ -14,9 +15,10 @@ const CLES = ['pack', 'stash', 'nom', 'couleur', 'pelotes', 'grammes', 'parPelot
 const ecrire = L => { const t = L.filter(x => x.pack || x.stash).map(x => CLES.map(k => x[k] == null ? null : x[k])); return t.length ? JSON.stringify(t) : ''; };
 const lire = t => t ? JSON.parse(t).map(x => Object.fromEntries(CLES.map((k, i) => [k, x[i]]))) : [];
 /* Même quantité, aux arrondis de Ravelry près. */
-const meme = (a, b) => a.grammes && b.grammes ? Math.abs(a.grammes - b.grammes) <= 1 : Math.abs((a.pelotes || 0) - (b.pelotes || 0)) < .05;
-const nb = n => (+n).toLocaleString('fr-FR', {maximumFractionDigits: 2});
-const quantite = x => [x.pelotes ? `${nb(x.pelotes)} ${window.Composants.mot(x.pelotes, 'pelote')}` : '', x.grammes ? Math.round(x.grammes) + '\u00a0g' : ''].filter(Boolean).join(' · ');
+const sans = x => !x.grammes && !x.pelotes;
+const meme = (a, b) => sans(a) || sans(b) ? sans(a) && sans(b) : a.grammes && b.grammes ? Math.abs(a.grammes - b.grammes) <= 1 : Math.abs((a.pelotes || 0) - (b.pelotes || 0)) < .05;
+/* À l'écran, on parle en poids (unites.js). Des pelotes seulement si le poids est inconnu. */
+const quantite = x => x.grammes ? window.Unites.poids.dire(x.grammes) : x.pelotes ? `${window.Unites.nb(x.pelotes, 2)} ${window.Composants.mot(x.pelotes, 'pelote')}` : '';
 const texte = L => L.map(x => x.nom + ([x.couleur, quantite(x)].some(Boolean) ? ` (${[x.couleur, quantite(x)].filter(Boolean).join(', ')})` : '')).join('\n');
 
 /* Une laine choisie ici et déjà arrivée là-bas (réponse perdue en route) : on la reconnaît au lieu de l'ajouter deux fois. */
@@ -55,5 +57,5 @@ function conforme(voulu, la) {
   const D = lire(la), V = reconnaitre(lire(voulu), D).filter(x => x.stash || D.some(d => d.pack === x.pack));
   return V.length === D.length && V.every(x => D.some(d => d.pack === x.pack && meme(x, d)));
 }
-return {ecrire, lire, meme, nb, quantite, texte, reconnaitre, fusion, prendre, conforme};
+return {ecrire, lire, meme, quantite, texte, reconnaitre, fusion, prendre, conforme};
 })();
