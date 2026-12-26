@@ -196,8 +196,8 @@ function chercher() {
   }, 'Tu peux saisir ta laine à la main.');
   $('lMain').onclick = () => saisir($('lq').value.trim());
 }
-/* La recherche dans Ravelry, pour ajouter une laine ou en changer. `etat` = {q, res} ; `secours` : quoi faire si elle ne répond pas. */
-const champRecherche = q => `<label for="lq">Nom ou marque</label><input id="lq" type="text" value="${esc(q)}" placeholder="Ex. kid silk" autocomplete="off" autocorrect="off"><p id="lEtat" class="hint" role="status"></p><ul id="lRes" class="choix"></ul>`;
+/* La recherche dans Ravelry, pour ajouter une laine, en changer, ou choisir un modèle. `etat` = {q, res, chercher, aucun} ; `secours` : quoi faire si elle ne répond pas. */
+const champRecherche = (q, nom = 'Nom ou marque', ex = 'Ex. kid silk') => `<label for="lq">${esc(nom)}</label><input id="lq" type="text" value="${esc(q)}" placeholder="${esc(ex)}" autocomplete="off" autocorrect="off"><p id="lEtat" class="hint" role="status"></p><ul id="lRes" class="choix"></ul>`;
 function brancherRecherche(etat, choisir, secours) {
   const champ = $('lq'), ici = () => $('lq') === champ;   // la feuille a pu changer pendant la recherche
   let minuteur, tour = 0;
@@ -210,9 +210,9 @@ function brancherRecherche(etat, choisir, secours) {
       if (!ici()) return;
       $('lEtat').textContent = 'Recherche…';
       let r;
-      try { r = await R.chercherLaines(q); if (t !== tour || etat.q !== q) return; etat.res = r; if (!ici()) return; }
+      try { r = await (etat.chercher || R.chercherLaines)(q); if (t !== tour || etat.q !== q) return; etat.res = r; if (!ici()) return; }
       catch (e) { if (t === tour && ici()) $('lEtat').textContent = (e.code === 'reseau' ? 'Pas de réseau. ' : 'La recherche ne répond pas. ') + secours; return; }
-      $('lEtat').textContent = r.length ? '' : 'Aucune laine trouvée.';
+      $('lEtat').textContent = r.length ? '' : etat.aucun || 'Aucune laine trouvée.';
       montrerRes();
     }, 350);
   };
@@ -494,5 +494,5 @@ $('lTri').onchange = stock;
 C.brancherFiltres($('lFiltres'), v => { filtre = v; filtres(); stock(); return $('stock').querySelectorAll('.lgroupe,.lgrille li'); });
 $('stock').onclick = e => { const b = e.target.closest('[data-id]'); if (b) fiche(laines.find(l => l.id === b.dataset.id)); };
 
-return {afficher, duProjet, oublierRavelry: () => localStorage.removeItem(CACHE)};
+return {afficher, duProjet, recherche: {champ: champRecherche, brancher: brancherRecherche}, oublierRavelry: () => localStorage.removeItem(CACHE)};
 };

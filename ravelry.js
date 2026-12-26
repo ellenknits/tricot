@@ -86,7 +86,9 @@ async function appel(path, encore = true, corps, methode = corps ? 'POST' : 'GET
 
 /* « 2026/10/01 » chez Ravelry, « 2026-10-01 » ici. */
 const dateIci = d => { const m = String(d || '').match(/^(\d{4})[\/-](\d{1,2})[\/-](\d{1,2})/); return m ? `${m[1]}-${m[2].padStart(2, '0')}-${m[3].padStart(2, '0')}` : ''; };
-const dateLa = d => String(d || '').replace(/-/g, '/');
+const dateLa = d => (/^\d{4}-\d\d$/.test(d) ? d + '-01' : String(d || '')).replace(/-/g, '/');
+/* Jour inconnu chez Ravelry (« …_day_set » à false) : on garde le mois, sans inventer de jour. */
+const dateConnue = (d, jour) => jour === false ? dateIci(d).slice(0, 7) : dateIci(d);
 /* La laine d'un projet, avec les noms du carnet (laine-projet.js). */
 function lainesProjet(packs) {
   const chiffre = v => +v > 0 ? Math.round(v * 100) / 100 : null;
@@ -109,8 +111,8 @@ function infos(rp, user) {
     id: rp.id, nom: rp.name || '', user, permalink: rp.permalink || '',
     url: `https://www.ravelry.com/projects/${encodeURIComponent(user)}/${encodeURIComponent(rp.permalink || rp.id)}`,
     modele: rp.pattern_name || rp.personal_source_name || '',
-    laines, laine: lainesProjet(rp.packs || []), aiguilles: [...new Set(aig)].join(', '), taille: rp.size || '', statutNom: rp.status_name || '', statut: window.Store.statutDe(rp.status_name),
-    av: rp.progress == null || rp.progress === '' ? null : +rp.progress, debut: dateIci(rp.started), fin: dateIci(rp.completed),
+    laines, laine: lainesProjet(rp.packs || []), patron: window.Store.patronTexte({id: rp.pattern_id, nom: (rp.pattern_name || rp.personal_source_name || '').trim()}), aiguilles: window.Store.aiguilles(aig), taille: (rp.size || '').trim(), statutNom: rp.status_name || '', statut: window.Store.statutDe(rp.status_name),
+    av: rp.progress == null || rp.progress === '' ? null : +rp.progress, debut: dateConnue(rp.started, rp.started_day_set), fin: dateConnue(rp.completed, rp.completed_day_set),
     desc: (rp.notes || '').replace(/\r\n?/g, '\n').trim(),
     photo: photo ? (photo.medium2_url || photo.medium_url || photo.small2_url || '') : '',
     maj: Date.now(),
@@ -127,6 +129,12 @@ async function numeroStatut(k) {
   }
   return statuts[k];
 }
+/* Les tailles d'aiguilles que Ravelry connaît : [{id, mm}]. Elles ne changent pas, on ne les demande qu'une fois. */
+let tailles = null;
+async function taillesAiguilles() {
+  if (!tailles) tailles = ((await appel('/needles/sizes.json?craft=knitting')).needle_sizes || []).filter(x => +x.metric).map(x => ({id: x.id, mm: +x.metric}));
+  return tailles;
+}
 /* Les informations du carnet, avec les noms de Ravelry. */
 async function versRavelry(v) {
   const c = {};
@@ -136,10 +144,18 @@ async function versRavelry(v) {
   if ('debut' in v) c.started = dateLa(v.debut);
   if ('fin' in v) c.completed = dateLa(v.fin);
   if ('desc' in v) c.notes = v.desc;
+  if ('taille' in v) c.size = v.taille;
+  if ('patron' in v) { const i = v.patron.indexOf('|'), id = +v.patron.slice(0, Math.max(0, i)); c.pattern_id = id || null; if (!id) c.personal_pattern_name = v.patron.slice(i + 1); }
+  if ('aiguilles' in v) {
+    const t = v.aiguilles.split(', ').filter(Boolean), l = t.length ? await taillesAiguilles() : [], ids = t.map(x => (l.find(y => y.mm === parseFloat(x.replace(',', '.'))) || {}).id);
+    if (ids.every(Boolean)) c.needle_sizes = ids;   // une taille inconnue de Ravelry : on n'envoie rien plutôt qu'une liste incomplète
+  }
   return c;
 }
 /* Ce que Ravelry n'a pas gardé, après relecture. */
-const pasGarde = (v, r) => Object.keys(v).filter(k => k === 'laine' ? !window.LaineProjet.conforme(v.laine, r.laine) : (v[k] == null ? '' : typeof v[k] === 'string' ? v[k].trim() : v[k]) !== (r[k] == null ? '' : r[k]));
+const pasGarde = (v, r) => Object.keys(v).filter(k => k === 'laine' ? !window.LaineProjet.conforme(v.laine, r.laine)
+  : k === 'patron' && /^\d/.test(v.patron) ? v.patron.split('|')[0] !== r.patron.split('|')[0]   // le nom, c'est Ravelry qui le connaît
+  : (k === 'debut' || k === 'fin') && v[k].length === 7 ? !r[k].startsWith(v[k]) : (v[k] == null ? '' : typeof v[k] === 'string' ? v[k].trim() : v[k]) !== (r[k] == null ? '' : r[k]));
 
 /* ---------- La laine d'un projet : des « packs » ----------
  * Un pack relié à une fiche du stash reprend tout d'elle ; on ne dit que le poids utilisé. Rien n'est cru sur parole : chaque pack est relu.
@@ -271,7 +287,7 @@ window.Ravelry = {
     const r = await appel(`/projects/${encodeURIComponent(u)}/${encodeURIComponent(id)}.json`);
     return infos(r.project, u);
   },
-  /* Modifie seulement les informations données : {nom, statut, av, debut, fin, desc, laine}. Relit la fiche pour vérifier.
+  /* Modifie seulement les informations données : {nom, statut, av, debut, fin, desc, laine, patron, taille, aiguilles}. Relit la fiche pour vérifier.
    * Renvoie {projet, manque} : manque liste ce que Ravelry n'a pas enregistré. */
   async modifierProjet(id, v) {
     const u = lire().user, chemin = `/projects/${encodeURIComponent(u)}/${encodeURIComponent(id)}.json`;
@@ -340,6 +356,11 @@ window.Ravelry = {
     const pelotes = somme(k => k.skeins), parPelote = +(packs[0] || {}).grams_per_skein || +y.grams || null;
     return {...laineRav(x), pelotes: pelotes || null, parPelote, grammes: Math.round(somme(k => +k.total_grams || (+k.skeins || 0) * (+k.grams_per_skein || +y.grams || 0))) || null,
       bain: x.dye_lot || (packs[0] || {}).dye_lot || '', notes: (x.notes || '').trim(), ravelry: {id: x.id, yarn: y.id || null}};
+  },
+  taillesAiguilles,
+  async chercherModeles(q) {
+    const r = await appel('/patterns/search.json?' + new URLSearchParams({query: q, page_size: 20}));
+    return (r.patterns || []).map(y => ({id: y.id, nom: y.name || '', marque: (y.designer || y.pattern_author || {}).name || '', photo: petite(y.first_photo)}));
   },
   async chercherLaines(q) {
     const r = await appel('/yarns/search.json?' + new URLSearchParams({query: q, page_size: 20}));
