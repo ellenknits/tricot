@@ -4,7 +4,7 @@
  */
 'use strict';
 window.creerOutils = ({guide}) => {
-const C = window.Composants, {$, esc, toast, feuille, fermerFeuille} = C;
+const C = window.Composants, {$, esc, feuille} = C;
 
 /* ---------- Inches et centimètres ---------- */
 const {CM, lire, graduation} = window.Unites;
@@ -32,23 +32,6 @@ function convertisseur() {
   setTimeout(() => { if (pouces.isConnected) pouces.focus(); }, 340);   // une fois la feuille montée, comme les autres feuilles
 }
 
-/* ---------- Ouvrir un site ----------
- * L'ouverture du navigateur appartient à iOS : on ne peut pas l'animer. Une page monte donc du bas, puis le site s'ouvre par-dessus.
- * Safari n'accepte d'ouvrir un site qu'à moins d'une seconde du toucher : garder ce délai court. */
-function ouvrirSite(o) {
-  feuille(`<div class="site"><i class="ico ${o.ico}" aria-hidden="true"></i><p role="status">Ouverture du site…</p><a class="big primary" href="${esc(o.lien)}" target="_blank" rel="noopener" hidden>Ouvrir le site</a></div>`);
-  const page = document.querySelector('#dlgBody .site');
-  setTimeout(() => {
-    if (!page.isConnected) return;   // refermée entre-temps
-    const w = window.open(o.lien, '_blank');
-    if (w) { try { w.opener = null; } catch (e) {} }
-    else { page.querySelector('p').hidden = true; page.querySelector('a').hidden = false; }   // refusé : un vrai lien à toucher
-    const ranger = () => { if (page.isConnected) fermerFeuille(); };
-    if (w) setTimeout(ranger, 1200);   // le site couvre l'écran : au retour, on retrouve les outils
-    else page.querySelector('a').onclick = () => setTimeout(ranger, 1200);
-  }, 360);
-}
-
 const OUTILS = [
   {nom: 'Convertir une mesure', texte: 'Inches et centimètres', ico: 'metre', ouvrir: convertisseur},
   {nom: 'Liste des techniques', teinte: 'bleu', texte: 'Abréviations anglaises et françaises', ico: 'aiguilles', ouvrir: guide},
@@ -59,7 +42,6 @@ $('outilsListe').onclick = e => {
   const b = e.target.closest('[data-outil]'); if (!b) return;
   const o = OUTILS[b.dataset.outil];
   if (o.ouvrir) o.ouvrir();
-  else if (navigator.onLine === false) { e.preventDefault(); toast('Il faut du réseau pour ouvrir ce site'); }
-  else if (!window.Mouvement.calme()) { e.preventDefault(); ouvrirSite(o); }
+  else C.ouvrirSite(e, o);
 };
 };
