@@ -324,7 +324,7 @@ $('new').onclick = async () => {
     return;
   }
   feuille(`<h2>Nouveau projet</h2><form id="neufForm"><label for="neufNom">Nom du projet</label><input id="neufNom" type="text" placeholder="ex. Pull torsadé" autocomplete="off">
-    <h3>Où souhaites-tu le créer ?</h3>${C.unSeul([['ici', 'Dans mon carnet', 'Tu pourras l\'ajouter à Ravelry plus tard.'], ['deux', 'Dans mon carnet et sur Ravelry', 'Tu pourras relire les informations avant de les envoyer.']], 'ici', 'Où créer le projet')}
+    <h3>Où souhaites-tu le créer ?</h3>${C.unSeul([['ici', 'Dans mon carnet seulement', 'Tu pourras l\'ajouter à Ravelry plus tard.'], ['deux', 'Dans mon carnet et sur Ravelry', 'Tu pourras relire les informations avant de les envoyer.']], 'ici', 'Où créer le projet')}
     <div class="btns"><button class="big primary">Créer le projet</button></div></form>`);
   let ou = 'ici'; C.brancherUnSeul($('dlgBody'), v => { ou = v; });
   setTimeout(() => { const n = $('neufNom'); if (n) n.focus(); }, 340);
