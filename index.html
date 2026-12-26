@@ -177,36 +177,47 @@ window.Apparence = (() => {
 
   <section id="patron" class="partie" aria-labelledby="patronT">
     <h2 id="patronT">Détails du patron</h2>
+    <span id="ravTourne" class="ravtourne" hidden><i class="trace i-synchro tournant" aria-hidden="true"></i>Ravelry</span>
     <div class="box infos">
-      <div class="lstatut"><span id="statutLbl">Statut</span><button id="statut" class="statut" aria-labelledby="statutLbl statut"></button></div>
-      <div id="ravInfos"></div>
-      <a id="ravLink" class="ravlink" target="_blank" rel="noopener" hidden></a>
+      <nav class="tabs" role="tablist">
+        <button id="tabInfos" class="tab on" role="tab" aria-controls="infosPane">Infos</button>
+        <button id="tabDesc" class="tab" role="tab" aria-controls="descPane">Description</button>
+        <button id="tabPhotos" class="tab" role="tab" aria-controls="photosPane">Photos</button>
+      </nav>
+      <section id="infosPane" role="tabpanel">
+        <div class="reglables">
+          <div class="lstatut"><span id="statutLbl">Statut</span><button id="statut" class="statut" aria-labelledby="statutLbl statut"></button></div>
+          <div class="lstatut"><span id="avLbl">Avancement</span><button id="avancement" class="statut" aria-labelledby="avLbl avancement"></button></div>
+          <div class="lstatut"><span>Commencé le</span><label class="statut datebtn"><span id="debutTxt"></span><input id="debut" type="date" aria-label="Date de début"></label></div>
+          <div class="lstatut"><span>Terminé le</span><label class="statut datebtn"><span id="finTxt"></span><input id="fin" type="date" aria-label="Date de fin"></label></div>
+        </div>
+        <div id="ravInfos"></div>
+        <a id="ravLink" class="ravlink" target="_blank" rel="noopener" hidden></a>
+      </section>
+      <section id="descPane" role="tabpanel" hidden>
+        <p id="desc" class="desc"></p>
+        <div class="descbas"><button id="descModif" class="link"></button><button id="descRetour" class="link" hidden>Reprendre la version précédente</button></div>
+      </section>
+      <section id="photosPane" role="tabpanel" hidden>
+        <div id="photos"></div>
+        <p id="noPhotos" hidden>Pas encore de photo.</p>
+        <label class="big filebtn">+ Ajouter une photo
+          <input id="photoInput" type="file" accept="image/*" multiple>
+        </label>
+      </section>
+      <button id="ravLigne" class="etatrav"></button>
     </div>
   </section>
 
   <section class="partie" aria-labelledby="journalT">
   <h2 id="journalT">Journal de tricot</h2>
-  <nav class="tabs" role="tablist">
-    <button id="tabNotes" class="tab on" role="tab">Notes</button>
-    <button id="tabPhotos" class="tab" role="tab">Photos</button>
-  </nav>
-
-  <section id="notesPane">
     <form id="noteForm">
-      <textarea id="noteText" rows="2" placeholder="Écris une note (ex. diminution au rang 42)"></textarea>
+      <textarea id="noteText" rows="2" placeholder="Écris une note (ex. diminution au rang 42)" aria-label="Nouvelle note"></textarea>
       <button class="big primary" type="submit">Ajouter la note</button>
     </form>
+    <button id="versDesc" class="big journalbtn" hidden>Ajouter mes notes à la description</button>
     <button id="journalBtn" class="big ghost journalbtn" hidden>Tout relire et copier</button>
     <ul id="notes"></ul>
-  </section>
-
-  <section id="photosPane" hidden>
-    <label class="big primary filebtn">+ Ajouter une photo
-      <input id="photoInput" type="file" accept="image/*" multiple>
-    </label>
-    <div id="photos"></div>
-    <p id="noPhotos" class="hint" hidden>Pas encore de photo.</p>
-  </section>
   </section>
 </main>
 
@@ -222,6 +233,7 @@ window.Apparence = (() => {
   <img id="viewerImg" alt="">
   <p id="viewerMsg" class="vmsg" hidden>Cette photo ne s'ouvre pas. Tu peux la supprimer.</p>
   <div class="btns">
+    <button id="viewerRav" class="big primary" hidden>Ajouter sur Ravelry</button>
     <button id="viewerDel" class="big danger">Supprimer</button>
     <button id="viewerClose" class="big ghost">Fermer</button>
   </div>
@@ -247,6 +259,7 @@ window.Apparence = (() => {
 <script src="mouvement.js"></script>
 <script src="composants.js"></script>
 <script src="laines.js"></script>
+<script src="lien.js"></script>
 <script src="outils.js"></script>
 <script src="techniques.js"></script>
 <script src="app.js"></script>

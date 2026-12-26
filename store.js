@@ -6,7 +6,7 @@
  * et le choisir en bas de ce fichier, sans toucher à l'interface.
  *
  * Forme d'un projet :
- * { id, nom, rangs, motif:{rep,total,parMotif,ligne}, notes:[{id,t,rang,texte,section}],
+ * { id, nom, desc, debut, fin, avancement, rangs, motif:{rep,total,parMotif,ligne}, notes:[{id,t,rang,texte,section}],
  *   sections:[{id,type,nom,rangs,but,cible,mot,fait,motif}], section,
  *   type = 'rangs' (but = rangs à faire), 'motif' (« Répétition » à l'écran ; motif = ce qui se répète), 'texte' (mot = la consigne, rien à compter),
  *   'mesure' (cible en cm) ou 'mailles' (cible = nombre de mailles). Le nom est facultatif : sans nom, on montre l'objectif.
@@ -19,9 +19,12 @@
  *   temps.journal = chaque séance de chrono ou ajustement à la main (ms négatif = temps retiré) ;
  *   temps.dernier = heure du dernier rang compté pendant la séance en cours (chrono oublié) ;
  *   temps.total = somme du journal (gardé pour les anciennes versions et les sauvegardes).
- *   ravelry:{url,id,user,permalink, modele,laines[],aiguilles,taille,statut,photo,maj} }
+ *   desc = description du projet (les « notes » de Ravelry) ; descAvant = {desc, notes} : la version d'avant ; note.dansDesc : note déjà recopiée dedans.
+ *   debut, fin = 'AAAA-MM-JJ' ou vide. avancement = 0 à 100, choisi à la main ; null : calculé avec les rangs prévus (lien.js).
+ *   ravelry:{url,id,user,permalink, modele,laines[],aiguilles,taille,statut,photo,maj,
+ *     mode:'import'|'synchro', base:{…} dernière version commune, avant:{…} ce que le dernier envoi a remplacé, vu, alerte, erreur} } (lien.js)
  *   ravelry.id = id du projet sur Ravelry quand il a été importé ou relié par l'API (ravelry.js).
- * Forme d'une photo : { id, projet, t, blob } (projet = id d'un projet ou d'une laine)
+ * Forme d'une photo : { id, projet, t, blob, ravelry } (projet = id d'un projet ou d'une laine ; ravelry = cette photo est aussi sur Ravelry)
  * Forme d'une laine : { id, nom, marque, couleur, famille (Bleu, Rose…), pelotes, grammes, parPelote, bain, notes,
  *   photo (adresse Ravelry), aPhoto (photo du téléphone dans « photos »), ravelry:{id (fiche du stash), yarn (laine de la base)}, cree, maj }
  */
@@ -54,7 +57,16 @@ function normalize(p) {
   }
   p.ravelry = Object.assign({url: '', id: null, user: '', permalink: '', modele: '', laines: [], aiguilles: '', taille: '', statut: '', photo: '', maj: null}, p.ravelry);
   p.rangs = p.rangs || 0;
+  if (p.desc == null) {
+    /* Avant la description, le texte de Ravelry arrivait dans le journal comme une note : il retrouve sa place. */
+    const n = p.notes.find(x => x.ravelry);
+    p.desc = n ? n.texte.replace(/^Notes Ravelry :\n/, '').trim() : '';
+    if (n) p.notes = p.notes.filter(x => x !== n);
+  }
+  p.debut = p.debut || ''; p.fin = p.fin || ''; if (p.avancement === undefined) p.avancement = null;
+  if (p.ravelry.id && !p.ravelry.mode) p.ravelry.mode = 'import';
   p.statut = p.statut || statutDe(p.ravelry.statut);
+  if (p.ravelry.id && !p.ravelry.base) p.ravelry.base = {...(p.ravelry.statut ? {statut: statutDe(p.ravelry.statut)} : {}), ...(p.desc ? {desc: p.desc} : {})};
   return p;
 }
 function nouveauProjet(nom) {
@@ -124,7 +136,8 @@ function makeStore(a) {
     nouveauProjet, nouvelleSection, nouvelleLaine, statutDe,
     async listProjets() { return (await a.listProjets()).map(normalize).sort((x, y) => y.maj - x.maj); },
     async getProjet(id) { const p = await a.getProjet(id); return p ? normalize(p) : null; },
-    saveProjet(p) { p.maj = Date.now(); return a.saveProjet(p); },
+    /* `discret` : la date de modification ne bouge pas. enVol ne vit qu'à l'écran. */
+    saveProjet(p, discret) { if (!discret) p.maj = Date.now(); const {enVol, ...q} = p; return a.saveProjet(q); },
     async deleteProjet(id) {
       for (const ph of await a.listPhotos(id)) await a.deletePhoto(ph.id);
       return a.deleteProjet(id);
@@ -136,7 +149,9 @@ function makeStore(a) {
       return a.deleteLaine(id);
     },
     async listPhotos(pid) { return (await a.listPhotos(pid)).sort((x, y) => y.t - x.t); },
-    addPhoto(pid, blob) { return a.savePhoto({id: uid(), projet: pid, t: Date.now(), blob}); },
+    async addPhoto(pid, blob, ravelry = false) { const ph = {id: uid(), projet: pid, t: Date.now(), blob, ravelry}; await a.savePhoto(ph); return ph; },
+    savePhoto: ph => a.savePhoto(ph),
+    async marquerPhotos(pid, ravelry) { for (const ph of await a.listPhotos(pid)) if (!!ph.ravelry !== ravelry) await a.savePhoto({...ph, ravelry}); },
     deletePhoto: id => a.deletePhoto(id),
     async persist() {
       try { if (navigator.storage && navigator.storage.persist && !(await navigator.storage.persisted())) await navigator.storage.persist(); } catch (e) {}
@@ -145,14 +160,14 @@ function makeStore(a) {
     async exportAll() {
       const ph = await a.allPhotos();
       return {app: 'tricot', v: 1, date: Date.now(), projets: await a.listProjets(), laines: await a.listLaines(),
-        photos: await Promise.all(ph.map(async p => ({id: p.id, projet: p.projet, t: p.t, data: await toData(p.blob)})))};
+        photos: await Promise.all(ph.map(async p => ({id: p.id, projet: p.projet, t: p.t, ravelry: !!p.ravelry, data: await toData(p.blob)})))};
     },
     /* Remet une sauvegarde, en une seule fois. Rend le nombre de photos illisibles, laissées de côté. */
     async importAll(data) {
       if (!data || data.app !== 'tricot' || !Array.isArray(data.projets)) throw new Error('format');
       const photos = []; let perdues = 0;
       for (const p of data.photos || []) {
-        try { photos.push({id: p.id, projet: p.projet, t: p.t, blob: await (await fetch(p.data)).blob()}); } catch (e) { perdues++; }
+        try { photos.push({id: p.id, projet: p.projet, t: p.t, ravelry: !!p.ravelry, blob: await (await fetch(p.data)).blob()}); } catch (e) { perdues++; }
       }
       await a.saveTout({projets: data.projets.map(normalize), laines: (data.laines || []).map(l => nouvelleLaine(l)), photos});
       return perdues;

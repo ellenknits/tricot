@@ -84,6 +84,9 @@ async function appel(path, encore = true, corps, methode = corps ? 'POST' : 'GET
   return methode === 'GET' ? r.json() : r.json().catch(() => ({}));   // une écriture peut répondre sans contenu
 }
 
+/* « 2026/10/01 » chez Ravelry, « 2026-10-01 » ici. */
+const dateIci = d => { const m = String(d || '').match(/^(\d{4})[\/-](\d{1,2})[\/-](\d{1,2})/); return m ? `${m[1]}-${m[2].padStart(2, '0')}-${m[3].padStart(2, '0')}` : ''; };
+const dateLa = d => String(d || '').replace(/-/g, '/');
 /* Transforme un projet Ravelry (full) en infos utiles à l'appli. */
 function infos(rp, user) {
   const laines = (rp.packs || []).map(k => {
@@ -97,12 +100,37 @@ function infos(rp, user) {
     id: rp.id, nom: rp.name || '', user, permalink: rp.permalink || '',
     url: `https://www.ravelry.com/projects/${encodeURIComponent(user)}/${encodeURIComponent(rp.permalink || rp.id)}`,
     modele: rp.pattern_name || rp.personal_source_name || '',
-    laines, aiguilles: [...new Set(aig)].join(', '), taille: rp.size || '', statut: rp.status_name || '',
-    notes: (rp.notes || '').trim(),
+    laines, aiguilles: [...new Set(aig)].join(', '), taille: rp.size || '', statutNom: rp.status_name || '', statut: window.Store.statutDe(rp.status_name),
+    av: rp.progress == null || rp.progress === '' ? null : +rp.progress, debut: dateIci(rp.started), fin: dateIci(rp.completed),
+    desc: (rp.notes || '').replace(/\r\n?/g, '\n').trim(),
     photo: photo ? (photo.medium2_url || photo.medium_url || photo.small2_url || '') : '',
     maj: Date.now(),
   };
 }
+
+/* Numéros des statuts chez Ravelry. Leur liste fait foi ; sans réponse, ceux qu'on connaît. */
+let statuts = null;
+async function numeroStatut(k) {
+  if (!statuts) {
+    const l = await appel('/projects/project_statuses.json', true, null, 'POST').then(r => r.project_statuses, () => null);
+    statuts = {encours: 1, fini: 2, pause: 3, detricote: 4};
+    (Array.isArray(l) ? l : []).forEach(x => { const s = window.Store.statutDe(x.name); if (x.id && (s !== 'encours' || /progress/i.test(x.name || ''))) statuts[s] = x.id; });
+  }
+  return statuts[k];
+}
+/* Les informations du carnet, avec les noms de Ravelry. */
+async function versRavelry(v) {
+  const c = {};
+  if ('nom' in v) c.name = v.nom;
+  if ('statut' in v) c.project_status_id = await numeroStatut(v.statut);
+  if ('av' in v) c.progress = v.av == null ? '' : v.av;
+  if ('debut' in v) c.started = dateLa(v.debut);
+  if ('fin' in v) c.completed = dateLa(v.fin);
+  if ('desc' in v) c.notes = v.desc;
+  return c;
+}
+/* Ce que Ravelry n'a pas gardé, après relecture. */
+const pasGarde = (v, r) => Object.keys(v).filter(k => (v[k] == null ? '' : typeof v[k] === 'string' ? v[k].trim() : v[k]) !== (r[k] == null ? '' : r[k]));
 
 /* Ajoute une photo à une fiche du stash. blob : photo du téléphone, envoyée en trois temps (jeton, fichier, rattachement).
  * Sans blob, on donne à Ravelry l'adresse d'une image. L'erreur porte un code (P1 à P4 = étape, puis réponse) pour savoir où ça coince. */
@@ -190,6 +218,34 @@ window.Ravelry = {
     const r = await appel(`/projects/${encodeURIComponent(u)}/${encodeURIComponent(id)}.json`);
     return infos(r.project, u);
   },
+  /* Modifie seulement les informations données : {nom, statut, av, debut, fin, desc}. Relit la fiche pour vérifier.
+   * Renvoie {projet, manque} : manque liste ce que Ravelry n'a pas enregistré. */
+  async modifierProjet(id, v) {
+    const u = lire().user, chemin = `/projects/${encodeURIComponent(u)}/${encodeURIComponent(id)}.json`;
+    const relire = async () => infos((await appel(chemin)).project, u), refus = e => { if (![400, 415, 422].includes(e.statut)) throw e; };
+    await appel(chemin, true, await versRavelry(v)).catch(refus);
+    let projet = await relire(), manque = pasGarde(v, projet);
+    if (manque.length) {   // l'autre forme prévue par la documentation, pour ce qui n'est pas passé
+      await appel(chemin, true, new URLSearchParams({data: JSON.stringify(await versRavelry(Object.fromEntries(manque.map(k => [k, v[k]]))))})).catch(refus);
+      projet = await relire(); manque = pasGarde(v, projet);
+    }
+    return {projet, manque};
+  },
+  /* Crée un projet de tricot (craft_id 2). Le reste est complété s'il en manque. */
+  async creerProjet(v) {
+    const r = await appel(`/projects/${encodeURIComponent(lire().user)}/create.json`, true, {craft_id: 2, ...await versRavelry(v)});
+    const id = r.project && r.project.id;
+    if (!id) throw erreur('Réponse de Ravelry inattendue', 'http');
+    /* Le projet existe : à partir d'ici, un raté ne fait pas échouer la création. */
+    try { const projet = await this.projet(id), manque = pasGarde(v, projet); return manque.length ? await this.modifierProjet(id, Object.fromEntries(manque.map(k => [k, v[k]]))) : {projet, manque}; }
+    catch (e) { return {projet: infos(r.project, lire().user), manque: []}; }
+  },
+  /* Définitif : Ravelry ne garde rien. À n'appeler qu'après l'accord explicite demandé par lien.js. Déjà supprimé là-bas : rien à faire. */
+  async supprimerProjet(id) {
+    if (!/^\d+$/.test(String(id))) throw erreur('Projet inconnu', 'http');
+    await appel(`/projects/${encodeURIComponent(lire().user)}/${id}.json`, true, null, 'DELETE').catch(e => { if (e.statut !== 404) throw e; });
+  },
+  async photoProjet(id, blob) { await envoyerPhoto(`/projects/${encodeURIComponent(lire().user)}/${encodeURIComponent(id)}/create_photo.json`, blob); },
   /* Mon compte : pseudo, photo, nom, nombre de projets et d'amis (chaque morceau est facultatif). */
   async profil() {
     const u = lire().user;
