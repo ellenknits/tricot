@@ -5,7 +5,7 @@
  */
 'use strict';
 window.creerLaines = ({reduire, connecter, ravErreur, noterModif, visible, projetChange, versStash}) => {
-const S = window.Store, R = window.Ravelry, C = window.Composants, LP = window.LaineProjet;
+const S = window.Store, R = window.Ravelry, C = window.Composants, LP = window.LaineProjet, U = window.Unites;
 const {$, esc, mot, toast, ask, cancelBtn, feuille, fermerFeuille} = C;
 const AUSSI = 'tricot-laines-ravelry';   // dernier choix de « Ajouter aussi sur Ravelry » : oui ou non
 const CACHE = 'tricot-ravelry-stash';   // laines vues sur Ravelry : {t, liste: [{id, nom, marque, couleur, famille, photo}]}
@@ -34,7 +34,7 @@ const devine = t => { const f = FAMILLES.find(x => x[2].test(String(t || '').toL
 /* ---------- Petits outils ---------- */
 const nb = n => (+n).toLocaleString('fr-FR', {maximumFractionDigits: 1});
 const s = (n, m) => `${nb(n)} ${mot(n, m)}`;
-const poids = g => g >= 1000 ? nb(g / 1000) + ' kg' : Math.round(g) + ' g';
+const poids = U.poids.total;
 const simple = t => String(t || '').toLowerCase().normalize('NFD').replace(/[^a-z0-9]/g, '');
 const total = t => t.reduce((a, l) => a + (l.grammes || 0), 0);
 const fam = l => l.famille || SANS;
@@ -434,7 +434,7 @@ const vignProjet = x => vign(auCarnet(x) || {famille: devine(x.couleur), photo: 
 async function duProjet(el, p) {
   el.pour = p; await charger(); if (el.pour !== p) return;
   C.poser(el, `<div class="lstatut"><span>Laine</span>${p.laines.length ? '' : '<button class="statut" data-plus>À choisir</button>'}</div>` + (p.laines.length ? `<ul>${p.laines.map((x, i) =>
-    `<li><button data-i="${i}">${vignProjet(x)}${C.texteCarte(x.nom, [x.couleur, LP.quantite(x)].filter(Boolean).join(' · '))}</button></li>`).join('')}</ul><button class="link" data-plus>Ajouter une laine</button>` : ''));
+    `<li><button data-i="${i}">${vignProjet(x)}${C.texteCarte(x.nom, [x.couleur, LP.quantite(x) || 'Quantité à préciser'].filter(Boolean).join(' · '))}</button></li>`).join('')}</ul><button class="link" data-plus>Ajouter une laine</button>` : ''));
   el.onclick = e => {
     const b = e.target.closest('button'); if (!b) return;
     if ('plus' in b.dataset) return choisirPour(p);
@@ -450,33 +450,32 @@ async function choisirPour(p) {
     ${libres.length ? '<ul id="lPour" class="choix"></ul>' : `<p>${laines.length ? 'Toutes les laines de ton stash sont déjà dans ce projet.' : 'Ton stash est vide pour l’instant.'}</p>`}
     <div class="btns"><button id="lNeuve" class="big">Ajouter une laine à mon stash</button></div>`);
   const montrer = q => { const m = q.split(/\s+/).map(simple).filter(Boolean), v = libres.filter(l => m.every(t => simple([l.marque, l.nom, l.couleur, fam(l)].join(' ')).includes(t)));
-    $('lPour').innerHTML = v.map(l => C.ligneChoix(`data-l="${esc(l.id)}"`, vign(l) + C.texteCarte(l.nom, [l.marque, l.couleur, quantite(l)].filter(Boolean).join(' · ')))).join('') || '<li class="hint">Aucune laine ne correspond.</li>'; };
+    $('lPour').innerHTML = v.map(l => C.ligneChoix(`data-l="${esc(l.id)}"`, vign(l) + C.texteCarte(l.nom, [l.marque, l.couleur, LP.quantite(l)].filter(Boolean).join(' · ')))).join('') || '<li class="hint">Aucune laine ne correspond.</li>'; };
   if (libres.length) { montrer(''); $('lPour').onclick = e => { const b = e.target.closest('[data-l]'); if (b) quantitePour(p, null, laines.find(l => l.id === b.dataset.l)); }; }
   if ($('lqp')) $('lqp').oninput = e => montrer(e.target.value);
   $('lNeuve').onclick = () => { fermerFeuille(); versStash(); };
 }
 /* x : une laine déjà dans le projet. Sinon l : une laine du stash à y ajouter. */
 function quantitePour(p, x, l = auCarnet(x)) {
-  const m = x ? {...x} : {laine: l.id, nom: l.nom, couleur: l.couleur, pelotes: 1}, relie = p.ravelry.mode === 'synchro', depart = LP.ecrire([m]) + LP.quantite(m);
+  const m = x ? {...x} : {laine: l.id, nom: l.nom, couleur: l.couleur}, relie = p.ravelry.mode === 'synchro', depart = {...m};
   if (l) { m.stash = m.stash || l.ravelry.id || null; m.parPelote = m.parPelote || l.parPelote || (l.grammes && l.pelotes ? l.grammes / l.pelotes : null); }
-  if (!x && m.parPelote) m.grammes = Math.round(m.parPelote);
-  const la = relie && (m.pack || m.stash);
+  const la = relie && (m.pack || m.stash), aide = [l && LP.quantite(l) && `Dans ton stash : ${LP.quantite(l)}.`, m.parPelote && `Une pelote fait ${U.poids.dire(m.parPelote)}.`, !m.grammes && m.pelotes && `Noté jusqu’ici : ${LP.quantite(m)}.`].filter(Boolean).join(' ');
   feuille(`${x ? '' : '<button class="lretour" id="lRet">‹ Retour</button>'}<div class="choisi">${vignProjet(m)}${C.texteCarte(m.nom, [l && l.marque, m.couleur].filter(Boolean).join(' · '))}</div>
-    <h2>Combien de pelotes pour ce projet&nbsp;?</h2><div class="pelotes"><button type="button" id="lMoins" class="big" aria-label="Une pelote de moins">−</button><b id="lNb" aria-live="polite"></b><button type="button" id="lPlus" class="big" aria-label="Une pelote de plus">+</button></div>
-    ${m.parPelote ? '<label for="lPoids">Ou le poids utilisé, en grammes</label><input id="lPoids" type="number" inputmode="decimal" min="0">' : ''}
-    ${l && quantite(l) ? `<p class="hint">Dans ton stash : ${quantite(l)}</p>` : ''}${relie ? `<p class="hint">${la ? 'Ton projet sur Ravelry sera mis à jour.' : 'Cette laine n’est pas dans ton stash Ravelry : elle sera notée dans ton carnet seulement.'}</p>` : ''}
+    <h2>Quelle quantité pour ce projet&nbsp;?</h2><label for="lPoids">En ${U.poids.nom()}</label><div class="pelotes"><button type="button" id="lMoins" class="big" aria-label="Moins">−</button><input id="lPoids" type="number" inputmode="decimal" min="0" placeholder="–"><button type="button" id="lPlus" class="big" aria-label="Plus">+</button></div>
+    ${aide ? `<p class="hint">${aide}</p>` : ''}${relie ? `<p class="hint">${la ? 'Ton projet sur Ravelry sera mis à jour.' : 'Cette laine n’est pas dans ton stash Ravelry : elle sera notée dans ton carnet seulement.'}</p>` : ''}
     <div class="btns"><button id="lOk" class="big primary">${x ? 'Enregistrer' : 'Ajouter au projet'}</button>${x ? '<button id="lOte" class="link">Retirer du projet</button>' : ''}</div>`);
-  const dire = champ => { $('lNb').textContent = LP.nb(m.pelotes || 0); if (champ && $('lPoids')) $('lPoids').value = m.grammes ? Math.round(m.grammes) : ''; $('lOk').disabled = !m.pelotes && !m.grammes; };
-  const bouge = d => { const n = m.pelotes || 0; m.pelotes = d > 0 ? Math.floor(n) + 1 : Math.max(Math.min(n, 1), Math.ceil(n) - 1); if (m.parPelote) m.grammes = Math.round(m.pelotes * m.parPelote); dire(true); };
+  /* Zéro ou un champ vide : la quantité n'est pas précisée. */
+  const noter = n => { m.grammes = n > 0 ? U.poids.vers(n) : null; m.pelotes = m.grammes && m.parPelote ? Math.round(m.grammes / m.parPelote * 100) / 100 : null; };
+  const bouge = d => { const n = Math.max(0, (parseFloat($('lPoids').value) || 0) + d * U.poids.pas()); noter(n); $('lPoids').value = n || ''; };
+  $('lPoids').value = m.grammes ? U.poids.depuis(m.grammes) : '';
   $('lMoins').onclick = () => bouge(-1); $('lPlus').onclick = () => bouge(1);
-  if ($('lPoids')) $('lPoids').oninput = () => { m.grammes = Math.max(0, parseFloat($('lPoids').value) || 0) || null; m.pelotes = m.grammes ? Math.round(m.grammes / m.parPelote * 100) / 100 : null; dire(); };
+  $('lPoids').oninput = () => noter(parseFloat($('lPoids').value));
   if ($('lRet')) $('lRet').onclick = () => choisirPour(p);
-  dire(true);
   /* La liste a pu être relue depuis Ravelry pendant que la feuille était ouverte. */
   const place = () => p.laines.findIndex(y => x && (y === x || (x.pack ? y.pack === x.pack : x.laine && y.laine === x.laine)));
   const fini = () => { projetChange(p); const el = $('pLaines'); if (el.pour === p) duProjet(el, p); };
   $('lOk').onclick = () => {
-    fermerFeuille(); if (x && LP.ecrire([m]) + LP.quantite(m) === depart) return;
+    fermerFeuille(); if (x && m.grammes === depart.grammes && m.pelotes === depart.pelotes && (m.pack || m.stash === depart.stash)) return;
     const i = place(); if (i >= 0) p.laines[i] = {...m, pack: p.laines[i].pack}; else p.laines.push(m);
     fini(); if (!la) toast(x ? 'Quantité enregistrée' : m.nom + ' ajoutée au projet', true);
   };
