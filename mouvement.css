@@ -15,7 +15,7 @@
 .swipe>:not(.actions){transition:transform .34s var(--doux-mvt),scale .22s var(--doux-mvt)}
 :is(:not(.swipe)>.pcard,.swipe:not(.tire) .pcard,.addcard,.moment,.bilan:not(:has(.link[hidden])),.choix :is(button,label)):active{scale:.98}
 .filtres button:active,.tabbar button:active,.familles button:active,.mots button:active{scale:.95}
-.lgrille button:active .lphoto{scale:.96}
+.lgrille :is(button,a):active .lphoto{scale:.96}
 /* Une ligne soulevée suit le doigt, les autres s'écartent (reordonner, composants.js) */
 .range>li:not(.porte){transition:transform .2s var(--doux-mvt)}
 .range>.porte{z-index:2;scale:1.02;box-shadow:0 6px 18px var(--ombre-floue)}

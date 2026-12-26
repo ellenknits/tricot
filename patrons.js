@@ -71,7 +71,7 @@ function demanderLongueur() {
 }
 
 /* ---------- La page ---------- */
-const PAR_PAGE = 20;
+const PAR_PAGE = 24;   // des rangées de trois
 let tour = 0, liste = [], page = 0, total = 0, fini = false, enCours = false;   // `tour` : une réponse d'une recherche abandonnée est ignorée
 const message = (titre, texte, bouton, action) => {
   $('patrons').innerHTML = `<div class="empty"><i class="ico aiguilles" aria-hidden="true"></i><h2>${esc(titre)}</h2>${texte ? `<p>${esc(texte)}</p>` : ''}<button class="big primary">${esc(bouton)}</button></div>`;
@@ -110,19 +110,20 @@ async function suite(n = tour) {
     dessiner(neufs);
   } finally { if (enCours === n) enCours = false; }
 }
-/* Ce que ta longueur permet. Ravelry ne donne que la plus petite et la plus grande quantité du patron, pas une par taille. */
-const assez = p => !p.min ? '' : !p.max ? `${long(p.min)} de laine` : p.max > metres ? 'Petites tailles seulement' : p.max > p.min ? 'Toutes les tailles' : `Il en restera ${long(metres - p.max)}`;
+/* Ce que ta longueur permet, en peu de mots : trois patrons tiennent par ligne. Ravelry ne donne que la plus petite et la plus grande quantité du patron, pas une par taille. */
+const assez = p => !p.min ? '' : !p.max ? `Il faut ${long(p.min)}` : p.max > metres ? 'Petites tailles' : p.max > p.min ? 'Toutes tailles' : `Reste ${long(metres - p.max)}`;
 /* Le « # » dit à sw.js de ne pas conserver ces photos : on en voit défiler beaucoup, on en choisit peu. */
 const photo = p => p.photo ? `<img src="${esc(p.photo)}#passage" alt="" loading="lazy" decoding="async">` : '<i class="ico yarn" aria-hidden="true"></i>';
-const carte = p => `<li><button data-id="${p.id}"><span class="lphoto cliche">${photo(p)}</span><strong>${esc(p.nom)}</strong><span class="li">${esc(p.de)}</span><span class="li assez">${assez(p)}</span>${window.Mouvement.marque}</button></li>`;
+/* Un vrai lien : sur l'écran d'accueil, iOS ouvre la page de Ravelry par-dessus le carnet, avec un bouton pour revenir.
+ * Pas de Mouvement.marque ici : son étiquette prendrait le toucher à la place du lien. */
+const carte = p => `<li><a href="${esc(p.url)}" target="_blank" rel="noopener"><span class="lphoto cliche">${photo(p)}</span><strong>${esc(p.nom)}</strong><span class="li">${esc(p.de)}</span><span class="li assez">${assez(p)}</span></a></li>`;
 function dessiner(neufs) {
   if (page === 1) {
-    $('patrons').innerHTML = `<p class="pdepart" aria-live="polite"><strong>${nb(total)} ${mot(total, 'patron')}</strong> avec tes ${long(metres)} de ${esc(laine.nom)}</p>
+    $('patrons').innerHTML = `<p class="pdepart" aria-live="polite"><strong>${nb(total)} ${mot(total, 'patron')}</strong> pour tes ${long(metres)} de ${esc(laine.nom)}</p>
       <div class="ranger pbarre"><button id="pFiltrer" class="big">Filtres${choix.size ? ` (${choix.size})` : ''}</button><label>Ranger par <select id="pOrdre">${ORDRES.map(([v, n]) => `<option value="${v}"${v === ordre ? ' selected' : ''}>${n}</option>`).join('')}</select></label></div>
-      <ul id="pListe" class="lgrille deux"></ul><p id="pSuite" class="lvide" role="status"></p>`;
+      <ul id="pListe" class="lgrille ppatrons"></ul><p id="pSuite" class="lvide" role="status"></p>`;
     $('pOrdre').onchange = () => { ordre = $('pOrdre').value; afficher(); };
     $('pFiltrer').onclick = filtrer;
-    $('pListe').onclick = e => { const b = e.target.closest('[data-id]'); if (b) fiche(liste.find(p => String(p.id) === b.dataset.id)); };
     guetteur.disconnect(); guetteur.observe($('pSuite'));
   }
   $('pListe').insertAdjacentHTML('beforeend', neufs.map(carte).join(''));
@@ -173,13 +174,6 @@ function filtrer() {
     choix = c; window.scrollTo(0, 0); afficher();
   };
   maj();
-}
-
-/* ---------- La fiche d'un patron ---------- */
-function fiche(p) {
-  const infos = [['Laine nécessaire', p.min ? p.max > p.min ? `${nb(U.metresAffiches(p.min))} à ${long(p.max)}` : long(p.min) : ''], ['Avec ta laine', p.max ? assez(p) : ''], ['Épaisseur', p.epaisseur], ['Aiguilles', p.aiguilles], ['Langue', p.langues], ['Prix', p.gratuit == null ? '' : p.gratuit ? 'Gratuit' : 'Payant']].filter(x => x[1]);
-  feuille(`<span class="lphoto cliche grand">${photo(p)}</span><h2>${esc(p.nom)}</h2>${p.de ? `<p class="pde">${esc(p.de)}</p>` : ''}<dl class="fichel">${infos.map(([k, v]) => `<dt>${k}</dt><dd>${esc(v)}</dd>`).join('')}</dl>
-    <div class="btns"><a class="big primary" href="${esc(p.url)}" target="_blank" rel="noopener">Voir le patron sur Ravelry</a></div>`);
 }
 return {ouvrir, afficher};
 };

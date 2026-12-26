@@ -399,16 +399,14 @@ window.Ravelry = {
     const r = await appel('/patterns/search.json?' + new URLSearchParams({craft: 'knitting', photo: 'yes', yardage: '1|' + Math.max(1, Math.floor(metres / .9144)), ...criteres, page, page_size: parPage}));
     const recus = r.patterns || [], pg = r.paginator || {}, total = pg.results == null ? recus.length : +pg.results;
     if (compter) return {total};
-    /* La recherche ne donne que le nom et la photo : les quantités, les aiguilles et les langues sont dans les fiches. Sans elles, la liste reste utile. */
+    /* La recherche ne donne que le nom et la photo : les quantités sont dans les fiches. Sans elles, la liste reste utile. */
     const f = recus.length ? await appel('/patterns.json?ids=' + recus.map(p => +p.id).join('+')).then(x => x.patterns || {}, e => { if (e.code !== 'http') throw e; return {}; }) : {};
     const m = v => +v > 0 ? v * .9144 : 0;
     return {total, recus: recus.length, pages: +pg.page_count || +pg.last_page || 1, liste: recus.map(p => {
-      const d = f[p.id] || {}, a = m(d.yardage), b = m(d.yardage_max), ph = p.first_photo || (d.photos || [])[0] || {}, libre = 'free' in d ? d.free : p.free;
+      const d = f[p.id] || {}, a = m(d.yardage), b = m(d.yardage_max), ph = p.first_photo || (d.photos || [])[0] || {};
       return {id: p.id, nom: p.name || '', de: (p.pattern_author || p.designer || d.pattern_author || {}).name || '', photo: ph.medium2_url || ph.medium_url || petite(ph),
-        min: a && b ? Math.min(a, b) : a || b, max: a && b ? Math.max(a, b) : 0, epaisseur: (d.yarn_weight || {}).name || '',
-        aiguilles: (d.pattern_needle_sizes || []).filter(x => +x.metric).map(x => String(+x.metric).replace('.', ',') + ' mm').join(', '),
-        langues: (d.languages || []).map(x => ({fr: 'français', en: 'anglais', de: 'allemand', es: 'espagnol', it: 'italien', nl: 'néerlandais', da: 'danois', no: 'norvégien', sv: 'suédois', fi: 'finnois', ja: 'japonais', pt: 'portugais'}[x.code] || x.name)).filter(Boolean).join(', '),
-        gratuit: libre == null ? null : !!libre, url: 'https://www.ravelry.com/patterns/library/' + encodeURIComponent(p.permalink || d.permalink || p.id)};
+        min: a && b ? Math.min(a, b) : a || b, max: a && b ? Math.max(a, b) : 0,
+        url: 'https://www.ravelry.com/patterns/library/' + encodeURIComponent(p.permalink || d.permalink || p.id)};
     })};
   },
   async chercherLaines(q) {

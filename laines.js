@@ -58,7 +58,7 @@ function oublierPhoto(id) { const u = urls.get(id); if (u) { URL.revokeObjectURL
 const image = l => urls.get(l.id) || l.photo || '';
 const dessin = (l, src = image(l)) => pelote(uni(l.famille)) + (src ? `<img src="${esc(src)}" alt="" decoding="sync">` : '');
 /* Image impossible à ouvrir : la pelote dessinée est déjà dessous. */
-document.addEventListener('error', e => { if (e.target.tagName === 'IMG' && e.target.closest('.lphoto,.lvign')) e.target.remove(); }, true);
+document.addEventListener('error', e => { if (e.target.tagName === 'IMG' && e.target.closest('.lphoto:not(.cliche),.lvign')) e.target.remove(); }, true);
 const vign = (l, src) => `<span class="thumb lvign">${dessin(l, src)}</span>`;
 const lignes = l => C.texteCarte(l.nom, [l.marque, l.couleur].filter(Boolean).join(' · '));
 const quantite = l => LP.quantite(l, U.densite(l));
