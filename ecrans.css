@@ -80,33 +80,27 @@
 .ravtourne[hidden]{display:none}
 .ravtourne .trace{width:22px;height:22px;color:var(--lien)}
 /* Détails du patron : une carte, trois onglets, et la ligne Ravelry toujours en bas */
-.infos .tabs{margin:2px 0 14px}
-.reglables{display:grid;gap:12px}
-.lstatut{display:flex;align-items:center;justify-content:space-between;gap:12px}
-.datebtn{overflow:hidden}
-.datebtn input{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;font-size:16px}
+.infos .tabs{margin:2px 0 6px}
+.infos :is(#descPane,#photosPane){padding-top:8px}
+.descbas{margin-top:14px;border-top:var(--filet)}
+.infos:has(#photosPane[hidden])>.etatrav{margin-top:0}
 .etatrav{display:flex;align-items:center;gap:12px;width:calc(100% + 28px);min-height:60px;margin:14px -14px -12px;padding:8px 14px;border-top:var(--filet);text-align:start}
 .etatrav .ct strong{font-size:16px}
 .etatrav:has(.tournant)::after{content:none}
 .etatrav .trace{color:var(--lien);width:22px;height:22px}
 .desc{white-space:pre-wrap;overflow-wrap:anywhere;-webkit-user-select:text;user-select:text}
 .desc.vide{color:var(--encre-douce)}
-.descbas{display:flex;flex-wrap:wrap;justify-content:space-between;gap:0 16px;margin-top:8px}
 .sheet textarea{min-height:150px}
 .sheet .lchanger{margin-bottom:20px}
 .lienplus{margin-top:16px}
-.lstatut{font:italic 500 15px/1.35 var(--titre);color:var(--encre-douce)}
-.lstatut .statut{font-family:var(--texte);font-style:normal;color:var(--encre)}
 .ravlink{display:block;min-height:var(--touche);line-height:var(--touche);color:var(--lien);font-size:15px;font-weight:600;text-decoration:underline wavy;text-decoration-thickness:var(--souligne);text-underline-offset:4px}
-.plaines+.ravlink{margin:10px 0 -10px;border-top:var(--filet)}
-#patronNom,#aiguilles{display:block;max-width:68%;padding-right:26px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-:is(#patronNom,#aiguilles)::after{position:absolute;top:11px;right:11px}
+.plaines+.ravlink{margin:4px 0 0;border-top:var(--filet)}
 .tailles{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-bottom:18px}
 .tailles button{min-height:var(--touche);border:var(--bord);border-radius:var(--r);background:var(--carte);color:var(--encre);font-size:15px;font-weight:600}
 .tailles [aria-pressed=true]{background:var(--ici);color:var(--sur-clair);box-shadow:var(--ombre)}
 /* La laine du projet */
-.plaines{margin-top:12px}
-.plaines ul{list-style:none;margin:4px 0 0;padding:0}
+.plaines{border-top:var(--filet)}
+.plaines ul{list-style:none;margin:-8px 0 0;padding:0}
 .plaines li button{display:flex;align-items:center;gap:12px;width:100%;min-height:60px;padding:6px 0;text-align:start}
 .plaines li+li{border-top:var(--filet)}
 .plaines>.link{margin-left:-4px}

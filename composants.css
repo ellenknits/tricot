@@ -110,7 +110,7 @@ main{position:relative;max-width:720px;margin:0 auto;padding:16px 16px calc(88px
 .filebtn input{position:absolute;inset:0;opacity:0;font-size:0;cursor:pointer}
 
 /* ---------- Étiquettes ---------- */
-.mh h2,.kicker,.statut{border:var(--bord);border-radius:var(--r);box-shadow:var(--ombre)}
+.mh h2,.kicker{border:var(--bord);border-radius:var(--r);box-shadow:var(--ombre)}
 /* Titre d'un encadré : sa couleur dit le sujet */
 .mh{display:flex;justify-content:space-between;align-items:center}
 .mh h2{--sujet:var(--temps);display:flex;align-items:center;gap:5px;padding:2px 9px 2px 5px;border-color:var(--sur-clair);background:var(--sujet);color:var(--sur-clair);font:800 15px/1.2 var(--titre);transform:rotate(-1.5deg)}
@@ -118,10 +118,6 @@ main{position:relative;max-width:720px;margin:0 auto;padding:16px 16px calc(88px
 .mh .ico{width:20px;height:20px}
 :is(.mh,.tete) .link{margin:-8px 0}
 .ct .kicker{justify-self:start;padding:0 6px;margin-bottom:4px;border:0;background:var(--ravelry);color:var(--ravelry-texte);font:italic 500 13px/1.35 var(--titre);transform:rotate(-1.5deg)}
-/* Étiquette à toucher, avec sa petite flèche */
-.statut{position:relative;display:flex;align-items:center;gap:6px;min-height:32px;padding:0 10px;background:var(--carte);font-size:13px;font-weight:600}
-.statut::before{content:"";position:absolute;inset:-7px -8px}
-.statut::after{content:"";width:6px;height:6px;border:solid currentColor;border-width:0 var(--fleche) var(--fleche) 0;transform:translateY(-2px) rotate(45deg)}
 .pill{display:inline-block;padding:2px 9px;border-radius:99px;font-size:13px;font-weight:700;line-height:1.5}
 .pill.encours{background:var(--agir);color:var(--sur-vif)}
 .pill.fini{background:var(--fini);color:var(--fini-texte)}
@@ -161,6 +157,13 @@ main{position:relative;max-width:720px;margin:0 auto;padding:16px 16px calc(88px
 .i-synchro{--img:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M19.500 11a7.600 7.600 0 0 0-13.300-4L4 9.300M4 4.500v4.800h4.800M4.500 13a7.600 7.600 0 0 0 13.300 4l2.200-2.300M20 19.500v-4.800h-4.800'/%3E%3C/svg%3E")}
 /* Une ligne qui ouvre sa fiche : toute la ligne se touche, la flèche le dit */
 .ouvre::after{content:"";flex:none;width:7px;height:7px;margin-right:3px;border:solid var(--lien);border-width:var(--fleche) var(--fleche) 0 0;rotate:45deg}
+/* Un réglage sur une ligne : son nom à gauche, sa valeur à droite, puis la flèche. Sur un <label>, le champ date couvre toute la ligne. */
+.valeur{position:relative;display:flex;align-items:center;justify-content:space-between;gap:12px;width:100%;min-height:48px;padding:8px 0;overflow:hidden;text-align:start;font-size:15px;line-height:1.35;font-weight:600}
+.valeurs>*+*{border-top:var(--filet)}
+.valeur span{flex:none;font:italic 500 15px/1.35 var(--titre);color:var(--encre-douce)}
+.valeur b{flex:1;font-weight:600;text-align:end;overflow-wrap:anywhere}
+.valeur .vide{font-weight:400;color:var(--encre-douce)}
+.valeur input{position:absolute;z-index:1;inset:0;width:100%;height:100%;margin:0;opacity:0;font-size:16px}
 /* Ligne ou carte qui glisse vers la gauche et découvre deux ou trois actions (Composants.actions).
    La première action continue sous la carte : son coin arrondi ne laisse pas de trou, même si on tire trop loin. */
 .swipe{position:relative;overflow:hidden;border-radius:var(--r)}
