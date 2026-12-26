@@ -351,7 +351,7 @@ async function open(id, y = 0) {
   montrer('projet');
   $('sub').textContent = '';
   history.replaceState(null, '', '#p-' + id);
-  render(); renderRavelry(); renderInfos(); renderDesc(); renderNotes(); tab('infos'); startTick();
+  render(); renderInfos(); renderDesc(); renderNotes(); tab('infos'); startTick();
   window.scrollTo(0, y); keepAwake();
   animerPage('projet', avant);
   await loadPhotos();
@@ -757,11 +757,6 @@ $('timeOpen').onclick = showTemps;
 
 /* ---------- Ravelry : lien, infos importées et connexion (ravelry.js) ---------- */
 const R = window.Ravelry;
-function renderRavelry() {
-  const r = cur.ravelry, a = $('ravLink');
-  a.hidden = !r.url;
-  if (r.url) { a.href = r.url; a.textContent = 'Voir sur Ravelry ↗'; }
-}
 /* Avancement choisi à la main, ou calculé avec les rangs prévus de chaque section. */
 function renderAvancement() { const v = lien.val(cur, 'av'); C.valeur('avancement', v == null ? '' : v + ' %'); }
 /* Sous les trois onglets : où en est le lien avec Ravelry. Les flèches tournent pendant l'échange, ici et à côté du titre : l'une des deux est toujours sous les yeux. */
@@ -794,7 +789,7 @@ async function editRavelry() {
     const m = u.pathname.match(/\/projects\/([^/]+)\/([^/]+)/);
     cur.ravelry = Object.assign(cur.ravelry, {url: u.href, user: m ? decodeURIComponent(m[1]) : '', permalink: m ? decodeURIComponent(m[2]) : ''});
   }
-  renderRavelry(); renderLigne(); save(); toast(url ? 'Lien Ravelry enregistré' : 'Lien Ravelry enlevé', true);
+  renderLigne(); save(); toast(url ? 'Lien Ravelry enregistré' : 'Lien Ravelry enlevé', true);
 }
 
 /* Carte Ravelry du profil (les chiffres sont gardés sur le téléphone pour le hors ligne) */
@@ -923,7 +918,7 @@ async function importerTout(ids, mode, b) {
 }
 /* Le lien d'un projet avec Ravelry : tout est dans lien.js. redessiner(true) recharge aussi les photos. */
 const lien = window.creerLien({ouvert: () => vue === 'projet' ? cur : null, etat: renderLigne, reduire: shrink, connecter: ravConnecter, ravErreur, listeProjets: ravChoisir,
-  redessiner(photos) { if (!cur) return; $('title').textContent = cur.nom; renderRavelry(); renderInfos(); renderDesc(); renderNotes(); if (photos) loadPhotos(); }});
+  redessiner(photos) { if (!cur) return; $('title').textContent = cur.nom; renderInfos(); renderDesc(); renderNotes(); if (photos) loadPhotos(); }});
 $('ravLigne').onclick = () => { if (lien.ligne(cur).reessayer) lien.synchroniser(cur.id, {demande: true}); else lien.reglages(cur, editRavelry); };
 $('ravBtn').onclick = () => R.connecte() ? ravImporter() : ravConnecter();
 $('ravOut').onclick = async () => {
