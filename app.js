@@ -459,6 +459,8 @@ async function reglerMotif(m) {
 }
 
 /* ---------- Sections : un seul niveau, dans l'ordre où on les tricote ---------- */
+const compte = s => s.but ? s.rangs + ' / ' + s.but : s.rangs ? s.rangs + ' ' + mot(s.rangs, 'rang') : '';
+/* Trois zones par ligne : le rond coche, le milieu passe à cette section, les rangs et la flèche ouvrent sa fiche. Appui long : on la déplace. */
 function renderSections(s) {
   $('secIci').hidden = $('sections').hidden = !s; $('decouper').hidden = !!s;
   if (!s) return;
@@ -468,8 +470,8 @@ function renderSections(s) {
   $('secListe').innerHTML = cur.sections.map(x => {
     const id = esc(x.id), ici = x === s, etat = x.fait ? 'fait' : ici ? 'on' : '';
     return `<li class="swipe ${etat}">${C.actions([{nom: 'Modifier', ico: 'modifier', attrs: `data-mod="${id}"`}, {nom: 'Dupliquer', ico: 'dupliquer', attrs: `data-dup="${id}"`}, {nom: 'Supprimer', ico: 'supprimer', attrs: `data-sup="${id}"`}])}
-      <div class="sligne"><button class="cocher" data-coche="${id}" role="checkbox" aria-checked="${!!x.fait}" aria-label="${esc(titreSection(x))}, terminée"><i class="rond" aria-hidden="true"></i></button><button class="aller" data-aller="${id}"${ici ? ' aria-current="step"' : ''}><b>${esc(aCompteur(x) ? titreSection(x) : court(titreSection(x)))}${sousLigne(x, ici) ? `<span>${esc(sousLigne(x, ici))}</span>` : ''}</b><small>${x.but ? x.rangs + ' / ' + x.but : x.rangs ? x.rangs + ' ' + mot(x.rangs, 'rang') : ''}</small></button>
-      ${C.miniBouton({ico: 'modifier', nom: 'Modifier ' + titreSection(x), attrs: `data-opt="${id}"`})}${ici && x.type === 'motif' && aMotif(x.motif) && !x.motif.parMotif ? '<div class="alamain"><button class="big" data-rep="-1">−1 répétition</button><button class="big" data-rep="1">+1 répétition</button></div>' : ''}</div></li>`;
+      <div class="sligne"><button class="cocher" data-coche="${id}" role="checkbox" aria-checked="${!!x.fait}" aria-label="${esc(titreSection(x))}, terminée"><i class="rond" aria-hidden="true"></i></button><button class="aller" data-aller="${id}"${ici ? ' aria-current="step"' : ''}><b>${esc(aCompteur(x) ? titreSection(x) : court(titreSection(x)))}${sousLigne(x, ici) ? `<span>${esc(sousLigne(x, ici))}</span>` : ''}</b></button><button class="sfiche ouvre" data-mod="${id}" aria-label="${esc(`Modifier ${titreSection(x)}${compte(x) && ', ' + compte(x)}`)}"><small>${compte(x)}</small></button>
+      ${ici && x.type === 'motif' && aMotif(x.motif) && !x.motif.parMotif ? '<div class="alamain"><button class="big" data-rep="-1">−1 répétition</button><button class="big" data-rep="1">+1 répétition</button></div>' : ''}</div></li>`;
   }).join('');
 }
 /* Le dernier rang prévu est tricoté : la section est cochée et la suivante s'ouvre toute seule. */
@@ -483,7 +485,7 @@ function finirSection(s) {
 }
 /* Une fin connue : un nombre de rangs ou de répétitions. Sinon (mesure, mailles, texte…), c'est la personne qui décide. */
 const finConnue = s => s.type === 'motif' ? !!(s.motif.total || s.but) : s.type === 'rangs' && !!s.but;
-/* Toucher une section l'ouvre. Toucher celle d'après coche celle qu'on quitte, si sa fin n'est pas connue. */
+/* Toucher le milieu d'une ligne : on tricote cette section. Passer à celle d'après coche celle qu'on quitte, si sa fin n'est pas connue. */
 function allerSection(s) {
   const L = cur.sections, d = sectionDe(cur), de = L.indexOf(d), a = L.indexOf(s);
   if (a === de + 1 && !finConnue(d) && (d.rangs > 0 || !aCompteur(d))) d.fait = true;
@@ -499,9 +501,9 @@ function cocherSection(s) {
 $('secListe').onclick = e => {
   const b = e.target.closest('button'); if (!b) return;
   if (b.dataset.rep) { if (!G.fermerCarte()) avancerRepetition(+b.dataset.rep); return; }   // à la main, sans « rangs à répéter »
-  const {aller, coche, opt, mod, dup, sup} = b.dataset, s = cur.sections.find(x => x.id === (aller || coche || opt || mod || dup || sup));
-  if (G.fermerCarte() && (aller || coche || opt)) return;   // un toucher referme la ligne ouverte
-  if (mod || opt) feuilleSection(s); else if (dup) dupliquerSection(s); else if (sup) supprimerSection(s); else if (coche) cocherSection(s);
+  const {aller, coche, mod, dup, sup} = b.dataset, s = cur.sections.find(x => x.id === (aller || coche || mod || dup || sup));
+  if (G.fermerCarte() && !b.closest('.actions')) return;   // un toucher referme la ligne ouverte
+  if (mod) feuilleSection(s); else if (dup) dupliquerSection(s); else if (sup) supprimerSection(s); else if (coche) cocherSection(s);
   else if (s !== sectionDe(cur) || s.fait) allerSection(s);
 };
 
@@ -968,7 +970,7 @@ $('descRetour').onclick = async () => {
   if (!await ask({title: 'Reprendre la version précédente ?', text: 'Elle remplacera la description actuelle.', html: `<dl class="relire"><div><dt>Version précédente</dt><dd>${esc(v.desc)}</dd></div></dl>`, buttons: [{label: 'Reprendre cette version', value: true, cls: 'primary'}, cancelBtn]})) return;
   lien.ecrireDesc(p, v.desc, v.notes); renderDesc(); save(); toast('Version précédente reprise', true);
 };
-$('versDesc').onclick = () => lien.notesVersDesc(cur, () => { renderDesc(); save(); choisirTab('desc'); $('patron').scrollIntoView({behavior: M.calme() ? 'auto' : 'smooth', block: 'center'}); toast('Description mise à jour', true); });
+const notesVersDesc = () => lien.notesVersDesc(cur, () => { renderDesc(); save(); choisirTab('desc'); $('patron').scrollIntoView({behavior: M.calme() ? 'auto' : 'smooth', block: 'center'}); toast('Description mise à jour', true); });
 
 /* ---------- Menu du projet ---------- */
 $('menu').onclick = async () => {
@@ -1006,31 +1008,42 @@ function choisirTab(v) {
 for (const [k, [t]] of Object.entries(VOLETS)) $(t).onclick = () => choisirTab(k);
 
 /* ---------- Notes ---------- */
+const ouNote = n => `${n.section ? n.section + ', ' : ''}rang ${n.rang}`;
+/* Comme les sections : une ligne par note, qui s'ouvre. La plus récente en haut, juste sous « Ajouter une note ». */
 function renderNotes() {
-  $('notes').innerHTML = cur.notes.slice().reverse().map(n => `<li><div class="t"><span>${esc(fmtDate(n.t))} · ${n.section ? esc(n.section) + ', ' : ''}rang ${n.rang}</span>${C.miniBouton({ico: 'modifier', nom: 'Modifier la note', attrs: `data-id="${esc(n.id)}"`})}</div><p>${esc(n.texte)}</p></li>`).join('');
-  $('journalBtn').hidden = $('versDesc').hidden = cur.notes.length === 0; renderJournal();
+  const vide = !cur.notes.length;
+  $('noter').hidden = !vide; $('journal').hidden = vide;
+  $('notes').innerHTML = cur.notes.slice().reverse().map(n => `<li><button class="ouvre" data-id="${esc(n.id)}"><span><small>${esc(fmtDate(n.t) + ' · ' + ouNote(n))}</small>${esc(n.texte)}</span></button></li>`).join('');
+  renderJournal();
 }
 $('journalOn').onclick = e => { e.preventDefault(); lien.journalReglage(cur); };   // l'interrupteur bouge quand c'est fait, pas avant
-$('noteForm').onsubmit = e => {
-  e.preventDefault();
-  const texte = $('noteText').value.trim(); if (!texte) return;
-  const c = compteurDe(cur), s = c === cur ? null : c;   // sur un texte à lire, le rang du projet
-  cur.notes.push({id: crypto.randomUUID ? crypto.randomUUID() : String(Date.now()), t: Date.now(), rang: (s || cur).rangs, ...(s ? {section: court(titreSection(s))} : {}), texte});
-  $('noteText').value = ''; $('noteText').blur(); renderNotes(); save();
-};
-/* Une seule action par note : ouvrir sa fiche, pour changer le texte ou la supprimer. */
-$('notes').onclick = e => {
-  const b = e.target.closest('button'), p = cur, n = b && p.notes.find(x => x.id === b.dataset.id); if (!n) return;
-  feuille(`<h2>Modifier la note</h2><textarea id="nModif" rows="5" aria-label="Texte de la note"></textarea>
-    <div class="btns"><button id="nGarder" class="big primary">Enregistrer</button><button id="nSuppr" class="big danger">Supprimer la note</button></div>`);
-  $('nModif').value = n.texte;
-  $('nModif').oninput = e => { $('nGarder').disabled = !e.target.value.trim(); };
-  $('nGarder').onclick = () => { const t = $('nModif').value.trim(); C.fermer(); if (t === n.texte) return; n.texte = t; renderNotes(); save(); };
-  $('nSuppr').onclick = async () => {
+let brouillon = {};   // note commencée puis refermée sans l'ajouter : on la retrouve en rouvrant {projet, texte}
+/* Une note, pour l'ajouter ou la modifier (`n`). */
+function feuilleNote(n) {
+  const p = cur, c = compteurDe(p), s = c === p ? null : c;   // sur un texte à lire, le rang du projet
+  const ici = {rang: (s || p).rangs, ...(s ? {section: court(titreSection(s))} : {})}, ou = ouNote(n || ici);
+  feuille(`<h2>${n ? 'Modifier la note' : 'Ajouter une note'}</h2><p>${esc(n ? fmtDate(n.t) + ' · ' + ou : ou.charAt(0).toUpperCase() + ou.slice(1))}</p>
+    <textarea id="nModif" rows="5" placeholder="ex. diminution au rang 42" aria-label="Texte de la note"></textarea>
+    <div class="btns"><button id="nGarder" class="big primary">${n ? 'Enregistrer' : 'Ajouter la note'}</button>${n ? '<button id="nSuppr" class="link">Supprimer la note</button>' : ''}</div>`);
+  const champ = $('nModif'), bouton = $('nGarder');
+  champ.value = n ? n.texte : brouillon.projet === p.id ? brouillon.texte : '';
+  bouton.disabled = !champ.value.trim();
+  champ.oninput = () => { bouton.disabled = !champ.value.trim(); if (!n) brouillon = {projet: p.id, texte: champ.value}; };
+  if (!n) setTimeout(() => champ.focus(), 340);   // une fois la feuille montée (voir ask, composants.js)
+  bouton.onclick = () => {
+    const texte = champ.value.trim(); C.fermer();
+    if (n) { if (texte === n.texte) return; n.texte = texte; }
+    else { brouillon = {}; p.notes.push({id: crypto.randomUUID ? crypto.randomUUID() : String(Date.now()), t: Date.now(), ...ici, texte}); }
+    renderNotes(); save();
+    if (!n) toast('Note ajoutée', true);
+  };
+  if (n) $('nSuppr').onclick = async () => {
     if (!await ask({title: 'Supprimer cette note ?', text: 'Elle sera définitivement supprimée de ton journal' + (p.ravelry.journal && lien.synchro(p) ? ', et de sa copie dans tes notes privées Ravelry.' : '.') + (n.dansDesc ? ' Le texte déjà ajouté à la description y reste.' : ''), buttons: [{label: 'Supprimer', value: true, cls: 'danger'}, cancelBtn]})) return;
     p.notes = p.notes.filter(x => x !== n); renderNotes(); save(); toast('Note supprimée', true);
   };
-};
+}
+$('noter').onclick = $('noteAjouter').onclick = () => feuilleNote();
+$('notes').onclick = e => { const b = e.target.closest('button'), n = b && cur.notes.find(x => x.id === b.dataset.id); if (n) feuilleNote(n); };
 
 /* ---------- Journal de tricot (texte à copier-coller) ---------- */
 function journal(p) {
@@ -1059,12 +1072,13 @@ function journal(p) {
   L.push('', trait, 'Au rang ' + p.rangs + ' le ' + new Date().toLocaleDateString('fr-FR', {day: 'numeric', month: 'long', year: 'numeric'}));
   return L.join('\n');
 }
-function showJournal() {
+/* Le journal entier, et tout ce qu'on peut en faire : le copier, l'envoyer, en ajouter des notes à la description. */
+async function showJournal() {
   const txt = journal(cur);
   const btns = [{label: 'Copier le journal', cls: 'primary', act: () => copyText(txt)}];
   if (navigator.share) btns.push({label: 'Partager…', act: () => navigator.share({title: cur.nom, text: txt}).catch(() => {})});
-  btns.push({label: 'Fermer', value: false});
-  ask({title: 'Journal de tricot', html: `<pre class="journal">${esc(txt)}</pre>`, buttons: btns});
+  if (cur.notes.length) btns.push({label: 'Ajouter à la description', value: 'desc'});
+  if (await ask({title: 'Journal de tricot', html: `<pre class="journal">${esc(txt)}</pre>`, buttons: btns}) === 'desc') notesVersDesc();
 }
 $('journalBtn').onclick = showJournal;
 
@@ -1245,7 +1259,7 @@ async function showProfil(y = 0) {
   majProfilRavelry();
 }
 
-/* Préférences : chaque ligne dit le réglage en cours, le crayon ouvre les choix. L'apparence est gardée et appliquée par window.Apparence (index.html), les unités par unites.js. */
+/* Préférences : chaque ligne dit le réglage en cours, la toucher ouvre les choix. L'apparence est gardée et appliquée par window.Apparence (index.html), les unités par unites.js. */
 const APPARENCES = {clair: ['Clair', 'Toujours claire'], sombre: ['Sombre', 'Toujours sombre'], auto: ['Automatique', 'Comme ton téléphone']};
 const uniteLaine = () => ({poids: 'En grammes', metrage: U.pouces() ? 'En yards' : 'En mètres'});
 const MESURES = {cm: 'Centimètres et mètres', in: 'Inches et yards'};

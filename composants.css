@@ -159,10 +159,8 @@ main{position:relative;max-width:720px;margin:0 auto;padding:16px 16px calc(88px
 .i-dupliquer{--img:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='1.9' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M9 8.500h9.500a1 1 0 0 1 1 1V19a1 1 0 0 1-1 1H9a1 1 0 0 1-1-1V9.500a1 1 0 0 1 1-1zM15.500 5.500v-.5a1 1 0 0 0-1-1H5a1 1 0 0 0-1 1v9.500a1 1 0 0 0 1 1h.5'/%3E%3C/svg%3E")}
 .i-supprimer{--img:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='1.9' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4.500 7h15M9.500 7V4.500h5V7M6.500 7l.8 12a1 1 0 0 0 1 1h7.400a1 1 0 0 0 1-1l.8-12M10.200 11v5M13.800 11v5'/%3E%3C/svg%3E")}
 .i-synchro{--img:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M19.500 11a7.600 7.600 0 0 0-13.300-4L4 9.300M4 4.500v4.800h4.800M4.500 13a7.600 7.600 0 0 0 13.300 4l2.200-2.300M20 19.500v-4.800h-4.800'/%3E%3C/svg%3E")}
-/* Mini bouton : une seule action au bout d'une ligne (Composants.miniBouton). 34 px à l'œil, 44 sous le doigt */
-.mini{flex:none;position:relative;display:grid;place-items:center;width:34px;height:34px;padding:0;border:var(--bord);border-radius:var(--r);box-shadow:var(--ombre);background:var(--carte);color:var(--encre)}
-.mini::before{content:"";position:absolute;inset:-5px}
-.mini .trace{width:18px;height:18px}
+/* Une ligne qui ouvre sa fiche : toute la ligne se touche, la flèche le dit */
+.ouvre::after{content:"";flex:none;width:7px;height:7px;margin-right:3px;border:solid var(--lien);border-width:var(--fleche) var(--fleche) 0 0;rotate:45deg}
 /* Ligne ou carte qui glisse vers la gauche et découvre deux ou trois actions (Composants.actions).
    La première action continue sous la carte : son coin arrondi ne laisse pas de trou, même si on tire trop loin. */
 .swipe{position:relative;overflow:hidden;border-radius:var(--r)}

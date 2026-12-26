@@ -70,8 +70,6 @@
   --scotch-1:rgba(255,236,150,.93);
   --scotch-2:rgba(255,208,171,.95);
   --scotch-bord:rgba(90,26,43,.12);
-  --scotch-note-1:rgba(255,233,143,.95);
-  --scotch-note-2:rgba(255,208,171,.95);
 
   /* Familles de couleurs des laines (laines.js) : la vraie couleur de la pelote, pas celle de l'application */
   --laine-vert:#76b07a;--laine-bleu:#6ea6ea;--laine-violet:#b295ea;--laine-rose:#ff9fb2;--laine-orange:#ff9d5c;--laine-rouge:#cc3048;
