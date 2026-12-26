@@ -468,7 +468,7 @@ function renderSections(s) {
   $('secNom').textContent = s.nom || (s.type === 'rangs' || s.type === 'texte' ? '' : objectif(s)); $('secMot').textContent = s.mot;
   $('secTotal').textContent = `${cur.rangs} ${mot(cur.rangs, 'rang')} en tout`;
   $('secListe').innerHTML = cur.sections.map(x => {
-    const id = esc(x.id), ici = x === s, etat = x.fait ? 'fait' : ici ? 'on' : '';
+    const id = esc(x.id), ici = x === s, etat = (x.fait ? 'fait ' : '') + (ici ? 'on' : '');
     return `<li class="swipe ${etat}">${C.actions([{nom: 'Modifier', ico: 'modifier', attrs: `data-mod="${id}"`}, {nom: 'Dupliquer', ico: 'dupliquer', attrs: `data-dup="${id}"`}, {nom: 'Supprimer', ico: 'supprimer', attrs: `data-sup="${id}"`}])}
       <div class="sligne"><button class="cocher" data-coche="${id}" role="checkbox" aria-checked="${!!x.fait}" aria-label="${esc(titreSection(x))}, terminée"><i class="rond" aria-hidden="true"></i></button><button class="aller" data-aller="${id}"${ici ? ' aria-current="step"' : ''}><b>${esc(aCompteur(x) ? titreSection(x) : court(titreSection(x)))}${sousLigne(x, ici) ? `<span>${esc(sousLigne(x, ici))}</span>` : ''}</b></button><button class="sfiche ouvre" data-mod="${id}" aria-label="${esc(`Modifier ${titreSection(x)}${compte(x) && ', ' + compte(x)}`)}"><small>${compte(x)}</small></button>
       ${ici && x.type === 'motif' && aMotif(x.motif) && !x.motif.parMotif ? '<div class="alamain"><button class="big" data-rep="-1">−1 répétition</button><button class="big" data-rep="1">+1 répétition</button></div>' : ''}</div></li>`;
@@ -483,13 +483,10 @@ function finirSection(s) {
   render(); save(); M.roule($('rows'), 1);
   toast(`${nom}, c'est fait. Place à : ${court(titreSection(suite))}`, true);
 }
-/* Une fin connue : un nombre de rangs ou de répétitions. Sinon (mesure, mailles, texte…), c'est la personne qui décide. */
-const finConnue = s => s.type === 'motif' ? !!(s.motif.total || s.but) : s.type === 'rangs' && !!s.but;
-/* Toucher le milieu d'une ligne : on tricote cette section. Passer à celle d'après coche celle qu'on quitte, si sa fin n'est pas connue. */
+/* Toucher le milieu d'une ligne choisit la section, et rien d'autre : seul le rond change son statut. */
 function allerSection(s) {
-  const L = cur.sections, d = sectionDe(cur), de = L.indexOf(d), a = L.indexOf(s);
-  if (a === de + 1 && !finConnue(d) && (d.rangs > 0 || !aCompteur(d))) d.fait = true;
-  cur.section = s.id; cur.passage = null; s.fait = false; render(); save(); M.roule($('rows'), a < de ? -1 : 1);
+  const L = cur.sections, sens = L.indexOf(s) < L.indexOf(sectionDe(cur)) ? -1 : 1;
+  cur.section = s.id; cur.passage = null; render(); save(); M.roule($('rows'), sens);
 }
 /* Cochée à la main : la suivante s'ouvre, −1 n'a rien à reprendre. */
 function finirAlaMain(s) { finirSection(s); cur.passage = null; save(); }
@@ -504,7 +501,7 @@ $('secListe').onclick = e => {
   const {aller, coche, mod, dup, sup} = b.dataset, s = cur.sections.find(x => x.id === (aller || coche || mod || dup || sup));
   if (G.fermerCarte() && !b.closest('.actions')) return;   // un toucher referme la ligne ouverte
   if (mod) feuilleSection(s); else if (dup) dupliquerSection(s); else if (sup) supprimerSection(s); else if (coche) cocherSection(s);
-  else if (s !== sectionDe(cur) || s.fait) allerSection(s);
+  else if (s !== sectionDe(cur)) allerSection(s);
 };
 
 C.reordonner($('secListe'), (de, a) => { const L = cur.sections; L.splice(a, 0, ...L.splice(de, 1)); render(); save(); });
