@@ -9,8 +9,9 @@
 :is(.big,.go,.outils button,.statut,#photos button,#motif,.mini):active{translate:2px 2px;box-shadow:none}
 .plus{transition:translate .08s,box-shadow .08s}
 .plus:active{translate:3px 3px;box-shadow:1px 1px 0 var(--trait)}
-/* 2. Se tasse */
+/* 2. Se tasse : toute carte qui s'ouvre rétrécit sous le doigt, sans ombre. L'ombre qui disparaît est réservée aux boutons. */
 .pcard,.addcard,.moment,.bilan,.filtres button,.lphoto,.tabbar button,.choix :is(button,label),.familles button{transition:scale .22s var(--doux-mvt)}
+.swipe:not(.tire,.ouvert) .actions{transition:opacity 0s .34s}
 .swipe>:not(.actions){transition:transform .34s var(--doux-mvt),scale .22s var(--doux-mvt)}
 :is(:not(.swipe)>.pcard,.swipe:not(.tire) .pcard,.addcard,.moment,.bilan:not(:has(.link[hidden])),.choix :is(button,label)):active{scale:.98}
 .filtres button:active,.tabbar button:active,.familles button:active{scale:.95}

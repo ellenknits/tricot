@@ -262,8 +262,8 @@ const trace = ico => `<i class="trace i-${ico}" aria-hidden="true"></i>`;
 const miniBouton = ({ico, nom, attrs = ''}) => `<button class="mini" ${attrs} aria-label="${esc(nom)}">${trace(ico)}</button>`;
 /* Actions découvertes en glissant une ligne vers la gauche : deux ou trois, toujours une icône et un mot. */
 const actions = liste => `<div class="actions">${liste.map(a => `<button class="act ${a.ico}" ${a.attrs} tabindex="-1">${trace(a.ico)}${esc(a.nom)}</button>`).join('')}</div>`;
-/* La même, avec « Renommer » et « Supprimer » dessous. */
-const carteGlissante = ({id, ...c}) => `<li class="swipe">${actions([{nom: 'Renommer', ico: 'modifier', attrs: `data-ren="${esc(id)}"`}, {nom: 'Supprimer', ico: 'supprimer', attrs: `data-del="${esc(id)}"`}])}${carte({...c, attrs: `data-id="${esc(id)}"`})}</li>`;
+/* La même, avec « Renommer », « Dupliquer » et « Supprimer » dessous. */
+const carteGlissante = ({id, ...c}) => `<li class="swipe">${actions([{nom: 'Renommer', ico: 'modifier', attrs: `data-ren="${esc(id)}"`}, {nom: 'Dupliquer', ico: 'dupliquer', attrs: `data-dup="${esc(id)}"`}, {nom: 'Supprimer', ico: 'supprimer', attrs: `data-del="${esc(id)}"`}])}${carte({...c, attrs: `data-id="${esc(id)}"`})}</li>`;
 
 /* ---------- Listes ---------- */
 /* Filtres : [{v: valeur, nom, n: nombre (facultatif), couleur (facultative)}]. La valeur touchée est dans data-v. */

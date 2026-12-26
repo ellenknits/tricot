@@ -119,16 +119,16 @@ main{position:relative;max-width:720px;margin:0 auto;padding:16px 16px calc(88px
 :is(.mh,.tete) .link{margin:-8px 0}
 .ct .kicker{justify-self:start;padding:0 6px;margin-bottom:4px;border:0;background:var(--ravelry);color:var(--ravelry-texte);font:italic 500 13px/1.35 var(--titre);transform:rotate(-1.5deg)}
 /* Étiquette à toucher, avec sa petite flèche */
-.statut{position:relative;display:flex;align-items:center;gap:6px;min-height:32px;padding:0 10px;background:var(--statut);font-size:13px;font-weight:600}
+.statut{position:relative;display:flex;align-items:center;gap:6px;min-height:32px;padding:0 10px;background:var(--carte);font-size:13px;font-weight:600}
 .statut::before{content:"";position:absolute;inset:-7px -8px}
 .statut::after{content:"";width:6px;height:6px;border:solid currentColor;border-width:0 var(--fleche) var(--fleche) 0;transform:translateY(-2px) rotate(45deg)}
 .pill{display:inline-block;padding:2px 9px;border-radius:99px;font-size:13px;font-weight:700;line-height:1.5}
 .pill.encours{background:var(--agir);color:var(--sur-vif)}
 .pill.fini{background:var(--fini);color:var(--fini-texte)}
 .pill.pause{background:var(--ligne)}
-.rpast{display:grid;place-items:center;width:26px;height:26px;border-radius:50%;background:var(--ravelry);color:var(--ravelry-texte);border:var(--bord);font:700 14px/1 var(--texte);flex:none}
+.rpast{box-shadow:var(--ombre);display:grid;place-items:center;width:26px;height:26px;border-radius:50%;background:var(--ravelry);color:var(--ravelry-texte);border:var(--bord);font:700 14px/1 var(--texte);flex:none}
 /* Importé seulement : même pastille, en pointillés (Composants.pastille) */
-.rpast.importe{background:var(--carte);color:var(--encre);border:var(--couture)}
+.rpast.importe{box-shadow:none;background:var(--carte);color:var(--encre);border:var(--couture)}
 
 /* ---------- Carte en ligne : vignette, titre, sous-titre. Elle ouvre quelque chose ---------- */
 .pile{list-style:none;margin:0;padding:0;display:grid;gap:10px}
@@ -163,10 +163,15 @@ main{position:relative;max-width:720px;margin:0 auto;padding:16px 16px calc(88px
 .mini{flex:none;position:relative;display:grid;place-items:center;width:34px;height:34px;padding:0;border:var(--bord);border-radius:var(--r);box-shadow:var(--ombre);background:var(--carte);color:var(--encre)}
 .mini::before{content:"";position:absolute;inset:-5px}
 .mini .trace{width:18px;height:18px}
-/* Ligne ou carte qui glisse vers la gauche et découvre deux ou trois actions (Composants.actions) */
+/* Ligne ou carte qui glisse vers la gauche et découvre deux ou trois actions (Composants.actions).
+   La première action continue sous la carte : son coin arrondi ne laisse pas de trou, même si on tire trop loin. */
 .swipe{position:relative;overflow:hidden;border-radius:var(--r)}
 .swipe>:not(.actions){position:relative;z-index:1;will-change:transform}
-.swipe .actions{position:absolute;inset:1px 1px 1px auto;display:flex;overflow:hidden;border-radius:var(--r)}
+.swipe .actions{position:absolute;inset:1px 1px 1px auto;display:flex;border-radius:0 var(--r) var(--r) 0}
+.act:first-child{width:140px;margin-left:-60px;padding-left:60px}
+.act:last-child{border-radius:inherit}
+/* Au repos, rien ne dépasse derrière une carte qui se tasse. Transparent et non caché : VoiceOver lit toujours les actions. */
+.swipe:not(.tire,.ouvert) .actions{opacity:0}
 .act{display:grid;justify-items:center;align-content:center;gap:3px;width:80px;padding:0;font-size:13px;font-weight:600;line-height:1.2;color:var(--sur-vif)}
 .act.modifier{background:var(--modifier)}
 .act.dupliquer{background:var(--dupliquer);color:var(--sur-clair)}
