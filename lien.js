@@ -229,10 +229,20 @@ async function publier(p) {
     if (c === 'relier') { try { await lier(p, meme.id); redessiner(true); toast('Les deux projets sont reliés', true); } catch (e) { ravErreur(e); } return; }
     if (!c) return;
   }
-  const ks = CLES.filter(k => !rien(val(p, k)));
-  if (!await ask({title: 'Créer ce projet sur Ravelry ?', text: 'Voici ce qui sera ajouté à ton compte. Les autres membres de Ravelry pourront peut-être le voir, selon tes réglages.', html: liste(ks, k => val(p, k)),
-    buttons: [{label: 'Créer sur Ravelry', value: true, cls: 'primary'}, {label: 'Conserver seulement dans mon carnet', value: false}]})) return toast('Projet conservé dans ton carnet', true);
+  /* Pas encore de date de début : on propose le jour où le projet a été ajouté au carnet, donc aujourd'hui pour un projet neuf. */
+  let debut = p.debut || new Date(p.cree || Date.now()).toLocaleDateString('sv');   // « sv » écrit AAAA-MM-JJ, à l'heure du téléphone
+  const connus = CLES.filter(k => k !== 'debut' && !rien(val(p, k)));
+  const reponse = ask({title: 'Créer ce projet sur Ravelry ?', text: 'Voici ce qui sera ajouté à ton compte. Les autres membres de Ravelry pourront peut-être le voir, selon tes réglages.', html: liste(connus, k => val(p, k)) + `<div class="lstatut debutla"><span>Commencé le</span><label class="statut datebtn"><span id="pubTxt"></span><input id="pubDebut" type="date" aria-label="Date de début"></label></div><button type="button" id="pubSans" class="link">Ne pas mettre de date</button>`,
+    buttons: [{label: 'Créer sur Ravelry', value: true, cls: 'primary'}, {label: 'Conserver seulement dans mon carnet', value: false}]});
+  const montrerDate = () => { $('pubDebut').value = debut; $('pubTxt').textContent = debut ? jour(debut) : 'Aucune date'; $('pubSans').hidden = !debut; };
+  $('pubDebut').onclick = e => { try { e.target.showPicker(); } catch (er) {} };   // comme dans les détails du projet
+  $('pubDebut').onchange = e => { debut = e.target.value; montrerDate(); };
+  $('pubSans').onclick = () => { debut = ''; montrerDate(); };
+  montrerDate();
+  if (!await reponse) return toast('Projet conservé dans ton carnet', true);
   if (enVol.has(p.id)) return;
+  if (debut !== p.debut) { p.debut = debut; await S.saveProjet(p); if (estOuvert(p.id)) redessiner(); }
+  const ks = CLES.filter(k => !rien(val(p, k)));
   enVol.add(p.id); p.enVol = true; montrer(p.id);
   try {
     const v = Object.fromEntries(ks.map(k => [k, val(p, k)])), {projet: r, manque} = await R.creerProjet(v);
