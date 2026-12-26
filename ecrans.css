@@ -113,6 +113,7 @@
 #noteForm{display:grid;margin-top:14px}
 #noteForm .big{width:auto;justify-self:end}
 .journalbtn{margin-top:10px}
+#journalRav:not([hidden]){margin:14px 0 0}
 #notes{list-style:none;padding:0;margin:22px 0 0;display:grid;gap:16px}
 #notes li{position:relative;padding:10px 12px;background:var(--carte);border:var(--bord);border-radius:var(--r);transform:rotate(-.5deg)}
 #notes li:nth-child(2n){transform:rotate(.6deg)}
