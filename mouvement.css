@@ -19,8 +19,8 @@
 .range>li:not(.porte){transition:transform .2s var(--doux-mvt)}
 .range>.porte{z-index:2;scale:1.02;box-shadow:0 6px 18px var(--ombre-floue)}
 /* 3. Pâlit */
-.hdrbtn,.x,.link,.lretour,.ravlink,.tj-x,#notes .t button,.rbtns button:not(.primary),.ranger select,.tab:not(.on),.aller,.cocher,.ajouter{transition:opacity .15s}
-:is(.hdrbtn,.x,.link,.lretour,.ravlink,.tj-x,#notes .t button,.rbtns button:not(.primary),.ranger select,.tab:not(.on),.aller,.cocher,.ajouter):active{opacity:.45}
+.hdrbtn,.x,.link,.lretour,.ravlink,.tj-x,#notes .t button,.rbtns button:not(.primary),.ranger select,.tab:not(.on),.aller,.cocher,.ajouter,.etatrav{transition:opacity .15s}
+:is(.hdrbtn,.x,.link,.lretour,.ravlink,.tj-x,#notes .t button,.rbtns button:not(.primary),.ranger select,.tab:not(.on),.aller,.cocher,.ajouter,.etatrav):active{opacity:.45}
 .porte :is(.aller,.cocher):active{opacity:1}
 /* 4. Se colore */
 .btns.menu .big:active{translate:none;background:var(--doux)}
@@ -31,6 +31,8 @@
 .rappel{transition:.3s}
 .tirer{transition:transform .25s}
 .tirer.tourne .ico{animation:tourne .8s linear infinite}
+/* Un échange avec Ravelry est en cours : deux flèches tournent en rond */
+.tournant{animation:tourne 1.1s linear infinite}
 .site .ico{animation:tourne 1.6s linear infinite}
 @keyframes tourne{to{transform:rotate(360deg)}}
 /* Attire l'œil sur la carte où on vient d'arriver */
