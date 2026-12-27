@@ -40,6 +40,8 @@ Lien : https://ellenknits.github.io/tricot/
 - `composants.css` et `composants.js` : cartes, boutons, étiquettes, filtres, listes, feuilles, messages, chiffres.
   Une ligne qui ouvre sa fiche : classe `ouvre` (toute la ligne se touche, flèche à droite), pas de crayon. Des actions en glissant : `actions` (icône et mot).
   Les gestes (retour en glissant, feuille à tirer, carte qui glisse) viennent avec, par `Composants.gestes`.
+- Une feuille, comme une page, ne défile que de haut en bas : `overflow:hidden auto`, jamais `overflow:auto`.
+  Seule une rangée faite pour glisser (les photos d'un patron, les filtres) bouge de gauche à droite, avec son propre `overflow-x:auto`.
 - `ecrans.css` : ce qui n'appartient qu'à un seul écran.
 - `mouvement.css` : quatre réponses au toucher, pas une de plus : s'enfonce, se tasse, pâlit, se colore.
 - Ajouter une page : un `<main id="…" class="page" hidden>` dans `index.html` et une ligne dans `PAGES` (`app.js`).

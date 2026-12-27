@@ -329,11 +329,11 @@ textarea:focus,input:focus{outline:var(--contour) solid var(--agir);outline-offs
 .relire div+div{border-top:var(--filet)}
 .relire dt{font-size:13px;color:var(--encre-douce)}
 .relire dd{margin:2px 0 0;font-weight:500;white-space:pre-wrap;overflow-wrap:anywhere}
-.relire.prive{max-height:34vh;padding:10px 12px;overflow-y:auto;white-space:pre-wrap;overflow-wrap:anywhere;font-size:15px}
+.relire.prive{max-height:34vh;padding:10px 12px;overflow:hidden auto;white-space:pre-wrap;overflow-wrap:anywhere;font-size:15px}
 /* Molette : cinq crans de 44 px, celui du milieu est choisi (Composants.molette) */
 .molette{position:relative;height:220px;margin:0 0 16px;border:var(--bord);border-radius:var(--r);background:var(--carte);overflow:hidden}
 .molette::before{content:"";position:absolute;left:10px;right:10px;top:88px;height:44px;border:var(--fin) solid var(--sur-clair);border-radius:var(--r);background:var(--ici)}
-.molette ul{position:relative;height:100%;margin:0;padding:88px 0;overflow-y:scroll;overscroll-behavior:contain;scroll-snap-type:y mandatory;scrollbar-width:none;list-style:none;outline-offset:-4px}
+.molette ul{position:relative;height:100%;margin:0;padding:88px 0;overflow:hidden scroll;overscroll-behavior:contain;scroll-snap-type:y mandatory;scrollbar-width:none;list-style:none;outline-offset:-4px}
 .molette ul::-webkit-scrollbar{display:none}
 .molette li{display:grid;place-items:center;height:44px;scroll-snap-align:center;font:500 20px/1 var(--titre);font-variant-numeric:lining-nums tabular-nums;color:var(--encre-douce);cursor:pointer}
 .molette [aria-selected=true]{color:var(--sur-clair);font-weight:700}
@@ -345,9 +345,11 @@ textarea:focus,input:focus{outline:var(--contour) solid var(--agir);outline-offs
 /* ---------- Feuille du bas : poignée et croix toujours visibles en haut ---------- */
 .dlg{position:fixed;inset:0;z-index:35;display:flex;align-items:flex-end;justify-content:center;background:var(--voile);overscroll-behavior:contain}
 /* Hauteur prise sur la fenêtre elle-même et non en vh : dans l'application installée, iOS compte 47 px de trop en vh et le haut
-   de la feuille passait sous la barre d'état. Les 20 px gardent le titre et la croix sous la zone floutée. */
-.sheet{width:100%;max-width:560px;max-height:min(92%,calc(100% - var(--safe-t) - 20px));overflow:auto;overscroll-behavior:contain;padding:0 16px calc(22px + var(--safe-b));background:var(--fond);border:var(--bord);border-bottom:0;border-radius:10px 10px 0 0}
-.poignee{position:sticky;top:0;z-index:2;display:flex;justify-content:center;align-items:flex-start;min-height:30px;margin:0 -18px;padding:10px 18px 4px;background:var(--fond)}
+   de la feuille passait sous la barre d'état. Les 20 px gardent le titre et la croix sous la zone floutée.
+   Elle ne défile que de haut en bas (« hidden auto ») : un seul pixel qui dépasse sur le côté suffit à la faire rebondir de gauche
+   à droite. Seule une rangée faite pour glisser (.vues, .filtres) bouge sur le côté, avec son propre overflow-x. */
+.sheet{width:100%;max-width:560px;max-height:min(92%,calc(100% - var(--safe-t) - 20px));overflow:hidden auto;overscroll-behavior:contain;padding:0 16px calc(22px + var(--safe-b));background:var(--fond);border:var(--bord);border-bottom:0;border-radius:10px 10px 0 0}
+.poignee{position:sticky;top:0;z-index:2;display:flex;justify-content:center;align-items:flex-start;min-height:30px;margin:0 -16px;padding:10px 16px 4px;background:var(--fond)}
 .poignee span{width:36px;height:4px;margin-top:2px;border-radius:3px;background:var(--ligne)}
 .x{position:absolute;right:10px;top:10px;width:var(--touche);height:var(--touche);font-size:26px;line-height:1;color:var(--encre)}
 .sheet h2{margin:0 0 10px;padding-right:40px;font:800 20px/1.15 var(--titre)}
