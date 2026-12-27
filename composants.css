@@ -71,6 +71,7 @@ header .dessin{flex:none;width:66px;height:66px;margin:-4px 2px -4px 0}
 header p{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px;color:var(--lien);font:600 15px/1.3 var(--texte)}
 header p:empty,header.top :is(.soul,.dessin,p){display:none}
 header.top{position:sticky;top:0;z-index:5;padding-top:calc(var(--safe-t) + 12px);padding-bottom:4px;background:var(--degrade) no-repeat 0 0/100% 320px var(--bandeau)}
+header.top.libre{position:relative}   /* le titre défile avec la page (`libre` dans PAGES, app.js) */
 header.top .wrap{padding:0 6px;align-items:center}
 header.top .ttl{text-align:center}
 /* Sans bouton à droite, la place de la flèche est rendue de l'autre côté : le titre reste au milieu de l'écran */
@@ -253,9 +254,9 @@ main{position:relative;max-width:720px;margin:0 auto;padding:16px 16px calc(88px
 :is(.outils,.ranger.collant){position:sticky;top:var(--safe-t);z-index:3;display:flex;gap:10px;margin:0 -16px;padding:10px 16px 8px}
 /* Collée en haut pendant le défilement (composants.js) : elle cache ce qui passe dessous. `.ranger.collant` : la même barre, avec un rangement. */
 :is(.outils,.collant).colle{background:var(--degrade) no-repeat 0 calc(-1*var(--safe-t))/100% 320px var(--bandeau);border-bottom:var(--filet)}
-.page :is(.outils,.collant).colle{background-position:0 calc(-60px - var(--safe-t))}
+.page .outils.colle{background-position:0 calc(-60px - var(--safe-t))}
 :not(.page)>.outils:first-child{margin-top:-10px}
-.page :is(.outils,.collant){top:calc(var(--safe-t) + 60px)}   /* le bandeau d'une page reste en haut : la recherche se cale dessous */
+.page .outils{top:calc(var(--safe-t) + 60px)}   /* le bandeau d'une page reste en haut : la recherche se cale dessous */
 .outils input{flex:1;font:inherit;min-height:var(--bouton);padding:0 12px;border:var(--bord);border-radius:var(--r);background:var(--carte);color:var(--encre);-webkit-appearance:none;appearance:none}
 .outils button{min-height:var(--bouton);padding:0 16px;font-weight:700;border:var(--bord);border-radius:var(--r);box-shadow:var(--ombre);background:var(--agir);color:var(--sur-vif)}
 .outils input[hidden]+button{flex:1}

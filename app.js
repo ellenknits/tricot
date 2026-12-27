@@ -106,7 +106,7 @@ const PAGES = {
   projet: {ecran: 'proj-view', de: 'liste', retour: 'Retour aux projets', ouvrir: () => open(cur.id)},
   guide: {ecran: 'guide-view', de: 'boite', retour: 'Retour aux outils', barre: true, titre: 'Liste des techniques', adresse: '#abreviations', afficher: () => ecranGuide.afficher(), ouvrir: () => ouvrirPage('guide')},
   epaisseurs: {ecran: 'epaisseurs-view', de: 'boite', retour: 'Retour aux outils', barre: true, titre: 'Épaisseurs de laine', adresse: '#epaisseurs', afficher: () => ecranEpaisseurs.afficher(), ouvrir: () => ouvrirPage('epaisseurs')},
-  patrons: {ecran: 'patrons-view', de: 'laines', retour: 'Retour aux laines', barre: true, titre: 'Que tricoter ?', adresse: '#laines', afficher: () => ecranPatrons.afficher(), ouvrir: () => ouvrirPage('patrons')},   // sans la laine choisie, un rechargement revient aux laines
+  patrons: {ecran: 'patrons-view', de: 'laines', retour: 'Retour aux laines', barre: true, libre: true, titre: 'Que tricoter ?', adresse: '#laines', afficher: () => ecranPatrons.afficher(), ouvrir: () => ouvrirPage('patrons')},   // libre : le titre défile avec la page, seuls les filtres restent en haut ; sans la laine choisie, un rechargement revient aux laines
 };
 const ECRANS = {...ONGLETS, ...PAGES};
 const hauteurs = {};   // hauteur de chaque onglet au moment d'ouvrir une page, pour la retrouver au retour
@@ -120,7 +120,7 @@ function montrer(v) {
   }
   $('back').hidden = !page; $('menu').hidden = v !== 'projet';
   if (page) { $('back').setAttribute('aria-label', page.retour); masquerRappel(); }
-  $('top').className = page ? 'top' : 'home ' + v;
+  $('top').className = page ? 'top' + (page.libre ? ' libre' : '') : 'home ' + v;
   if (avant !== v && ONGLETS[avant] && ONGLETS[v]) {   // d'un onglet à l'autre : l'étiquette glisse, l'écran arrive du même côté
     const ordre = Object.keys(ONGLETS), sens = Math.sign(ordre.indexOf(v) - ordre.indexOf(avant)), b = $(ONGLETS[v].bouton);
     M.etiquette($(ONGLETS[avant].bouton), b);
