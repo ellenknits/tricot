@@ -116,11 +116,12 @@ async function suite(n = tour) {
     dessiner(neufs);
   } finally { if (enCours === n) enCours = false; }
 }
-/* Ce que ta longueur permet. Ravelry ne donne que la plus petite et la plus grande quantité du patron, pas une par taille. */
-const assez = p => !p.min ? '' : !p.max ? `${long(p.min)} de laine` : p.max > metres ? 'Petites tailles seulement' : p.max > p.min ? 'Toutes les tailles' : `Il en restera ${long(metres - p.max)}`;
+/* Rien à signaler quand tout se tricote avec ta laine : la liste n'affiche que les réserves.
+ * Ravelry donne la plus petite et la plus grande quantité du patron, parfois une seule, jamais une par taille. */
+const reserve = p => !p.min ? '<span class="li">Quantité de laine inconnue</span>' : p.max > metres ? '<span class="li reserve">Petites tailles seulement</span>' : '';
 /* Le « # » dit à sw.js de ne pas conserver ces photos : on en voit défiler beaucoup, on en choisit peu. */
 const photo = (p, src = p.photo) => src ? `<img src="${esc(src)}#passage" alt="" loading="lazy" decoding="async">` : '<i class="ico yarn" aria-hidden="true"></i>';
-const carte = p => `<li><button data-id="${p.id}"><span class="lphoto cliche">${photo(p)}</span><strong>${esc(p.nom)}</strong><span class="li">${esc(p.de)}</span><span class="li assez">${assez(p)}</span>${window.Mouvement.marque}</button></li>`;
+const carte = p => `<li><button data-id="${p.id}"><span class="lphoto cliche">${photo(p)}</span><strong>${esc(p.nom)}</strong><span class="li">${esc(p.de)}</span>${reserve(p)}${window.Mouvement.marque}</button></li>`;
 function dessiner(neufs) {
   if (page === 1) {
     $('patrons').innerHTML = `<p class="pdepart" aria-live="polite"><strong>${nb(total)} ${mot(total, 'patron')}</strong> pour tes ${long(metres)} de ${esc(laine.nom)}, épaisseur ${laine.epaisseurDite ? `<button id="pEpais" class="link">${esc(epaisseur)}</button>` : esc(epaisseur)}</p>
