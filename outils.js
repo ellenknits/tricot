@@ -35,7 +35,7 @@ function convertisseur() {
 const OUTILS = [
   {nom: 'Convertir une mesure', texte: 'Inches et centimètres', ico: 'metre', ouvrir: convertisseur},
   {nom: 'Liste des techniques', teinte: 'bleu', texte: 'Abréviations anglaises et françaises', ico: 'aiguilles', ouvrir: guide},
-  {nom: 'Comparer les épaisseurs', texte: 'Noms des laines et aiguilles conseillées', ico: 'brin', ouvrir: epaisseurs},
+  {nom: 'Épaisseurs de laine', texte: 'Noms des laines et aiguilles conseillées', ico: 'brin', ouvrir: epaisseurs},
   {nom: 'Substituer une laine', teinte: 'bleu', texte: 'Trouver une laine équivalente', ico: 'yarn', lien: 'https://yarnsub.com/'},
 ];
 $('outilsListe').innerHTML = OUTILS.map((o, i) => `<li>${C.carte({titre: o.nom, texte: o.texte, lien: o.lien, vignette: C.vignette(C.icone(o.ico), o.teinte ? `data-teinte="${o.teinte}"` : ''), attrs: `data-outil="${i}"`})}</li>`).join('');
