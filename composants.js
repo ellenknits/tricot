@@ -142,7 +142,7 @@ const cancelBtn = {label: 'Annuler', value: false};
 /* Un contenu libre : les boutons sont dans le contenu. Rappeler feuille() change d'étape sans refermer. */
 function feuille(html) {
   corps.innerHTML = html; bas.innerHTML = ''; corps.onclick = bas.onclick = null;
-  M.sensible(...corps.querySelectorAll('.big.primary'));
+  M.sensible(...corps.querySelectorAll('.big.primary:not(a)'));   // pas sur un lien : l'étiquette prendrait le toucher à sa place
   montrerFeuille();
   dlg.onkeydown = e => { if (e.key === 'Escape') fermerFeuille(); };
   fermerDlg = fermerFeuille;
@@ -172,8 +172,9 @@ tirerPourFermer(sheet, {
 /* ---------- Ouvrir un site ----------
  * À appeler au toucher d'un vrai lien : ouvrirSite(e, {lien, ico}). L'ouverture du navigateur appartient à iOS : on ne peut pas l'animer.
  * Une page monte donc du bas, puis le site s'ouvre par-dessus. Avec les animations réduites, le lien s'ouvre tout seul.
+ * `retour` : ce qu'on retrouve en revenant du site, si ce n'est pas la page (la fiche d'où on est parti, par exemple).
  * Safari n'accepte d'ouvrir un site qu'à moins d'une seconde du toucher : garder ce délai court. */
-function ouvrirSite(e, {lien, ico}) {
+function ouvrirSite(e, {lien, ico, retour = fermerFeuille}) {
   if (navigator.onLine === false) { e.preventDefault(); return toast('Il faut du réseau pour ouvrir ce site'); }
   if (M.calme()) return;
   e.preventDefault();
@@ -184,8 +185,8 @@ function ouvrirSite(e, {lien, ico}) {
     const w = window.open(lien, '_blank');
     if (w) { try { w.opener = null; } catch (x) {} }
     else { page.querySelector('p').hidden = true; page.querySelector('a').hidden = false; }   // refusé : un vrai lien à toucher
-    const ranger = () => { if (page.isConnected) fermerFeuille(); };
-    if (w) setTimeout(ranger, 1200);   // le site couvre l'écran : au retour, on retrouve la page
+    const ranger = () => { if (page.isConnected) retour(); };
+    if (w) setTimeout(ranger, 1200);   // le site couvre l'écran : au retour, on retrouve l'écran d'avant
     else page.querySelector('a').onclick = () => setTimeout(ranger, 1200);
   }, 360);
 }
