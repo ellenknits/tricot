@@ -66,9 +66,10 @@
   /* Projets : fond des vignettes sans photo */
   --vignette:light-dark(#ffe6d2,#7a4630);--vignette-bleue:light-dark(#cfe4fa,#38537c);
 
-  /* Scotch, en alternance */
+  /* Scotch : en alternance dans la liste des projets ; sur un carré de couleur (Outils), la couleur du carré en plus soutenu */
   --scotch-1:rgba(255,236,150,.93);
   --scotch-2:rgba(255,208,171,.95);
+  --scotch-vignette:rgba(255,190,140,.95);--scotch-vignette-bleue:rgba(160,203,245,.95);
   --scotch-bord:rgba(90,26,43,.12);
 
   /* Familles de couleurs des laines (laines.js) : la vraie couleur de la pelote, pas celle de l'application */

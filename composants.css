@@ -143,6 +143,9 @@ main{position:relative;max-width:720px;margin:0 auto;padding:16px 16px calc(88px
 .thumb svg{width:74%;height:74%}
 .pcard::before{content:"";position:absolute;z-index:2;top:3px;left:22px;width:32px;height:11px;background:var(--scotch-1);box-shadow:inset 0 0 0 1px var(--scotch-bord);transform:rotate(-9deg);clip-path:var(--scotch)}
 .pile li:nth-child(2n) .pcard::before{left:32px;transform:rotate(7deg);background:var(--scotch-2)}
+/* Un carré de couleur choisit son scotch : la même couleur, plus soutenue, quelle que soit sa place dans la liste */
+.pile .pcard:has(.thumb[data-teinte=peche])::before{background:var(--scotch-vignette)}
+.pile .pcard:has(.thumb[data-teinte=bleu])::before{background:var(--scotch-vignette-bleue)}
 .pile li:nth-child(2n) .thumb{transform:rotate(2deg)}
 /* Carte en pointillés : créer, importer */
 .addcard{border:var(--couture);background:transparent}
