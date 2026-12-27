@@ -295,9 +295,9 @@ const filtres = (t, actif) => t.map(f => `<button data-v="${esc(f.v)}" aria-pres
 function brancherFiltres(el, choisir) {
   el.onclick = e => { const b = e.target.closest('[data-v]'); if (!b) return; const x = el.scrollLeft; M.derouler(choisir(b.dataset.v)); el.scrollLeft = x; };
 }
-/* La recherche reste en haut pendant le défilement : elle ne prend un fond qu'une fois collée. */
+/* La recherche ou le rangement reste en haut pendant le défilement : la barre ne prend un fond qu'une fois collée. */
 function coller() {
-  document.querySelectorAll('.outils').forEach(o => {
+  document.querySelectorAll('.outils,.collant').forEach(o => {
     if (o.offsetParent) o.classList.toggle('colle', window.scrollY > 0 && o.getBoundingClientRect().top <= parseFloat(getComputedStyle(o).top) + .5);
   });
 }
@@ -332,7 +332,8 @@ function cocherTout(t, g) { const n = g.filter(i => i.checked).length; t.checked
 /* ---------- Chiffres ---------- */
 const chiffres = t => `<div class="chiffres">${t.map(([v, l]) => `<div><b>${esc(v)}</b><small>${esc(l)}</small></div>`).join('')}</div>`;
 /* [{nom, dire: « 3 h 20 », v: 200}] : la plus longue barre remplit la largeur. */
-const barres = t => { const maxi = Math.max(...t.map(x => x.v)); return `<ul class="barres">${t.map(x => `<li><div><span>${esc(x.nom)}</span><b>${esc(x.dire)}</b></div><span class="bar"><i style="width:${x.v / maxi * 100}%"></i></span></li>`).join('')}</ul>`; };
+/* `serre` : le nom, la barre et la valeur sur une seule ligne. */
+const barres = (t, serre) => { const maxi = Math.max(...t.map(x => x.v)); return `<ul class="barres${serre ? ' serre' : ''}">${t.map(x => `<li><div><span>${esc(x.nom)}</span><b>${esc(x.dire)}</b></div><span class="bar"><i style="width:${x.v / maxi * 100}%"></i></span></li>`).join('')}</ul>`; };
 /* [{nom, v}] : quelques nombres côte à côte, debout ; la plus haute colonne remplit la hauteur, un zéro reste au sol. */
 const colonnes = t => { const maxi = Math.max(1, ...t.map(x => x.v)); return `<ul class="colonnes">${t.map(x => `<li><span class="col"><b>${esc(x.v)}</b>${x.v ? `<i style="height:${x.v / maxi * 100}%"></i>` : ''}</span><span>${esc(x.nom)}</span></li>`).join('')}</ul>`; };
 /* [{nom, dire, v}] : une évolution, un point par période. `v` null : rien de noté, la courbe part du sol juste avant le premier point. */
