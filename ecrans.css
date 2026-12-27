@@ -186,6 +186,12 @@ pre.journal{white-space:pre-wrap;overflow-wrap:anywhere;font:14px/1.5 ui-monospa
 .cliche{display:grid;place-items:center;aspect-ratio:4/5;background:var(--vignette)}
 .cliche img{width:100%;height:100%;object-fit:cover}
 .cliche .ico{width:40%;aspect-ratio:1}
+.cliche.grand{aspect-ratio:4/3;margin:22px 0 14px}
+.cliche.grand img{object-position:50% 30%}
+.cliche.grand .ico{width:30%}
+.sheet .pde{margin:-6px 0 14px}
+.plaine strong{font:700 17px/1.25 var(--titre)}
+.sheet .plaine p{margin:4px 0 0;font-size:15px}
 #patrons .empty .big{margin-top:6px}
 .plongueur{display:grid;gap:10px;padding:16px}
 .plongueur h2{font:800 20px/1.2 var(--titre)}

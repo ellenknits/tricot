@@ -120,9 +120,7 @@ async function suite(n = tour) {
 const assez = p => !p.min ? '' : !p.max ? `${long(p.min)} de laine` : p.max > metres ? 'Petites tailles seulement' : p.max > p.min ? 'Toutes les tailles' : `Il en restera ${long(metres - p.max)}`;
 /* Le « # » dit à sw.js de ne pas conserver ces photos : on en voit défiler beaucoup, on en choisit peu. */
 const photo = p => p.photo ? `<img src="${esc(p.photo)}#passage" alt="" loading="lazy" decoding="async">` : '<i class="ico yarn" aria-hidden="true"></i>';
-/* Un vrai lien : sur l'écran d'accueil, iOS ouvre la page de Ravelry par-dessus le carnet, avec un bouton pour revenir.
- * Pas de Mouvement.marque ici : son étiquette prendrait le toucher à la place du lien. */
-const carte = p => `<li><a href="${esc(p.url)}" target="_blank" rel="noopener"><span class="lphoto cliche">${photo(p)}</span><strong>${esc(p.nom)}</strong><span class="li">${esc(p.de)}</span><span class="li assez">${assez(p)}</span></a></li>`;
+const carte = p => `<li><button data-id="${p.id}"><span class="lphoto cliche">${photo(p)}</span><strong>${esc(p.nom)}</strong><span class="li">${esc(p.de)}</span><span class="li assez">${assez(p)}</span>${window.Mouvement.marque}</button></li>`;
 function dessiner(neufs) {
   if (page === 1) {
     $('patrons').innerHTML = `<p class="pdepart" aria-live="polite"><strong>${nb(total)} ${mot(total, 'patron')}</strong> pour tes ${long(metres)} de ${esc(laine.nom)}, épaisseur ${laine.epaisseurDite ? `<button id="pEpais" class="link">${esc(epaisseur)}</button>` : esc(epaisseur)}</p>
@@ -131,7 +129,7 @@ function dessiner(neufs) {
     $('pOrdre').onchange = () => { ordre = $('pOrdre').value; afficher(); };
     $('pFiltrer').onclick = filtrer;
     if ($('pEpais')) $('pEpais').onclick = () => { tour++; guetteur.disconnect(); demanderEpaisseur(); };   // une réponse donnée à la main se corrige
-    $('pListe').onclick = e => { const a = e.target.closest('a'); if (a) C.ouvrirSite(e, {lien: a.href, ico: 'yarn'}); };
+    $('pListe').onclick = e => { const b = e.target.closest('[data-id]'); if (b) fiche(liste.find(p => String(p.id) === b.dataset.id)); };
     guetteur.disconnect(); guetteur.observe($('pSuite'));
   }
   $('pListe').insertAdjacentHTML('beforeend', neufs.map(carte).join(''));
@@ -152,6 +150,37 @@ const guetteur = new IntersectionObserver(async L => {
 }, {rootMargin: '600px'});
 /* Une photo qui n'arrive pas laisse la place à la pelote. */
 document.addEventListener('error', e => { if (e.target.tagName === 'IMG' && e.target.closest('.cliche')) e.target.outerHTML = '<i class="ico yarn" aria-hidden="true"></i>'; }, true);
+
+/* ---------- La fiche d'un patron ----------
+ * D'abord la question qu'on se pose : est-ce que j'ai assez de laine ? Puis les informations du patron, celles que Ravelry connaît. */
+function verdict(p) {
+  if (!p.min) return ['Ravelry n\'indique pas la quantité de laine', ''];
+  if (p.max > metres) return ['Tu as assez de laine pour les petites tailles', `Il te manque ${long(p.max - metres)} pour la plus grande.`];
+  if (p.max > p.min) return ['Tu as assez de laine pour toutes les tailles', `Il t'en restera au moins ${long(metres - p.max)}.`];
+  return ['Tu as assez de laine', `Il t'en restera environ ${long(metres - p.min)}.`];
+}
+/* Une quantité en longueur, comme sur Ravelry, puis en grammes de ta laine : c'est ce que dit la balance. */
+function quantite(m) {
+  const d = U.densite(laine) || (laine.grammes ? metres / laine.grammes : 0);
+  return long(m) + (d ? ` · ${nb(m / d)}\u00a0g` : '');
+}
+function prix(p) {
+  if (p.gratuit) return 'Gratuit';
+  if (!p.prix) return '';
+  try { return p.prix.toLocaleString('fr-FR', {style: 'currency', currency: p.monnaie}); } catch (e) { return ''; }   // monnaie inconnue
+}
+function fiche(p) {
+  const [titre, texte] = verdict(p), langue = x => { const l = FILTRES.find(g => g.cle === 'language').choix.find(c => c[1] === x.code); return l ? l[0] : x.nom; };
+  const barres = [{nom: 'Dans ton stash', v: metres, dire: quantite(metres)}, ...p.max > p.min ? [{nom: 'Plus petite taille', v: p.min, dire: quantite(p.min)}, {nom: 'Plus grande taille', v: p.max, dire: quantite(p.max)}] : p.min ? [{nom: 'Pour ce patron', v: p.min, dire: quantite(p.min)}] : []];
+  const infos = [['Tailles', p.tailles], ['Aiguilles', p.aiguilles.map(x => `${String(x).replace('.', ',')}\u00a0mm`).join(', ')],
+    ['Échantillon', p.mailles ? `${p.mailles} mailles${p.rangs ? ` et ${p.rangs} rangs` : ''} pour 10\u00a0cm` : ''], [p.conseillees.length > 1 ? 'Laines conseillées' : 'Laine conseillée', p.conseillees.join(', ')],
+    ['Langue', p.langues.map(langue).filter(Boolean).join(', ')], ['Prix', prix(p)], ['Déjà tricoté', p.tricote ? `${nb(p.tricote)} fois` : '']].filter(x => x[1]);
+  feuille(`<span class="lphoto cliche grand">${photo(p)}</span><h2>${esc(p.nom)}</h2>${p.de ? `<p class="pde">${esc(p.de)}</p>` : ''}
+    <div class="box plaine"><strong>${titre}</strong>${texte ? `<p>${texte}</p>` : ''}${C.barres(barres)}</div>
+    ${infos.length ? `<h3>Détails du patron</h3><dl class="fichel">${infos.map(([k, v]) => `<dt>${k}</dt><dd>${esc(v)}</dd>`).join('')}</dl>` : ''}
+    <div class="btns pvoir"><a id="pSite" class="big primary" href="${esc(p.url)}" target="_blank" rel="noopener">Voir le patron sur Ravelry</a></div>`);
+  $('pSite').onclick = e => C.ouvrirSite(e, {lien: p.url, ico: 'yarn', retour: () => fiche(p)});
+}
 
 /* ---------- La feuille des filtres ----------
  * D'abord une ligne par critère avec ce qui est choisi, comme « Détails du patron » ; toucher une ligne ouvre ses choix.

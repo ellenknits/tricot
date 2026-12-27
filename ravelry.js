@@ -399,13 +399,18 @@ window.Ravelry = {
     const r = await appel('/patterns/search.json?' + new URLSearchParams({craft: 'knitting', photo: 'yes', yardage: '1|' + Math.max(1, Math.floor(metres / .9144)), ...criteres, page, page_size: parPage}));
     const recus = r.patterns || [], pg = r.paginator || {}, total = pg.results == null ? recus.length : +pg.results;
     if (compter) return {total};
-    /* La recherche ne donne que le nom et la photo : les quantités sont dans les fiches. Sans elles, la liste reste utile. */
+    /* La recherche ne donne que le nom et la photo : le reste est dans les fiches. Sans elles, la liste reste utile. */
     const f = recus.length ? await appel('/patterns.json?ids=' + recus.map(p => +p.id).join('+')).then(x => x.patterns || {}, e => { if (e.code !== 'http') throw e; return {}; }) : {};
     const m = v => +v > 0 ? v * .9144 : 0;
     return {total, recus: recus.length, pages: +pg.page_count || +pg.last_page || 1, liste: recus.map(p => {
-      const d = f[p.id] || {}, a = m(d.yardage), b = m(d.yardage_max), ph = p.first_photo || (d.photos || [])[0] || {};
+      const d = f[p.id] || {}, dix = v => d.gauge_divisor > 0 && +v > 0 ? Math.round(v / d.gauge_divisor / .254) : 0, a = m(d.yardage), b = m(d.yardage_max), ph = p.first_photo || (d.photos || [])[0] || {};
       return {id: p.id, nom: p.name || '', de: (p.pattern_author || p.designer || d.pattern_author || {}).name || '', photo: ph.medium2_url || ph.medium_url || petite(ph),
         min: a && b ? Math.min(a, b) : a || b, max: a && b ? Math.max(a, b) : 0,
+        aiguilles: [...new Set((d.pattern_needle_sizes || []).filter(x => +x.metric && x.knitting !== false).map(x => +x.metric))].sort((x, y) => x - y),
+        mailles: dix(d.gauge), rangs: dix(d.row_gauge),   // pour 10 cm ; Ravelry compte sur gauge_divisor inches
+        tailles: (d.sizes_available || '').trim(), langues: (d.languages || []).map(x => ({code: x.code, nom: x.name || ''})),
+        conseillees: [...new Set((d.packs || []).map(x => (x.yarn_name || (x.yarn || {}).name || '').trim()).filter(Boolean))],
+        gratuit: d.free === true, prix: d.free === true ? 0 : parseFloat(d.price) || 0, monnaie: d.currency || '', tricote: +d.projects_count || 0,
         url: 'https://www.ravelry.com/patterns/library/' + encodeURIComponent(p.permalink || d.permalink || p.id)};
     })};
   },
