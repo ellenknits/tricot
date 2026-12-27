@@ -175,7 +175,7 @@ function fiche(p) {
   /* Plusieurs photos : la suivante dépasse à droite, on la fait glisser. */
   const vues = p.photos.length > 1 ? `<div class="vues" role="group" aria-label="Photos du patron" tabindex="0">${p.photos.map(x => `<span class="lphoto cliche">${photo(p, x)}</span>`).join('')}</div>` : `<span class="lphoto cliche grand">${photo(p)}</span>`;
   feuille(`${vues}<h2>${esc(p.nom)}</h2>${p.de ? `<p class="pde">${esc(p.de)}</p>` : ''}
-    <div class="box plaine"><i class="ico yarn" aria-hidden="true"></i><strong>${verdict(p)}</strong><p>Tu as ${quantite(metres)} dans ton stash</p>${barres.length ? C.barres(barres, true) : ''}</div>
+    <div class="box plaine"><i class="ico yarn" aria-hidden="true"></i><strong>${verdict(p)}</strong><p>Stash : ${quantite(metres)}</p>${barres.length ? C.barres(barres, true) : ''}</div>
     ${infos.length ? `<h3>Détails du patron</h3><dl class="fichel">${infos.map(([k, v]) => `<dt>${k}</dt><dd>${esc(v)}</dd>`).join('')}</dl>` : ''}
     <div class="btns pvoir"><a id="pSite" class="big primary" href="${esc(p.url)}" target="_blank" rel="noopener">Voir le patron sur Ravelry</a></div>`);
   $('pSite').onclick = e => C.ouvrirSite(e, {lien: p.url, ico: 'yarn', retour: () => fiche(p)});
