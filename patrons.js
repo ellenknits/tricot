@@ -166,16 +166,19 @@ function prix(p) {
 }
 function fiche(p) {
   const langue = x => { const l = FILTRES.find(g => g.cle === 'language').choix.find(c => c[1] === x.code); return l ? l[0] : x.nom; };
-  /* La barre dit quelle part de la taille ta laine couvre : pleine, tu en as assez. */
-  const barre = (nom, m) => ({nom, v: Math.min(1, metres / m), dire: quantite(m)});
-  const barres = p.max > p.min ? [barre('Petite taille', p.min), barre('Grande taille', p.max)] : p.min ? [barre('Ce patron', p.min)] : [];
+  /* Ce qu'il reste ou ce qu'il manque : la différence des deux longueurs affichées, pour que le compte tombe juste. */
+  const bilan = (nom, m) => {
+    const d = U.metresAffiches(metres) - U.metresAffiches(m);
+    return {nom, detail: long(m), ok: d >= 0, dire: d ? `${d > 0 ? 'il reste' : 'il manque'} ${nb(Math.abs(d))}\u00a0${U.pouces() ? 'yd' : 'm'}` : 'juste assez'};
+  };
+  const tailles = p.max > p.min ? [bilan('Petite taille', p.min), bilan('Grande taille', p.max)] : p.min ? [bilan('Ce patron', p.min)] : [];
   const infos = [['Tailles', p.tailles], ['Aiguilles', p.aiguilles.map(x => `${String(x).replace('.', ',')}\u00a0mm`).join(', ')],
     ['Échantillon', p.mailles ? `${p.mailles} mailles${p.rangs ? ` et ${p.rangs} rangs` : ''} pour 10\u00a0cm` : ''], [p.conseillees.length > 1 ? 'Laines conseillées' : 'Laine conseillée', p.conseillees.join(', ')],
     ['Langue', p.langues.map(langue).filter(Boolean).join(', ')], ['Prix', prix(p)], ['Déjà tricoté', p.tricote ? `${nb(p.tricote)} fois` : '']].filter(x => x[1]);
   /* Plusieurs photos : la suivante dépasse à droite, on la fait glisser. */
   const vues = p.photos.length > 1 ? `<div class="vues" role="group" aria-label="Photos du patron" tabindex="0">${p.photos.map(x => `<span class="lphoto cliche">${photo(p, x)}</span>`).join('')}</div>` : `<span class="lphoto cliche grand">${photo(p)}</span>`;
   feuille(`${vues}<h2>${esc(p.nom)}</h2>${p.de ? `<p class="pde">${esc(p.de)}</p>` : ''}
-    <div class="box plaine"><i class="ico yarn" aria-hidden="true"></i><strong>${verdict(p)}</strong><p>Stash : ${quantite(metres)}</p>${barres.length ? C.barres(barres, true) : ''}</div>
+    <div class="box plaine"><strong>${verdict(p)}</strong><p>Stash : ${quantite(metres)}</p>${tailles.length ? C.bilans(tailles) : ''}</div>
     ${infos.length ? `<h3>Détails du patron</h3><dl class="fichel">${infos.map(([k, v]) => `<dt>${k}</dt><dd>${esc(v)}</dd>`).join('')}</dl>` : ''}
     <div class="btns pvoir"><a id="pSite" class="big primary" href="${esc(p.url)}" target="_blank" rel="noopener">Voir le patron sur Ravelry</a></div>`);
   $('pSite').onclick = e => C.ouvrirSite(e, {lien: p.url, ico: 'yarn', retour: () => fiche(p)});

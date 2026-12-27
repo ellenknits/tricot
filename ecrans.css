@@ -196,8 +196,6 @@ pre.journal{white-space:pre-wrap;overflow-wrap:anywhere;font:14px/1.5 ui-monospa
 .cliche.grand .ico{width:30%}
 .sheet .pde{margin:-6px 0 14px}
 .box.plaine{padding:10px 12px}
-.plaine .barres{margin-top:8px}
-.plaine .ico{display:block;width:28px;height:28px;margin-bottom:4px}
 .plaine strong{display:block;font:700 17px/1.25 var(--titre)}
 .sheet .plaine p{margin:2px 0 0;font-size:14px}
 #patrons .empty .big{margin-top:6px}
@@ -262,10 +260,10 @@ pre.journal{white-space:pre-wrap;overflow-wrap:anywhere;font:14px/1.5 ui-monospa
 .etat strong{display:block;font:800 16px/1.2 var(--titre);font-variation-settings:"SOFT" 100,"WONK" 0}
 .etat span:not(.pastille){color:var(--encre-douce);font-size:14px}
 .pastille{flex:none;display:grid;place-items:center;width:32px;height:32px;border:var(--fin) solid var(--sur-clair);border-radius:50%;font:700 17px/1 var(--texte)}
-.etat.ok .pastille{background:var(--a-jour);color:var(--sur-clair)}
-.etat.ok .pastille::after{content:"✓"}
-.etat.todo .pastille{background:var(--agir);color:var(--sur-vif)}
-.etat.todo .pastille::after{content:"!"}
+:is(.etat,.bilans li).ok .pastille{background:var(--a-jour);color:var(--sur-clair)}
+:is(.etat,.bilans li).ok .pastille::after{content:"✓"}
+:is(.etat,.bilans li).todo .pastille{background:var(--agir);color:var(--sur-vif)}
+:is(.etat,.bilans li).todo .pastille::after{content:"!"}
 .savecard .hint{margin:0}
 /* Préférences : le réglage en cours ; toute la ligne ouvre les choix */
 .preferences{gap:0}

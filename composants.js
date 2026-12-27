@@ -10,7 +10,7 @@
  *   Carte         carte({…}) ; carteGlissante({…}) ajoute des actions découvertes en glissant vers la gauche.
  *                 actions([{nom, ico, attrs}]) : ces actions, pour toute ligne .swipe.
  *                 reordonner(ul, fin) : appui long, puis on déplace la ligne.
- *   Listes        filtres, choix, chiffres, barres, colonnes, courbe, parts. unSeul(…) : un choix parmi deux ou trois, chacun expliqué.
+ *   Listes        filtres, choix, chiffres, barres, bilans, colonnes, courbe, parts. unSeul(…) : un choix parmi deux ou trois, chacun expliqué.
  *   Pastille R    pastille('synchro') pleine, pastille('import') en pointillés.
  *   Molette       molette({valeurs, valeur, nom}) : on fait défiler pour choisir. lireMolette() rend la valeur au centre.
  *
@@ -332,8 +332,9 @@ function cocherTout(t, g) { const n = g.filter(i => i.checked).length; t.checked
 /* ---------- Chiffres ---------- */
 const chiffres = t => `<div class="chiffres">${t.map(([v, l]) => `<div><b>${esc(v)}</b><small>${esc(l)}</small></div>`).join('')}</div>`;
 /* [{nom, dire: « 3 h 20 », v: 200}] : la plus longue barre remplit la largeur. */
-/* `serre` : le nom, la barre et la valeur sur une seule ligne. */
-const barres = (t, serre) => { const maxi = Math.max(...t.map(x => x.v)); return `<ul class="barres${serre ? ' serre' : ''}">${t.map(x => `<li><div><span>${esc(x.nom)}</span><b>${esc(x.dire)}</b></div><span class="bar"><i style="width:${x.v / maxi * 100}%"></i></span></li>`).join('')}</ul>`; };
+const barres = t => { const maxi = Math.max(...t.map(x => x.v)); return `<ul class="barres">${t.map(x => `<li><div><span>${esc(x.nom)}</span><b>${esc(x.dire)}</b></div><span class="bar"><i style="width:${x.v / maxi * 100}%"></i></span></li>`).join('')}</ul>`; };
+/* [{nom, detail, dire, ok}] : une ligne par cas ; la pastille dit si ça suffit (coche verte) ou non (point d'exclamation rouge). */
+const bilans = t => `<ul class="bilans">${t.map(x => `<li class="${x.ok ? 'ok' : 'todo'}"><span class="pastille" aria-hidden="true"></span><span>${esc(x.nom)}</span><span>${esc(x.detail)}</span><b>${esc(x.dire)}</b></li>`).join('')}</ul>`;
 /* [{nom, v}] : quelques nombres côte à côte, debout ; la plus haute colonne remplit la hauteur, un zéro reste au sol. */
 const colonnes = t => { const maxi = Math.max(1, ...t.map(x => x.v)); return `<ul class="colonnes">${t.map(x => `<li><span class="col"><b>${esc(x.v)}</b>${x.v ? `<i style="height:${x.v / maxi * 100}%"></i>` : ''}</span><span>${esc(x.nom)}</span></li>`).join('')}</ul>`; };
 /* [{nom, dire, v}] : une évolution, un point par période. `v` null : rien de noté, la courbe part du sol juste avant le premier point. */
@@ -472,5 +473,5 @@ function gestes({page, rafraichir}) {
 }
 
 return {$, esc, mot, toast, poser, ask, cancelBtn, feuille, fermerFeuille, fermer, ouvrirSite, hauteurPage: () => document.body.style.position === 'fixed' ? pageY : window.scrollY,
-  photoEnGrand, PELOTE, icone, vignette, texteCarte, carte, carteGlissante, actions, valeur, pastille, unSeul, brancherUnSeul, molette, brancherMolette, filtres, brancherFiltres, choix, ligneChoix, ligneCase, titreGroupe, cocherTout, chiffres, barres, colonnes, courbe, parts, reordonner, gestes};
+  photoEnGrand, PELOTE, icone, vignette, texteCarte, carte, carteGlissante, actions, valeur, pastille, unSeul, brancherUnSeul, molette, brancherMolette, filtres, brancherFiltres, choix, ligneChoix, ligneCase, titreGroupe, cocherTout, chiffres, barres, bilans, colonnes, courbe, parts, reordonner, gestes};
 })();
