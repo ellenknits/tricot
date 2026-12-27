@@ -31,6 +31,7 @@ Lien : https://ellenknits.github.io/tricot/
 ## Design system
 
 - `couleurs.css` : toutes les couleurs, nommées par leur rôle, en clair et en sombre. Aucune couleur ailleurs. Le choix clair, sombre ou automatique (Profil) est appliqué au début de `index.html` : écrire `:where(.nuit)`, jamais `prefers-color-scheme`.
+  Le scotch d’un carré de couleur prend la couleur de ce carré, en plus soutenu (`--scotch-vignette…`) : une nouvelle teinte de carré va avec son scotch.
   Après un changement : `node scripts/couleurs.js` les recopie dans les dessins, `index.html` et le manifeste ;
   `node scripts/couleurs.js --verif` signale un oubli.
 - Traits : une seule épaisseur de bord, `--fin`, et quelques noms (`--bord`, `--couture`, `--filet`…) en haut de `composants.css`.
