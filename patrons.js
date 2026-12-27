@@ -5,7 +5,7 @@
  */
 'use strict';
 window.creerPatrons = ({montrer, visible, connecter}) => {
-const S = window.Store, R = window.Ravelry, C = window.Composants, U = window.Unites;
+const S = window.Store, R = window.Ravelry, C = window.Composants, U = window.Unites, E = window.Epaisseurs;
 const {$, esc, mot, toast, feuille, fermerFeuille} = C;
 
 /* ---------- Filtres ----------
@@ -68,12 +68,10 @@ function demanderLongueur() {
     afficher();
   };
 }
-/* [nom chez Ravelry, titre, repère, mètres pour 100 g au moins]. La plus probable d'après le poids et la longueur est déjà cochée. */
-const EPAISSEURS = [['Lace', 'Très fine (Lace)', 'Plus de 550 m pour 100 g', 550], ['Fingering', 'Fine (Fingering)', 'Environ 350 à 550 m pour 100 g', 350], ['Sport', 'Assez fine (Sport)', 'Environ 270 à 350 m pour 100 g', 270], ['DK', 'Moyenne (DK)', 'Environ 200 à 270 m pour 100 g', 200],
-  ['Worsted / Aran', 'Assez épaisse (Worsted ou Aran)', 'Environ 150 à 200 m pour 100 g', 150], ['Bulky', 'Épaisse (Bulky)', 'Environ 90 à 150 m pour 100 g', 90], ['Super Bulky', 'Très épaisse (Super Bulky)', 'Moins de 90 m pour 100 g', 0]];
+/* La plus probable d'après le poids et la longueur est déjà cochée. */
 function demanderEpaisseur() {
-  const d = 100 * (U.densite(laine) || (laine.grammes ? metres / laine.grammes : 0)), ici = epaisseur || (d ? EPAISSEURS.find(x => d >= x[3])[0] : '');
-  $('patrons').innerHTML = `<div class="box plongueur"><h2>Quelle est l'épaisseur de ta laine ?</h2><p class="hint">Compare avec le poids et la longueur écrits sur l'étiquette de la pelote.</p>${C.unSeul(EPAISSEURS, ici, 'Épaisseur de la laine')}</div>`;
+  const d = 100 * (U.densite(laine) || (laine.grammes ? metres / laine.grammes : 0)), ici = epaisseur || (d ? E.LISTE.find(x => d >= x.de).ravelry : '');
+  $('patrons').innerHTML = `<div class="box plongueur"><h2>Quelle est l'épaisseur de ta laine ?</h2><p class="hint">Compare avec le poids et la longueur écrits sur l'étiquette de la pelote.</p>${C.unSeul(E.LISTE.map(x => [x.ravelry, `${x.mot} (${x.nom})`, `${x.de && x.a ? 'Environ ' : ''}${E.longueur(x)} pour 100 g`]), ici, 'Épaisseur de la laine')}</div>`;
   C.brancherUnSeul($('patrons'), async v => { await conserver({epaisseur: v, epaisseurDite: true}); $('patrons').innerHTML = ''; window.scrollTo(0, 0); afficher(); }, true);
 }
 

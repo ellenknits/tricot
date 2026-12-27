@@ -105,6 +105,7 @@ const ONGLETS = {
 const PAGES = {
   projet: {ecran: 'proj-view', de: 'liste', retour: 'Retour aux projets', ouvrir: () => open(cur.id)},
   guide: {ecran: 'guide-view', de: 'boite', retour: 'Retour aux outils', barre: true, titre: 'Liste des techniques', adresse: '#abreviations', afficher: () => ecranGuide.afficher(), ouvrir: () => ouvrirPage('guide')},
+  epaisseurs: {ecran: 'epaisseurs-view', de: 'boite', retour: 'Retour aux outils', barre: true, titre: 'Épaisseurs de laine', adresse: '#epaisseurs', afficher: () => ecranEpaisseurs.afficher(), ouvrir: () => ouvrirPage('epaisseurs')},
   patrons: {ecran: 'patrons-view', de: 'laines', retour: 'Retour aux laines', barre: true, titre: 'Que tricoter ?', adresse: '#laines', afficher: () => ecranPatrons.afficher(), ouvrir: () => ouvrirPage('patrons')},   // sans la laine choisie, un rechargement revient aux laines
 };
 const ECRANS = {...ONGLETS, ...PAGES};
@@ -1243,8 +1244,9 @@ async function showLaines(y = 0, force) {
 }
 
 /* ---------- Écran Outils (outils.js) ---------- */
-window.creerOutils({guide: () => ouvrirPage('guide')});
+window.creerOutils({guide: () => ouvrirPage('guide'), epaisseurs: () => ouvrirPage('epaisseurs')});
 function showOutils(y = 0) { entete('boite'); window.scrollTo(0, y); }
+const ecranEpaisseurs = window.creerEpaisseurs();
 const ecranGuide = window.creerTechniques();   // ouvert par ouvrirPage('guide')
 
 /* ---------- Écran Profil ---------- */

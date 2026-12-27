@@ -20,6 +20,7 @@ Lien : https://ellenknits.github.io/tricot/
 - `lien.js` : lien d'un projet avec Ravelry (importer, synchroniser, choisir entre deux versions, créer, supprimer).
   Trois versions sont comparées : le carnet, Ravelry, la dernière commune. Une suppression sur Ravelry demande toujours deux accords.
 - `outils.js` : onglet Outils (menu, convertisseur inches / centimètres, lien vers YarnSub).
+- `epaisseurs.js` : épaisseurs de laine (liste commune avec `patrons.js`, et sa page dans Outils).
 - `techniques.js` : liste des techniques et de leurs abréviations.
 - `mouvement.js` et `mouvement.css` : animations et petite sensation dans la main (interrupteur natif d'iOS). Rien ne bouge avec « Réduire les animations ».
   Le mini écran d'ouverture est en haut de `index.html`, son style à la fin de `mouvement.css`.
