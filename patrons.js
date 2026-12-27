@@ -153,12 +153,7 @@ document.addEventListener('error', e => { if (e.target.tagName === 'IMG' && e.ta
 
 /* ---------- La fiche d'un patron ----------
  * D'abord la question qu'on se pose : est-ce que j'ai assez de laine ? Puis les informations du patron, celles que Ravelry connaît. */
-function verdict(p) {
-  if (!p.min) return ['Ravelry n\'indique pas la quantité de laine', ''];
-  if (p.max > metres) return ['Assez pour les petites tailles', `Il te manque ${long(p.max - metres)} pour la plus grande.`];
-  if (p.max > p.min) return ['Assez pour toutes les tailles', `Il t'en restera au moins ${long(metres - p.max)}.`];
-  return ['Assez de laine pour ce patron', `Il t'en restera environ ${long(metres - p.min)}.`];
-}
+const verdict = p => !p.min ? 'Ravelry n\'indique pas la quantité de laine' : p.max > metres ? 'Assez pour les petites tailles' : p.max > p.min ? 'Assez pour toutes les tailles' : 'Assez de laine pour ce patron';
 /* Une quantité en longueur, comme sur Ravelry, puis en grammes de ta laine : c'est ce que dit la balance. */
 function quantite(m) {
   const d = U.densite(laine) || (laine.grammes ? metres / laine.grammes : 0);
@@ -170,15 +165,17 @@ function prix(p) {
   try { return p.prix.toLocaleString('fr-FR', {style: 'currency', currency: p.monnaie}); } catch (e) { return ''; }   // monnaie inconnue
 }
 function fiche(p) {
-  const [titre, texte] = verdict(p), langue = x => { const l = FILTRES.find(g => g.cle === 'language').choix.find(c => c[1] === x.code); return l ? l[0] : x.nom; };
-  const barres = [{nom: 'Ton stash', v: metres, dire: quantite(metres)}, ...p.max > p.min ? [{nom: 'Petite taille', v: p.min, dire: quantite(p.min)}, {nom: 'Grande taille', v: p.max, dire: quantite(p.max)}] : p.min ? [{nom: 'Ce patron', v: p.min, dire: quantite(p.min)}] : []];
+  const langue = x => { const l = FILTRES.find(g => g.cle === 'language').choix.find(c => c[1] === x.code); return l ? l[0] : x.nom; };
+  /* La barre dit quelle part de la taille ta laine couvre : pleine, tu en as assez. */
+  const barre = (nom, m) => ({nom, v: Math.min(1, metres / m), dire: quantite(m)});
+  const barres = p.max > p.min ? [barre('Petite taille', p.min), barre('Grande taille', p.max)] : p.min ? [barre('Ce patron', p.min)] : [];
   const infos = [['Tailles', p.tailles], ['Aiguilles', p.aiguilles.map(x => `${String(x).replace('.', ',')}\u00a0mm`).join(', ')],
     ['Échantillon', p.mailles ? `${p.mailles} mailles${p.rangs ? ` et ${p.rangs} rangs` : ''} pour 10\u00a0cm` : ''], [p.conseillees.length > 1 ? 'Laines conseillées' : 'Laine conseillée', p.conseillees.join(', ')],
     ['Langue', p.langues.map(langue).filter(Boolean).join(', ')], ['Prix', prix(p)], ['Déjà tricoté', p.tricote ? `${nb(p.tricote)} fois` : '']].filter(x => x[1]);
   /* Plusieurs photos : la suivante dépasse à droite, on la fait glisser. */
   const vues = p.photos.length > 1 ? `<div class="vues" role="group" aria-label="Photos du patron" tabindex="0">${p.photos.map(x => `<span class="lphoto cliche">${photo(p, x)}</span>`).join('')}</div>` : `<span class="lphoto cliche grand">${photo(p)}</span>`;
   feuille(`${vues}<h2>${esc(p.nom)}</h2>${p.de ? `<p class="pde">${esc(p.de)}</p>` : ''}
-    <div class="box plaine"><strong>${titre}</strong>${texte ? `<p>${texte}</p>` : ''}${C.barres(barres, true)}</div>
+    <div class="box plaine"><i class="ico yarn" aria-hidden="true"></i><strong>${verdict(p)}</strong><p>Tu as ${quantite(metres)} dans ton stash</p>${barres.length ? C.barres(barres, true) : ''}</div>
     ${infos.length ? `<h3>Détails du patron</h3><dl class="fichel">${infos.map(([k, v]) => `<dt>${k}</dt><dd>${esc(v)}</dd>`).join('')}</dl>` : ''}
     <div class="btns pvoir"><a id="pSite" class="big primary" href="${esc(p.url)}" target="_blank" rel="noopener">Voir le patron sur Ravelry</a></div>`);
   $('pSite').onclick = e => C.ouvrirSite(e, {lien: p.url, ico: 'yarn', retour: () => fiche(p)});
