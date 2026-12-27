@@ -40,7 +40,7 @@
 .flash{animation:flash 1.4s ease}
 @keyframes flash{0%,60%{box-shadow:0 0 0 var(--contour) var(--agir)}100%{box-shadow:0 0 0 0 transparent}}
 /* Le doigt va de haut en bas : Safari. De gauche à droite : c'est nous. */
-.pcard,.page,.sheet:has(.lretour){touch-action:pan-y}
+.pcard,.page,.sheet{touch-action:pan-y}
 
 /* ---------- Feuille du bas et photo en grand ---------- */
 @keyframes fond{from{background-color:transparent}}
