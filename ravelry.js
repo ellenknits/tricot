@@ -403,8 +403,8 @@ window.Ravelry = {
     const f = recus.length ? await appel('/patterns.json?ids=' + recus.map(p => +p.id).join('+')).then(x => x.patterns || {}, e => { if (e.code !== 'http') throw e; return {}; }) : {};
     const m = v => +v > 0 ? v * .9144 : 0;
     return {total, recus: recus.length, pages: +pg.page_count || +pg.last_page || 1, liste: recus.map(p => {
-      const d = f[p.id] || {}, dix = v => d.gauge_divisor > 0 && +v > 0 ? Math.round(v / d.gauge_divisor / .254) : 0, a = m(d.yardage), b = m(d.yardage_max), ph = p.first_photo || (d.photos || [])[0] || {};
-      return {id: p.id, nom: p.name || '', de: (p.pattern_author || p.designer || d.pattern_author || {}).name || '', photo: ph.medium2_url || ph.medium_url || petite(ph),
+      const d = f[p.id] || {}, dix = v => d.gauge_divisor > 0 && +v > 0 ? Math.round(v / d.gauge_divisor / .254) : 0, a = m(d.yardage), b = m(d.yardage_max), belles = [...new Set([p.first_photo, ...(d.photos || [])].filter(Boolean).map(x => x.medium2_url || x.medium_url || petite(x)).filter(Boolean))].slice(0, 3);
+      return {id: p.id, nom: p.name || '', de: (p.pattern_author || p.designer || d.pattern_author || {}).name || '', photo: belles[0] || '', photos: belles,   // la première, puis celles à faire glisser dans la fiche
         min: a && b ? Math.min(a, b) : a || b, max: a && b ? Math.max(a, b) : 0,
         aiguilles: [...new Set((d.pattern_needle_sizes || []).filter(x => +x.metric && x.knitting !== false).map(x => +x.metric))].sort((x, y) => x - y),
         mailles: dix(d.gauge), rangs: dix(d.row_gauge),   // pour 10 cm ; Ravelry compte sur gauge_divisor inches
