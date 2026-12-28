@@ -180,8 +180,8 @@ function fiche(p, pour = {laine, metres}, plus = []) {
     ['Langue', p.langues.map(langue).filter(Boolean).join(', ')], ['Prix', prix(p)], ['Déjà tricoté', p.tricote ? `${nb(p.tricote)} fois` : '']].filter(x => x[1]);
   /* Plusieurs photos : la suivante dépasse à droite, on la fait glisser. */
   const vues = p.photos.length > 1 ? `<div class="vues" role="group" aria-label="Photos du patron" tabindex="0">${p.photos.map(x => `<span class="lphoto cliche">${photo(p, x)}</span>`).join('')}</div>` : `<span class="lphoto cliche grand">${photo(p)}</span>`;
-  /* Le cœur et la catégorie sont tenus par favoris.js. */
-  feuille(`${vues}<div class="ptitre"><div><h2>${esc(p.nom)}</h2>${p.de ? `<p class="pde">${esc(p.de)}</p>` : ''}</div><span id="pCoeur"></span></div><div id="pCats"></div>
+  /* Le cœur, la catégorie et la file d'attente sont tenus par favoris.js. */
+  feuille(`${vues}<div class="ptitre"><div><h2>${esc(p.nom)}</h2>${p.de ? `<p class="pde">${esc(p.de)}</p>` : ''}</div><span id="pCoeur"></span></div><div id="pCats"></div><div id="pAttente"></div>
     <div class="box plaine">${pour.laine ? `<strong>${verdict(p, metres)}</strong><p>Stash : ${pour.nom ? esc(pour.nom) + ', ' : ''}${quantite(metres, pour)}</p>${tailles.length ? C.bilans(tailles) : ''}`
       : `<strong>${p.min ? 'Laine à prévoir : ' + (p.max > p.min ? `${long(p.min)} à ${long(p.max)}` : long(p.min)) : verdict(p, 0)}</strong>${pour.dire ? `<p>${esc(pour.dire)}</p>` : ''}`}</div>
     ${infos.length ? `<h3>Détails du patron</h3><dl class="fichel">${infos.map(([k, v]) => `<dt>${k}</dt><dd>${esc(v)}</dd>`).join('')}</dl>` : ''}

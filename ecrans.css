@@ -227,7 +227,11 @@ pre.journal{white-space:pre-wrap;overflow-wrap:anywhere;font:14px/1.5 ui-monospa
 #fAvis{margin:4px 0 0}
 .lgrille .stash,.ct .stash{color:var(--encre);font-weight:600}
 .numero{flex:none;width:20px;font:800 19px/1 var(--titre);font-variant-numeric:lining-nums;text-align:center}
-#fileListe{margin-top:12px}
+#fileListe,#catListe{margin-top:12px}
+#catNeuve{margin-top:12px}
+/* Au bout des catégories : pas un filtre, une porte */
+.filtres .gerer{border:var(--couture);background:none;color:var(--lien)}
+.sheet #pAttente .lbascule{margin-bottom:14px}
 
 /* ---------- Outils ---------- */
 .conv{display:grid;grid-template-columns:1fr auto 1fr;gap:10px;align-items:end}
