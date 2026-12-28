@@ -340,7 +340,7 @@ function details() {
 function fiche(l) {
   const sur = surRavelry(l, lireCache());
   const infos = [['Marque', l.marque || 'Non renseignée'], ['Métrage', U.enMetrage() ? l.grammes && U.densite(l) ? quantite(l) : 'Inconnu' : ''], ['Poids', l.grammes ? U.laine().dire(l.grammes) : ''], ['Pelotes', l.pelotes ? s(l.pelotes, 'pelote') : ''], ['Épaisseur', l.epaisseur], ['Couleur', l.famille], ['Bain', l.bain], ['Notes', l.notes], ['Ravelry', sur ? 'Présente sur ton compte' : 'Dans ton carnet seulement']].filter(x => x[1]);
-  feuille(`<div class="choisi">${vign(l)}${lignes(l)}</div><dl class="fichel">${infos.map(([k, v]) => `<dt>${k}</dt><dd>${esc(v)}</dd>`).join('')}</dl>
+  feuille(`<div class="choisi" data-photos>${image(l) ? `<button class="thumb lvign" aria-label="Voir la photo en plein écran">${dessin(l)}</button>` : vign(l)}${lignes(l)}</div><dl class="fichel">${infos.map(([k, v]) => `<dt>${k}</dt><dd>${esc(v)}</dd>`).join('')}</dl>
     ${R.pret ? '<button id="lPatrons" class="porte ouvre"><i class="ico aiguilles" aria-hidden="true"></i><span class="ct"><strong>Que tricoter avec cette laine ?</strong></span></button>' : ''}<div class="btns"><button id="lModif" class="big primary">Modifier</button>${!sur && l.ravelry.yarn && R.pret && R.connecte() ? '<button id="lEnvoi" class="big">Ajouter aussi sur Ravelry</button>' : ''}${sur && !l.ravelry.photo && (l.aPhoto || l.ravelry.photo === false && l.photo) && R.pret && R.connecte() ? '<button id="lEnvPh" class="big">Envoyer la photo sur Ravelry</button>' : ''}<button id="lSuppr" class="link">Supprimer</button></div>`);
   const voir = $('lModif').onclick = () => modifier(l);
   /* Marque manquante mais connue de Ravelry : on la complète, et la fiche ouverte se met à jour. */
