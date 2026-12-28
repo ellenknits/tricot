@@ -24,7 +24,7 @@ const [TYPE, ...RESTE] = patrons.FILTRES;
  * Avec le stash, chaque épaisseur a sa propre longueur disponible : une recherche par épaisseur, puis les réponses sont mêlées. */
 function creerListe(el, p, ici, depart, retient, loupe) {
   let choix = new Set(), ordre = CHOISI, reserve = [], gouts = null, appoint = null, liste = [], sources = [], total = 0, tour = 0, enCours = 0, lue = 0;   // `tour` : la réponse d'une recherche abandonnée est ignorée
-  el.innerHTML = `<div class="ranger collant pbarre">${loupe ? `<button id="${loupe}" class="big loupe" aria-label="Chercher un patron ou un créateur"><i class="trace i-loupe" aria-hidden="true"></i></button>` : ''}<button id="${p}Filtrer" class="big">Filtres</button><label>Ranger par <select id="${p}Ordre">${ORDRES.map(([v, n]) => `<option value="${v}">${n}</option>`).join('')}</select></label></div>
+  el.innerHTML = `<div class="ranger collant pbarre"><button id="${p}Filtrer" class="big">Filtres</button>${loupe ? `<button id="${loupe}" class="big loupe" aria-label="Chercher un patron ou un créateur"><i class="trace i-loupe" aria-hidden="true"></i></button>` : ''}<label>Ranger par <select id="${p}Ordre">${ORDRES.map(([v, n]) => `<option value="${v}">${n}</option>`).join('')}</select></label></div>
     <p id="${p}Compte" class="hint dcompte" aria-live="polite" hidden></p><ul id="${p}Patrons" class="lgrille ppatrons"></ul><div id="${p}Suite" role="status"></div>`;
   const [barre, compte, ul, bas] = el.children;
   const actifs = () => patrons.actifs(choix, depart().groupes) + (choix.has('stash') ? 1 : 0);
@@ -208,22 +208,14 @@ const groupes = [TYPE, EPAISSEUR, ...RESTE];
 const tous = creerListe($('dListe'), 'd', 'decouvrir', () => ({criteres: demande ? {query: demande} : {}, groupes}), true, 'dLoupe');
 const choisis = creerListe($('sListe'), 's', 'selection', () => ({criteres: {}, groupes, stash: true}));
 $('dLaines').onclick = () => { choisis.vierge(); montrer('Avec mes laines'); };
-/* La loupe ouvre la recherche à la place du haut de la page. Les filtres et le rangement restent dessous. */
-function ouvrirRecherche(oui) {
-  $('dRecherche').hidden = !oui; $('dLoupe').hidden = $('dHaut').hidden = $('dTitre').hidden = oui;
-  $('decouvrir-view').classList.toggle('cherche', oui); window.scrollTo(0, 0);
-}
-$('dLoupe').onclick = () => { ouvrirRecherche(true); $('dCherche').focus(); };   // dans le toucher, sinon l'iPhone n'ouvre pas le clavier
-$('dAnnuler').onclick = () => { $('dCherche').value = ''; ouvrirRecherche(false); chercherMots(); };
 /* La recherche part quand on arrête d'écrire. */
 function chercherMots() {
-  const q = $('dCherche').value.trim();
+  const q = recherche.texte();
   clearTimeout(minuteur); if (q === demande) return;
   demande = q;
   tous.chercher();
 }
-$('dCherche').oninput = () => { clearTimeout(minuteur); minuteur = setTimeout(chercherMots, $('dCherche').value.trim() ? 450 : 0); };
-$('dCherche').onkeydown = e => { if (e.key === 'Enter') { e.target.blur(); chercherMots(); } };   // referme le clavier
+const recherche = C.brancherRecherche($('decouvrir-view'), fini => { clearTimeout(minuteur); if (fini) chercherMots(); else minuteur = setTimeout(chercherMots, recherche.texte() ? 450 : 0); });
 
 /* ---------- Les photos du haut ---------- */
 let vues = {t: 0, laines: {cle: '', photos: []}}, enRoute = null, rate = {};
@@ -263,7 +255,7 @@ function majFavoris() {
 }
 function oublier() {
   G.oublier(); tous.arreter(); tous.vierge(); choisis.arreter(); clearTimeout(minuteur);
-  demande = $('dCherche').value = ''; ouvrirRecherche(false);
+  demande = ''; recherche.fermer();
   vues = {t: 0, laines: {cle: '', photos: []}}; try { localStorage.removeItem(CLE); } catch (e) {}
 }
 return {afficher, afficherSelection() { choisis.chercher(); }, majFavoris, oublier};

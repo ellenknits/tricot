@@ -91,16 +91,16 @@ window.Apparence = (() => {
 </main>
 
 <main id="favoris-view" hidden>
-  <section id="fMoment" class="box moment" aria-label="File d'attente" hidden>
+  <section id="fMoment" class="box moment cede" aria-label="File d'attente" hidden>
     <div class="mh"><h2><i class="ico aiguilles" aria-hidden="true"></i>File d'attente</h2><button class="link">Voir tout</button></div>
     <div id="fApercu" class="apercu"></div>
   </section>
   <section id="fPartie" class="partie" aria-labelledby="fTitre" hidden>
-  <div class="ptete"><h2 id="fTitre">Mes favoris</h2><button id="fGerer" class="link">Catégories</button></div>
-  <div id="fChoix" class="fchoix"><button id="fLoupe" class="floupe" aria-label="Chercher un patron"><i class="trace i-loupe" aria-hidden="true"></i></button><div id="fCats" class="filtres" role="group" aria-label="Catégories"></div></div>
-  <div id="fRecherche" class="fchoix" hidden><input id="fCherche" type="search" placeholder="Chercher dans tous mes favoris" aria-label="Chercher dans tous mes favoris" autocomplete="off" autocorrect="off" enterkeyhint="search"><button id="fAnnuler" class="link">Annuler</button></div>
+  <div class="ptete cede"><h2 id="fTitre">Mes favoris</h2><button id="fGerer" class="link">Catégories</button></div>
+  <div id="fCats" class="filtres cede" role="group" aria-label="Catégories"></div>
+  <div class="recherche"><input id="fCherche" type="search" placeholder="Patron ou créateur" aria-label="Chercher dans tous mes favoris" autocomplete="off" autocorrect="off" enterkeyhint="search"><button id="fAnnuler" class="link">Annuler</button></div>
   <p id="fAvis" class="hint" hidden></p>
-  <div class="ranger collant pbarre"><button id="fFiltrer" class="big">Filtres</button><label>Ranger par <select id="fTri"><option value="recent">ajout récent</option><option value="nom">nom</option><option value="de">créateur</option></select></label></div>
+  <div class="ranger collant pbarre"><button id="fFiltrer" class="big">Filtres</button><button id="fLoupe" class="big loupe" aria-label="Chercher un patron"><i class="trace i-loupe" aria-hidden="true"></i></button><label>Ranger par <select id="fTri"><option value="recent">plus récent</option><option value="nom">nom</option><option value="de">créateur</option></select></label></div>
   <p id="fCompte" class="hint" aria-live="polite"></p>
   <ul id="fListe" class="lgrille ppatrons"></ul>
   <p id="fRien" class="lvide" hidden></p>
@@ -110,15 +110,15 @@ window.Apparence = (() => {
 </main>
 
 <main id="decouvrir-view" hidden>
-  <div id="dRecherche" class="fchoix dcherche" hidden><input id="dCherche" type="search" placeholder="Patron ou créateur" aria-label="Chercher un patron ou un créateur" autocomplete="off" autocorrect="off" enterkeyhint="search"><button id="dAnnuler" class="link">Annuler</button></div>
-  <div id="dHaut">
+  <div id="dHaut" class="cede">
     <section id="dLaines" class="box moment" aria-label="Avec mes laines" hidden>
       <div class="mh"><h2><i class="ico yarn" aria-hidden="true"></i>Avec mes laines</h2><button class="link">Voir tout</button></div>
       <div id="dApercu" class="apercu"></div>
     </section>
   </div>
   <section class="partie" aria-labelledby="dTitre">
-    <h2 id="dTitre">Tous les patrons</h2>
+    <div class="recherche"><input id="dCherche" type="search" placeholder="Patron ou créateur" aria-label="Chercher un patron ou un créateur" autocomplete="off" autocorrect="off" enterkeyhint="search"><button id="dAnnuler" class="link">Annuler</button></div>
+    <h2 id="dTitre" class="cede">Tous les patrons</h2>
     <div id="dListe"></div>
   </section>
 </main>
@@ -148,7 +148,7 @@ window.Apparence = (() => {
   <h2 id="mesLaines">Mes laines</h2>
   <div class="outils"><input id="lCherche" type="search" placeholder="Chercher une laine" aria-label="Chercher dans mes laines" autocomplete="off" autocorrect="off"><button id="lAjouter">+ Ajouter</button></div>
   <div id="lFiltres" class="filtres" role="group" aria-label="Filtrer par couleur"></div>
-  <div id="lRanger" class="ranger"><span id="lCompte" aria-live="polite"></span><label>Ranger par <select id="lTri"><option value="famille">couleur</option><option value="marque">marque</option><option value="poids">poids</option><option value="recent">ajout récent</option></select></label></div>
+  <div id="lRanger" class="ranger"><span id="lCompte" aria-live="polite"></span><label>Ranger par <select id="lTri"><option value="famille">couleur</option><option value="marque">marque</option><option value="poids">poids</option><option value="recent">plus récent</option></select></label></div>
   <div id="stock"></div>
   </section>
 </main>

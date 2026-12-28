@@ -293,6 +293,18 @@ main{position:relative;max-width:720px;margin:0 auto;padding:16px 16px calc(88px
 /* Safari encadre une liste même touchée au doigt : le contour ne sert qu'au clavier (voir composants.js). */
 .ranger select.au-doigt{outline:0}
 
+/* « Filtres », la loupe, puis le rangement à droite */
+.pbarre .big{flex:none;width:auto;min-height:var(--touche);padding:0 14px}
+.pbarre .loupe{width:var(--touche);padding:0}
+.ranger.pbarre{gap:8px}
+.pbarre label{margin-left:auto}
+/* Recherche ouverte (brancherRecherche) : le champ prend la place de ce qui « cède », au-dessus de la liste */
+.recherche{display:none;align-items:center;gap:8px}
+.recherche input{flex:1;min-width:0;min-height:var(--touche);margin:0;padding:0 12px;border:var(--bord);border-radius:var(--r);background:var(--carte);color:var(--encre);font:inherit;-webkit-appearance:none;appearance:none}
+.cherche .recherche{display:flex}
+.cherche :is(.cede,.loupe){display:none}
+.cherche .partie{margin-top:0;padding-top:0;border-top:0}
+
 /* ---------- Onglets dans une page ---------- */
 .tabs{display:flex;gap:4px;margin:14px 0 12px;padding:3px;border:var(--bord);border-radius:var(--r);background:var(--carte)}
 .tab{flex:1;position:relative;isolation:isolate;min-height:38px;padding:4px;font-size:15px;font-weight:600;color:var(--encre-douce)}

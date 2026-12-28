@@ -367,6 +367,18 @@ const filtres = (t, actif) => t.map(f => `<button data-v="${esc(f.v)}" aria-pres
 function brancherFiltres(el, choisir) {
   el.onclick = e => { const b = e.target.closest('[data-v]'); if (!b) return; const x = el.scrollLeft; M.derouler(choisir(b.dataset.v)); el.scrollLeft = x; };
 }
+/* La recherche dans une longue liste : une loupe à droite de « Filtres ». Ouverte, le champ prend la place de ce qui est au-dessus de la liste (classe « cede ») ;
+ * les filtres et le rangement restent dessous. `vue` : l'écran, avec un bouton .loupe et une ligne .recherche. `change(fini)` : le texte a changé ; fini : c'est la touche « Rechercher ». */
+function brancherRecherche(vue, change) {
+  const champ = vue.querySelector('.recherche input');
+  const montrer = oui => { vue.classList.toggle('cherche', oui); window.scrollTo(0, 0); };
+  const fermer = () => { champ.value = ''; montrer(false); };
+  vue.querySelector('.loupe').onclick = () => { montrer(true); change(); champ.focus(); };   // dans le toucher, sinon l'iPhone n'ouvre pas le clavier
+  vue.querySelector('.recherche button').onclick = () => { fermer(); change(true); };
+  champ.oninput = () => change();
+  champ.onkeydown = e => { if (e.key === 'Enter') { champ.blur(); change(true); } };   // referme le clavier, garde les résultats
+  return {ouverte: () => vue.classList.contains('cherche'), texte: () => champ.value.trim(), fermer};
+}
 /* La recherche ou le rangement reste en haut pendant le défilement : la barre ne prend un fond qu'une fois collée. */
 function coller() {
   document.querySelectorAll('.outils,.collant').forEach(o => {
@@ -545,5 +557,5 @@ function gestes({page, rafraichir}) {
 }
 
 return {$, esc, mot, toast, attente, poser, ask, cancelBtn, feuille, fermerFeuille, fermer, ouvrirSite, hauteurPage: () => document.body.style.position === 'fixed' ? pageY : window.scrollY,
-  voirPhotos, fermerPhotos, PELOTE, icone, vignette, texteCarte, carte, carteGlissante, actions, valeur, pastille, unSeul, brancherUnSeul, molette, brancherMolette, filtres, brancherFiltres, choix, ligneChoix, ligneCase, titreGroupe, cocherTout, chiffres, barres, bilans, colonnes, courbe, parts, reordonner, gestes};
+  voirPhotos, fermerPhotos, PELOTE, icone, vignette, texteCarte, carte, carteGlissante, actions, valeur, pastille, unSeul, brancherUnSeul, molette, brancherMolette, filtres, brancherFiltres, brancherRecherche, choix, ligneChoix, ligneCase, titreGroupe, cocherTout, chiffres, barres, bilans, colonnes, courbe, parts, reordonner, gestes};
 })();

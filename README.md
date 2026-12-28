@@ -46,6 +46,7 @@ Lien : https://ellenknits.github.io/tricot/
 - Une feuille, comme une page, ne défile que de haut en bas : `overflow:hidden auto`, jamais `overflow:auto`.
   Seule une rangée faite pour glisser (les photos d'un patron, les filtres) bouge de gauche à droite, avec son propre `overflow-x:auto`.
 - Une photo qui se touche s'ouvre en plein écran : la mettre dans un `<button>`, sous un élément marqué `data-photos`. Les photos du même groupe se suivent en glissant.
+- Une longue liste se cherche avec une loupe à droite de « Filtres » : un bouton `.loupe` dans la barre `.pbarre`, une ligne `.recherche`, la classe `cede` sur ce qui laisse sa place au champ, et `Composants.brancherRecherche`.
 - `ecrans.css` : ce qui n'appartient qu'à un seul écran.
 - `mouvement.css` : quatre réponses au toucher, pas une de plus : s'enfonce, se tasse, pâlit, se colore.
 - Ajouter une page : un `<main id="…" class="page" hidden>` dans `index.html` et une ligne dans `PAGES` (`app.js`).
