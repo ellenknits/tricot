@@ -24,7 +24,7 @@ const [TYPE, ...RESTE] = patrons.FILTRES;
  * el : où la dessiner ; p : préfixe des identifiants ; depart() : {criteres, groupes, stash} au moment de chercher. stash : seulement ce qui se tricote avec le stash.
  * Avec le stash, chaque épaisseur a sa propre longueur disponible : une recherche par épaisseur, puis les réponses sont mêlées. */
 function creerListe(el, p, ici, depart, retient) {
-  let choix = new Set(), ordre = CHOISI, reserve = [], gouts = null, liste = [], sources = [], total = 0, tour = 0, enCours = 0, lue = 0;   // `tour` : la réponse d'une recherche abandonnée est ignorée
+  let choix = new Set(), ordre = CHOISI, reserve = [], gouts = null, appoint = null, liste = [], sources = [], total = 0, tour = 0, enCours = 0, lue = 0;   // `tour` : la réponse d'une recherche abandonnée est ignorée
   el.innerHTML = `<div class="ranger collant pbarre"><button id="${p}Filtrer" class="big">Filtres</button><label>Ranger par <select id="${p}Ordre">${ORDRES.map(([v, n]) => `<option value="${v}">${n}</option>`).join('')}</select></label></div>
     <p id="${p}Compte" class="hint dcompte" aria-live="polite" hidden></p><ul id="${p}Patrons" class="lgrille ppatrons"></ul><div id="${p}Suite" role="status"></div>`;
   const [barre, compte, ul, bas] = el.children;
@@ -35,25 +35,27 @@ function creerListe(el, p, ici, depart, retient) {
     const voulues = base.weight ? base.weight.split('|') : null;
     return favoris.stashParEpaisseur().map(s => ({metres: s.metres, criteres: {...base, weight: E.poids(s.ep)}})).filter(s => !voulues || voulues.includes(s.criteres.weight.split('|')[0]));
   }
-  /* Les recherches de gouts.js. Ce qu'on a déjà choisi ou tricoté n'est pas proposé, sauf si on cherche un nom. */
-  async function selonGouts() {
+  /* Les recherches de gouts.js. Ce qu'on a déjà choisi ou tricoté n'est pas proposé, sauf si on cherche un nom.
+   * La liste sans filtre de l'onglet est conservée d'une visite à l'autre (`gouts.garde`). */
+  async function selonGouts(neuve) {
     const {criteres, groupes, stash} = depart(), base = {...criteres, ...patrons.criteresDe(choix, groupes)}, mots = !!base.query, voulues = base.weight ? base.weight.split('|') : null;
-    const c = await favoris.connus(), L = stash || choix.has('stash') ? favoris.stashParEpaisseur().filter(s => !voulues || voulues.includes(E.poids(s.ep).split('|')[0])) : null;
-    gouts = {...G.lire(c, patrons.TYPES), deja: mots ? new Set() : c.deja, lots: [], mots};
-    return G.sources(gouts, base, L, mots);
+    const garde = !!retient && !Object.keys(base).length && !choix.has('stash'), retenue = garde && !neuve ? G.listeRetenue(R.pseudo()) : null;
+    const c = await favoris.connus(!retenue), L = stash || choix.has('stash') ? favoris.stashParEpaisseur().filter(s => !voulues || voulues.includes(E.poids(s.ep).split('|')[0])) : null;
+    const g = {...G.lire(c, patrons.TYPES), deja: mots ? new Set() : c.deja, lots: [], brut: [], mots, garde, t: Date.now(), retenue};
+    return [g, G.sources(g, base, L, mots)];
   }
-  const fini = () => !reserve.length && sources.every(s => s.fini);
-  async function chercher() {
+  const fini = () => !reserve.length && !(gouts && gouts.brut.length) && sources.every(s => s.fini);
+  async function chercher(neuve) {
     const n = ++tour, a = actifs();
-    liste = []; reserve = []; gouts = null; total = 0; lue = Date.now();
+    liste = []; reserve = []; gouts = appoint = null; total = 0; lue = Date.now();
     $(p + 'Ordre').value = ordre; $(p + 'Filtrer').textContent = 'Filtres' + (a ? ` (${a})` : '');
     guetteur.disconnect(); compte.hidden = true; ul.innerHTML = '';
     bas.innerHTML = C.attente(6, 'Recherche des patrons');
     try {
-      const S = ordre === 'gouts' ? await selonGouts() : recherches(choix);
+      const [g, S] = ordre === 'gouts' ? await selonGouts(neuve === true) : [null, recherches(choix)];
       if (n !== tour) return;
-      sources = S.map(s => ({...s, page: 0, fini: false}));
-      await suite(n);
+      gouts = g; sources = S.map(s => ({...s, page: 0, fini: false}));
+      if (g && g.retenue) reprendre(n); else await suite(n);
     } catch (e) { if (n === tour) erreur(e); }
   }
   async function suite(n = tour) {
@@ -73,31 +75,87 @@ function creerListe(el, p, ici, depart, retient) {
       liste.push(...neufs); ajouter(neufs);
     } finally { if (enCours === n) enCours = 0; }
   }
-  /* La réserve : les patrons reçus, pas encore montrés. On la remplit avant qu'elle soit trop courte pour bien choisir. */
-  async function suiteGouts(n) {
-    if (reserve.length < 3 * G.LOT) {
-      const L = sources.filter(s => !s.fini), recus = new Set([...gouts.lots, ...reserve].map(x => x.p.id));
-      const reponses = await Promise.all(L.map(s => R.patrons(s.metres, s.criteres, s.page + 1, s.taille).catch(e => { if (e.code !== 'http' || s.large) throw e; return null; })));   // une recherche refusée : les autres suffisent
-      if (n !== tour) return;
-      reponses.forEach((r, i) => {
-        const s = L[i];
-        if (!r) { s.fini = true; return; }
-        if (s.large && !s.page) total += r.total;
-        s.page++; s.fini = s.page >= r.pages || !r.recus;
-        r.liste.forEach(p => {
-          if (recus.has(p.id) || gouts.deja.has(p.id) || (s.metres != null && p.min > s.metres)) return;
-          recus.add(p.id); reserve.push({p, large: !!s.large});
-        });
+  /* ---------- Selon mes goûts ----------
+   * gouts.brut : ce que les recherches ont trouvé, sans fiche ; reserve : les patrons avec leur fiche, pas encore montrés. */
+  const note = () => { G.noter(reserve, gouts, p => !!favoris.laineFaisable(p)); };
+  async function chercherSources(n) {
+    const g = gouts, L = sources.filter(s => !s.fini);
+    const reponses = await Promise.all(L.map(s => R.patrons(s.metres, s.criteres, s.page + 1, s.taille, true).catch(e => { if (e.code !== 'http' || s.large) throw e; return null; })));   // une recherche refusée : les autres suffisent
+    if (n !== tour) return;
+    const connus = new Set([...g.lots, ...reserve].map(x => x.p.id)), bruts = new Map(g.brut.map(x => [x.p.id, x]));
+    reponses.forEach((r, i) => {
+      const s = L[i];
+      if (!r) { s.fini = true; return; }
+      if (s.large && !s.page) total += r.total;
+      s.page++; s.fini = s.page >= r.pages || !r.recus;
+      r.liste.forEach((p, rang) => {
+        if (connus.has(p.id) || g.deja.has(p.id)) return;
+        const x = bruts.get(p.id) || {p, rang, metres: s.metres};
+        if (s.large) x.large = true; else if (s.type && !x.type) Object.assign(x, {type: s.type, ep: s.ep});
+        if (!bruts.has(p.id)) { bruts.set(p.id, x); g.brut.push(x); }
       });
-      if (!gouts.mots) G.noter(reserve, gouts, p => !!favoris.laineFaisable(p));
+    });
+  }
+  /* Met au moins `voulu` patrons dans la réserve, si Ravelry en a. */
+  async function remplir(n, voulu) {
+    const g = gouts;
+    while (n === tour && reserve.length < voulu && (g.brut.length || sources.some(s => !s.fini))) {
+      if (g.brut.length < G.LOT && sources.some(s => !s.fini)) { await chercherSources(n); if (n !== tour) return; }
+      const L = G.prendre(g.brut, g), moitie = Math.ceil(L.length / 2);
+      try {
+        const F = Object.assign({}, ...await Promise.all([L.slice(0, moitie), L.slice(moitie)].filter(x => x.length).map(x => R.fichesPatrons(x.map(y => y.p.id)).catch(e => { if (e.code !== 'http') throw e; return {}; }))));
+        if (n !== tour) return;
+        L.forEach(x => {
+          const f = F[x.p.id], p = f ? {...f, nom: x.p.nom || f.nom, de: x.p.de || f.de, photo: x.p.photo || f.photo} : {...x.p, types: x.type ? [x.type] : [], epaisseur: x.ep || ''};
+          if (!(x.metres != null && p.min > x.metres)) reserve.push({p, large: !!x.large});
+        });
+      } catch (e) { if (n === tour) g.brut.push(...L); throw e; }
     }
-    const lot = gouts.mots ? reserve.splice(0, G.LOT) : G.choisir(reserve, gouts.lots), neufs = lot.map(x => x.p);   // un nom cherché : l'ordre de Ravelry
-    gouts.lots.push(...lot); liste.push(...neufs);
-    if (!gouts.mots) G.montre(neufs.map(p => p.id));
-    ajouter(neufs);
+    if (n === tour) note();
+  }
+  /* Prépare la suite pendant qu'on regarde : le lot suivant et la prochaine visite n'attendent plus. */
+  function avancer(n, renouveler) {
+    const travail = (async () => { if (renouveler) { await chercherSources(n); if (n === tour) gouts.t = Date.now(); } await remplir(n, renouveler ? reserve.length + 1 : 2 * G.LOT); if (n === tour) retenir(); })();
+    appoint = travail.catch(() => {}).then(() => { if (n === tour) appoint = null; });
+  }
+  function retenir() {
+    if (!gouts.garde) return;
+    const x = L => L.map(({p, large}) => ({p, large}));
+    G.retenirListe({user: R.pseudo(), t: gouts.t, premiers: x(gouts.lots.slice(0, 2 * G.LOT)), reserve: x(reserve.slice(0, 60)), brut: gouts.brut.slice(0, 120)});
+  }
+  function montrerLot(lot) {
+    const neufs = lot.map(x => x.p);
+    gouts.lots.push(...lot); liste.push(...neufs); G.montre(neufs.map(p => p.id)); ajouter(neufs);
+  }
+  /* La liste de la dernière visite. Le même jour, elle revient telle quelle ; ensuite elle est mêlée à nouveau, et de nouvelles recherches partent derrière. */
+  function reprendre(n) {
+    const l = gouts.retenue, libre = L => L.filter(x => !gouts.deja.has(x.p.id));
+    gouts.retenue = null; gouts.t = l.t; reserve = libre(l.reserve);
+    if (l.vieille) reserve.push(...libre(l.premiers)); else gouts.brut = libre(l.brut);
+    note();
+    const lot = l.vieille ? G.choisir(reserve, []) : libre(l.premiers);
+    if (!lot.length) return suite(n);
+    lot.forEach(x => { x.type = G.typeDe(x.p, patrons.TYPES); });
+    montrerLot(lot); avancer(n, l.vieille);
+  }
+  async function suiteGouts(n) {
+    if (appoint) await appoint;
+    if (n !== tour) return;
+    if (gouts.mots) {   // un nom cherché : la recherche large seulement, dans l'ordre de Ravelry
+      const s = sources.find(x => !x.fini), r = await R.patrons(s.metres, s.criteres, s.page + 1, G.LOT);
+      if (n !== tour) return;
+      if (!s.page) total += r.total;
+      s.page++; s.fini = s.page >= r.pages || !r.recus;
+      const deja = new Set(liste.map(p => p.id)), neufs = r.liste.filter(p => !deja.has(p.id) && !(s.metres != null && p.min > s.metres));
+      liste.push(...neufs); return ajouter(neufs);
+    }
+    await remplir(n, G.LOT);
+    if (n !== tour) return;
+    montrerLot(G.choisir(reserve, gouts.lots)); retenir(); avancer(n);
   }
   function ajouter(neufs) {
-    compte.hidden = !total; compte.textContent = `${nb(total)} ${mot(total, 'patron')}`;
+    compte.hidden = !total || !!gouts && !gouts.mots && !actifs();   // selon mes goûts, le nombre de patrons de Ravelry ne dit rien
+    compte.textContent = `${nb(total)} ${mot(total, 'patron')}`;
     ul.insertAdjacentHTML('beforeend', neufs.map(carte).join(''));
     bas.innerHTML = !fini() ? C.attente(2, 'La suite arrive') : liste.length ? '' : '<p class="lvide">Aucun patron ne correspond.</p>';
     guetteur.disconnect(); if (!fini()) guetteur.observe(bas);   // encore visible : la page suivante part aussitôt
@@ -136,7 +194,7 @@ function creerListe(el, p, ici, depart, retient) {
     if (!x) return;
     if (c) favoris.basculerFavori(x, c.querySelector('.trace')); else { G.ouvert(x.id); favoris.montrerPatron(x); }
   };
-  return {chercher, vieille: () => Date.now() - lue > FRAIS, arreter() { tour++; guetteur.disconnect(); lue = 0; liste = []; reserve = []; ul.innerHTML = bas.innerHTML = ''; compte.hidden = true; }, vierge(o = CHOISI) { choix = new Set(); ordre = o; }};
+  return {chercher, vieille: () => Date.now() - lue > FRAIS, arreter() { tour++; guetteur.disconnect(); lue = 0; liste = []; reserve = []; gouts = appoint = null; ul.innerHTML = bas.innerHTML = ''; compte.hidden = true; }, vierge(o = CHOISI) { choix = new Set(); ordre = o; }};
 }
 /* Le « # » dit à sw.js de ne pas conserver ces photos : on en voit défiler beaucoup, on en choisit peu. */
 const photo = (src, passage) => src ? `<img src="${esc(src)}${passage ? '#passage' : ''}" alt=""${passage ? ' loading="lazy"' : ''} decoding="async">` : '<i class="ico yarn" aria-hidden="true"></i>';
@@ -203,7 +261,7 @@ async function afficher(force) {
   await favoris.preparer();
   if (!visible('decouvrir')) return;
   actualiserHaut(force); dessinerHaut();
-  if (force) await tous.chercher(); else if (tous.vieille()) tous.chercher();
+  if (force) await tous.chercher(true); else if (tous.vieille()) tous.chercher();
 }
 /* Le stash a peut-être changé (favoris.js, qui met les cœurs à jour lui-même). */
 function majFavoris() {

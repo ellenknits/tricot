@@ -64,7 +64,7 @@
   --a-jour:#cdeccb;          /* pastille « tout est sauvegardé » */
 
   /* Projets : fond des vignettes sans photo */
-  --vignette:light-dark(#ffe6d2,#7a4630);--vignette-bleue:light-dark(#cfe4fa,#38537c);
+  --vignette:light-dark(#ffe6d2,#7a4630);--vignette-bleue:light-dark(#cfe4fa,#38537c);--reflet:light-dark(#fffaf6,#a8674c);
 
   /* Scotch : en alternance dans la liste des projets ; sur un carré de couleur (Outils), la couleur du carré en plus soutenu */
   --scotch-1:rgba(255,236,150,.93);

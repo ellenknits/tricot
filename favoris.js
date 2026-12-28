@@ -462,12 +462,13 @@ const stashParEpaisseur = () => [...laines.reduce((m, l) => m.set(l.ep, Math.max
 /* Les patrons des projets du carnet, par leur numéro chez Ravelry. */
 const tricotes = async () => (await S.listProjets()).map(p => +(p.patron || {}).id).filter(Boolean);
 /* Ce qu'on aime, pour gouts.js : les favoris, le plus récent d'abord, et les patrons de la file ou déjà tricotés. deja : tous leurs numéros. */
-async function connus() {
+/* attendre : false quand on a déjà de quoi montrer. */
+async function connus(attendre = true) {
   relire();
   if (!d) await actualiser();
   if (!d) { if (echec && echec.code !== 'http') throw echec; return {favoris: [], forts: [], deja: new Set()}; }
   const ids = [...new Set([...d.file.map(x => x.patron).filter(Boolean), ...await tricotes()])];
-  if (lecture && [...d.favoris.map(p => p.id), ...ids].some(id => !(id in d.fiches) || ancienne(d.fiches[id]))) await lecture;   // sans les fiches, on ne connaît ni les types ni les caractéristiques
+  if (attendre && lecture && [...d.favoris.map(p => p.id), ...ids].some(id => !(id in d.fiches) || ancienne(d.fiches[id]))) await lecture;   // sans les fiches, on ne connaît ni les types ni les caractéristiques
   return {favoris: patrons(), forts: ids.map(id => d.fiches[id]).filter(Boolean), deja: new Set([...d.favoris.map(p => p.id), ...ids])};
 }
 const estFavori = id => d ? !!leFavori(id) : null;   // null : on ne sait pas encore

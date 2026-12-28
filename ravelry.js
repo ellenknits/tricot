@@ -438,10 +438,11 @@ window.Ravelry = {
   async patrons(metres, criteres, page, parPage, compter) {
     const r = await appel('/patterns/search.json?' + new URLSearchParams({craft: 'knitting', photo: 'yes', ...(metres == null ? {} : {yardage: '1|' + Math.max(1, Math.floor(metres / .9144))}), ...criteres, page, page_size: parPage}));
     const recus = r.patterns || [], pg = r.paginator || {}, total = pg.results == null ? recus.length : +pg.results;
-    if (compter) return {total, liste: recus.map(p => patronRav(p))};
+    const pages = +pg.page_count || +pg.last_page || 1;
+    if (compter) return {total, recus: recus.length, pages, liste: recus.map(p => patronRav(p))};
     /* La recherche ne donne que le nom et la photo : le reste est dans les fiches. Sans elles, la liste reste utile. */
     const f = recus.length ? await appel('/patterns.json?ids=' + recus.map(p => +p.id).join('+')).then(x => x.patterns || {}, e => { if (e.code !== 'http') throw e; return {}; }) : {};
-    return {total, recus: recus.length, pages: +pg.page_count || +pg.last_page || 1, liste: recus.map(p => patronRav(p, f[p.id]))};
+    return {total, recus: recus.length, pages, liste: recus.map(p => patronRav(p, f[p.id]))};
   },
   /* ---------- Favoris et file d'attente ----------
    * Rend {favoris: [{id, favori, nom, de, photo, cats, mots, commentaire…}], cats: [{id, nom, groupe, flou, autres}], file: [{id, patron, nom, photo, infos}], illisibles}.

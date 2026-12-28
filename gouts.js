@@ -3,8 +3,9 @@
  * decouvrir.js demande les patrons ; favoris.js donne ce qu'on aime (`connus`).
  *
  * 1. lire(connus) : les goûts, d'après les favoris, la file d'attente et les patrons déjà tricotés.
- * 2. sources(gouts, …) : les recherches à faire. Leurs réponses réunies donnent 200 à 300 patrons.
+ * 2. sources(gouts, …) : les recherches à faire. Leurs réponses, légères, donnent environ 200 patrons ; prendre(…) choisit les plus prometteurs, et on ne demande que leurs fiches.
  * 3. noter(…) puis choisir(…) : les plus proches des goûts d'abord, en variant, avec un patron sur cinq qui surprend.
+ *    La liste est conservée sur le téléphone (localStorage « tricot-gouts-liste ») : la fois d'après, elle s'affiche tout de suite et se renouvelle derrière.
  * 4. montre(id), ouvert(id) : un patron montré plusieurs jours sans être ouvert laisse sa place.
  *
  * localStorage « tricot-gouts » : {ordre, vus: {id: [jours où il a été montré, dernier jour]}}   0 jour : il a été ouvert, il n'est plus compté.
@@ -18,7 +19,7 @@ const MOITIE = 100;                   // un favori compte moitié moins tous les
 const RESTE = .3;                     // … sans descendre sous 30 %
 const POIDS = {type: .2, epaisseur: .1, couple: .2, auteur: .15, attributs: .35, avis: .15, stash: .06, vu: .1};
 const SURPRISE = 5, PAR_PERSONNE = 2, LOT = 20;   // un sur cinq ; deux patrons au plus par personne dans un lot
-const MAX_VUS = 1500;
+const MAX_VUS = 1500, FICHES = 48, CLE_LISTE = 'tricot-gouts-liste', JOURNEE = 86400000;   // FICHES : combien on en demande à la fois
 
 /* ---------- La mémoire ---------- */
 let m = {ordre: '', vus: {}};
@@ -64,10 +65,29 @@ function sources(g, base, stash, mots) {
   const permis = (critere, valeur) => !base[critere] || valeur.split('|').some(v => base[critere].split('|').includes(v));
   const couples = [...g.couple].sort((a, b) => b[1] - a[1]).map(([k]) => { const i = k.indexOf(' '); return {type: k.slice(0, i), ep: k.slice(i + 1)}; })
     .filter(c => permis('pc', c.type) && permis('weight', E.poids(c.ep)) && (!stash || stash.some(s => s.ep === c.ep)));
-  const couple = (c, sort, taille) => ({metres: stash ? stash.find(s => s.ep === c.ep).metres : null, taille, criteres: {...base, pc: c.type, weight: E.poids(c.ep), sort}});
-  L.push(...couples.slice(0, 5).map(c => couple(c, 'recently-popular', 25)), ...couples.slice(0, 3).map(c => couple(c, 'date', 12)));
-  if (!stash) L.push(...premiers(g.auteur, 3).map(a => ({metres: null, taille: 12, criteres: {...base, 'designer-link': a, sort: 'date'}})));
+  const couple = (c, sort, taille) => ({type: c.type, ep: c.ep, metres: stash ? stash.find(s => s.ep === c.ep).metres : null, taille, criteres: {...base, pc: c.type, weight: E.poids(c.ep), sort}});
+  L.push(...couples.slice(0, 5).map(c => couple(c, 'recently-popular', 25)), ...couples.slice(0, 2).map(c => couple(c, 'date', 12)));
+  if (!stash) L.push(...premiers(g.auteur, 2).map(a => ({metres: null, taille: 12, criteres: {...base, 'designer-link': a, sort: 'date'}})));
   return L;
+}
+
+/* ---------- Les plus prometteurs ----------
+ * brut : [{p, large, type, ep, rang}], d'après les recherches seules. En retire et rend FICHES patrons : un sur quatre vient de la recherche large, pour les surprises. */
+function prendre(brut, g) {
+  const n = x => part(g.couple, x.type + ' ' + x.ep) + part(g.auteur, x.p.auteur) * .5 - x.rang * .02 - POIDS.vu * 2 * lasse(x.p.id);
+  const large = brut.filter(x => x.large).sort((a, b) => (a.rang + 9 * lasse(a.p.id)) - (b.rang + 9 * lasse(b.p.id))).slice(0, FICHES / 4), reste = brut.filter(x => !large.includes(x)).sort((a, b) => n(b) - n(a));
+  const L = [...large, ...reste.slice(0, FICHES - large.length)], pris = new Set(L);
+  brut.splice(0, brut.length, ...brut.filter(x => !pris.has(x)));
+  return L;
+}
+
+/* ---------- La liste conservée ----------
+ * {user, t, premiers: les premiers montrés, reserve, brut}. t : le jour des recherches. Plus de place : on s'en passe. */
+function retenirListe(l) { try { localStorage.setItem(CLE_LISTE, JSON.stringify(l)); } catch (e) { oublierListe(); } }
+function oublierListe() { try { localStorage.removeItem(CLE_LISTE); } catch (e) {} }
+function listeRetenue(user) {
+  try { const l = JSON.parse(localStorage.getItem(CLE_LISTE)); if (l && l.user === user && l.premiers.length) return {...l, vieille: Date.now() - l.t > JOURNEE}; } catch (e) {}
+  return null;
 }
 
 /* ---------- La note ---------- */
@@ -108,5 +128,5 @@ function choisir(reserve, deja) {
   }
   return lot;
 }
-return {lire, sources, noter, choisir, montre, ouvert, LOT, ordre: () => m.ordre, retenirOrdre(o) { m.ordre = o; conserver(); }, oublier() { m = {ordre: '', vus: {}}; try { localStorage.removeItem(CLE); } catch (e) {} }};
+return {typeDe, lire, sources, prendre, retenirListe, listeRetenue, noter, choisir, montre, ouvert, LOT, ordre: () => m.ordre, retenirOrdre(o) { m.ordre = o; conserver(); }, oublier() { oublierListe(); m = {ordre: '', vus: {}}; try { localStorage.removeItem(CLE); } catch (e) {} }};
 })();
