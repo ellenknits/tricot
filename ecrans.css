@@ -176,7 +176,7 @@ pre.journal{white-space:pre-wrap;overflow-wrap:anywhere;font:14px/1.5 ui-monospa
 .porte .ico{flex:none;width:32px;height:32px}
 .pdepart{font-size:15px;line-height:1.4;color:var(--encre-douce);text-wrap:pretty}
 .pdepart strong{font-weight:700;color:var(--encre)}
-.pbarre.collant{margin:2px -16px 6px}
+.pbarre.collant{margin:calc(12px - var(--haut)) -16px 6px}
 .pbarre .big{flex:none;width:auto;min-height:var(--touche);padding:0 18px}
 .ppatrons{grid-template-columns:repeat(2,minmax(0,1fr));gap:20px 14px}
 .ppatrons .li{font-size:14px}

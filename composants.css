@@ -252,12 +252,16 @@ main{position:relative;max-width:720px;margin:0 auto;padding:16px 16px calc(88px
 .courbe b{display:block;white-space:nowrap}
 
 /* ---------- Recherche, filtres, rangement ---------- */
-:is(.outils,.ranger.collant){position:sticky;top:var(--safe-t);z-index:3;display:flex;gap:10px;margin:0 -16px;padding:10px 16px 8px}
+/* iOS floute ce qui est juste sous l'heure, et les boutons n'y répondaient plus au doigt (iPhone de Camille, 28/12) : la barre part du haut de l'écran, comme le bandeau d'une page, et ses
+   boutons s'arrêtent 24 px sous l'heure. La marge négative rattrape cette hauteur ; tant que la barre n'est pas collée, elle laisse passer les touchers. */
+:is(.outils,.ranger.collant){--haut:calc(var(--safe-t) + 24px);position:sticky;top:0;z-index:5;display:flex;gap:10px;margin:calc(10px - var(--haut)) -16px 0;padding:var(--haut) 16px 8px}
+:is(.outils,.ranger.collant):not(.colle){pointer-events:none}
+:is(.outils,.ranger.collant)>*{pointer-events:auto}
 /* Collée en haut pendant le défilement (composants.js) : elle cache ce qui passe dessous. `.ranger.collant` : la même barre, avec un rangement. */
-:is(.outils,.collant).colle{background:var(--degrade) no-repeat 0 calc(-1*var(--safe-t))/100% 320px var(--bandeau);border-bottom:var(--filet)}
+:is(.outils,.collant).colle{background:var(--degrade) no-repeat 0 0/100% 320px var(--bandeau);border-bottom:var(--filet)}
 .page .outils.colle{background-position:0 calc(-60px - var(--safe-t))}
-:not(.page)>.outils:first-child{margin-top:-10px}
-.page .outils{top:calc(var(--safe-t) + 60px)}   /* le bandeau d'une page reste en haut : la recherche se cale dessous */
+:not(.page)>.outils:first-child{margin-top:calc(-1*var(--haut))}
+.page .outils{top:calc(var(--safe-t) + 60px);z-index:3;margin-top:0;padding-top:10px}   /* le bandeau d'une page reste en haut : la recherche se cale dessous */
 .outils input{flex:1;font:inherit;min-height:var(--bouton);padding:0 12px;border:var(--bord);border-radius:var(--r);background:var(--carte);color:var(--encre);-webkit-appearance:none;appearance:none}
 .outils button{min-height:var(--bouton);padding:0 16px;font-weight:700;border:var(--bord);border-radius:var(--r);box-shadow:var(--ombre);background:var(--agir);color:var(--sur-vif)}
 .outils input[hidden]+button{flex:1}
