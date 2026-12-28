@@ -1,9 +1,10 @@
 /*
- * L'onglet Patrons : la file d'attente et les favoris de Ravelry, par catégorie. Pour l'instant on lit seulement : rien n'est modifié sur Ravelry.
+ * L'onglet Patrons : la file d'attente et les favoris de Ravelry, par catégorie. Depuis la fiche d'un patron, on l'ajoute aux favoris, on le retire, on change ses catégories.
  * app.js crée l'écran avec window.creerFavoris(outils) ; le réseau passe par ravelry.js ; la fiche d'un patron est celle de patrons.js.
  *
  * Tout est recopié sur le téléphone (localStorage « tricot-favoris ») pour s'ouvrir tout de suite et sans réseau :
- *   {user, t, favoris: [patron + {favori, cats}], cats: [{id, nom}], file: [{id, patron, nom, photo}], fiches: {id: patron}, sansFile, illisibles}
+ *   {forme, user, t, arelire, favoris: [patron + {favori, cats, mots, commentaire}], cats: [{id, nom, groupe, flou}], file: [{id, patron, nom, photo}], fiches: {id: patron}, sansFile, illisibles}
+ *   arelire : le carnet a été fermé avant la fin d'un envoi, Ravelry est relu à l'ouverture.
  *   fiches : ce que la liste des favoris ne dit pas (laine, type d'ouvrage…), demandé une seule fois par patron. false : patron retiré de Ravelry.
  * Cette copie se refait depuis Ravelry : elle n'est pas dans les sauvegardes.
  */
@@ -11,20 +12,20 @@
 window.creerFavoris = ({fiche, types, disponible, visible, connecter, file: ouvrirFile}) => {
 const S = window.Store, R = window.Ravelry, C = window.Composants, U = window.Unites, E = window.Epaisseurs, M = window.Mouvement;
 const {$, esc, mot, toast, feuille, fermerFeuille} = C;
-const CLE = 'tricot-favoris', FRAIS = 10 * 60000, PAS = 40;
+const CLE = 'tricot-favoris', FORME = 2, FRAIS = 10 * 60000, PAS = 40;
 const plat = t => String(t || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/’/g, '\'');
 const nb = n => (+n).toLocaleString('fr-FR', {maximumFractionDigits: 0}), combien = n => `${nb(n)} ${mot(n, 'patron')}`;
 const long = m => `${nb(U.metresAffiches(m))}\u00a0${U.pouces() ? 'yd' : 'm'}`;
 
 /* ---------- La copie du téléphone ---------- */
-let d = null;
+let d = null, envois = Promise.resolve(), ecritures = 0, enAttente = 0;   // envois : les changements qui partent vers Ravelry, un par un
 function relire() {
   if (d && d.user === R.pseudo()) return;
   d = null;
-  try { const x = JSON.parse(localStorage.getItem(CLE)); if (x && x.user === R.pseudo()) d = x; } catch (e) {}
+  try { const x = JSON.parse(localStorage.getItem(CLE)); if (x && x.user === R.pseudo() && x.forme === FORME) d = x; } catch (e) {}
 }
 /* Plus de place : l'écran marche quand même, il relira Ravelry la prochaine fois. */
-function conserver() { try { localStorage.setItem(CLE, JSON.stringify(d)); } catch (e) {} }
+function conserver() { try { localStorage.setItem(CLE, JSON.stringify({...d, arelire: enAttente > 0})); } catch (e) {} }
 
 /* ---------- Un patron et la laine du stash ---------- */
 let laines = [];
@@ -60,10 +61,11 @@ async function lireRavelry() {
   const user = R.pseudo();
   echec = null;
   try {
-    const r = await R.favoris();
+    let r, n;
+    do { await envois; n = ecritures; r = await R.favoris(); } while (n !== ecritures);   // un changement est parti pendant la lecture : elle ne le montre peut-être pas
     if (R.pseudo() !== user) return;
     if (d && r.sansFile) Object.assign(r, {file: d.file});   // la file n'est pas venue cette fois : on montre la dernière connue
-    d = {user, t: Date.now(), fiches: (d && d.fiches) || {}, ...r};
+    d = {forme: FORME, user, t: Date.now(), fiches: (d && d.fiches) || {}, ...r};
     conserver(); redessiner();
     const manque = [...new Set([...d.favoris.map(p => p.id), ...d.file.map(x => x.patron).filter(Boolean)])].filter(id => !(id in d.fiches));
     while (manque.length) {
@@ -78,7 +80,7 @@ async function lireRavelry() {
 
 /* ---------- L'écran ---------- */
 let cat = '', filtre = {type: new Set(), ep: new Set(), stash: false}, montres = PAS;
-const redessiner = () => { if (visible()) { dessiner(); afficherFile(); } };
+const redessiner = () => { if (visible()) { dessiner(); afficherFile(); } majFiche(); };
 /* Photo conservée par sw.js, pour la revoir sans réseau. Celle qui n'arrive pas laisse la place à la pelote (patrons.js). */
 const photo = src => src ? `<img src="${esc(src)}" alt="" loading="lazy" decoding="async">` : '<i class="ico yarn" aria-hidden="true"></i>';
 const carte = p => `<li><button data-id="${p.id}"><span class="lphoto cliche">${photo(p.photo)}</span><strong>${esc(p.nom)}</strong><span class="li">${esc(p.de)}</span>${faisable(p) ? `<span class="li stash">Stash : ${esc(laineDe(p).nom)}</span>` : ''}${M.marque}</button></li>`;
@@ -140,9 +142,110 @@ new IntersectionObserver(L => {
 /* ---------- La fiche d'un patron ---------- */
 function ouvrir(id) {
   const favori = d.favoris.find(x => x.id === id), p = favori ? complet(favori) : d.fiches[id]; if (!p) return;
-  const l = laineDe(p), ep = epaisseurDe(p), noms = d.cats.filter(c => (p.cats || []).includes(c.id)).map(c => c.nom), i = d.file.findIndex(x => x.patron === id);
+  const l = laineDe(p), ep = epaisseurDe(p), i = d.file.findIndex(x => x.patron === id);
   fiche(p, l ? {laine: l.laine, metres: l.metres, nom: l.nom} : {laine: null, metres: 0, dire: ep ? `Pas de laine ${ep} dans ton stash.` : ''},
-    [[noms.length > 1 ? 'Catégories' : 'Catégorie', noms.join(', ')], ['File d\'attente', i < 0 ? '' : `${i + 1} sur ${d.file.length}`], ['Épaisseur', p.epaisseur]]);
+    [['File d\'attente', i < 0 ? '' : `${i + 1} sur ${d.file.length}`], ['Épaisseur', p.epaisseur]]);
+}
+
+/* ---------- Le cœur et les catégories, dans la fiche ----------
+ * L'écran change tout de suite, Ravelry suit. Les envois partent un par un, dans l'ordre ; si l'un échoue, l'écran revient à ce que Ravelry a conservé. */
+let ouverte = null;
+const retires = new Map();   // favoris retirés pendant cette visite : retoucher le cœur leur rend leurs catégories
+const surRavelry = new WeakMap();   // catégories d'un favori telles que Ravelry les a, quand l'écran est en avance
+const leFavori = id => d && d.favoris.find(x => x.id === id);
+function envoyer(action, defaire, dire) {
+  const ici = d;
+  ecritures++; enAttente++;
+  envois = envois.then(async () => {
+    let echoue = null;
+    try { if (d === ici) await action(); } catch (e) { echoue = e; }
+    enAttente--;
+    if (d !== ici) return;   // déconnexion entre-temps
+    if (echoue) defaire();
+    conserver(); redessiner();
+    toast(!echoue ? dire : echoue.code === 'reseau' ? 'Pas de connexion : rien n\'a changé sur Ravelry' : echoue.code === 'cle' ? echoue.message : 'Ravelry n\'a pas enregistré ce changement', !echoue);
+  });
+  conserver(); redessiner();
+}
+/* Appelé par la fiche (patrons.js) à chaque affichage ; `revenir` la réaffiche. */
+function brancher(p, revenir) {
+  ouverte = {p, revenir, coeur: $('pCoeur')};
+  relire();
+  if (!d && R.connecte()) actualiser();   // fiche ouverte avant l'onglet Patrons : on ne sait pas encore si c'est un favori
+  majFiche();
+}
+function majFiche() {
+  if (!ouverte || !ouverte.coeur.isConnected) return;
+  const {p, coeur} = ouverte, x = leFavori(p.id), noms = x ? d.cats.filter(c => x.cats.includes(c.id)).map(c => c.nom) : [];
+  if (!d) return;
+  if (!coeur.firstChild) {
+    coeur.innerHTML = `<button class="coeur" aria-label="Dans mes favoris"><i class="trace i-coeur" aria-hidden="true"></i>${M.marque}</button>`;
+    coeur.firstChild.onclick = basculer;
+  }
+  coeur.firstChild.setAttribute('aria-pressed', !!x);
+  $('pCats').innerHTML = x ? `<button class="valeur ouvre"><span>${noms.length > 1 ? 'Catégories' : 'Catégorie'}</span><b${noms.length ? '' : ' class="vide"'}>${esc(noms.join(', ') || 'À choisir')}</b></button>` : '';
+  if (x) $('pCats').firstChild.onclick = () => choisirCats(p.id, ouverte.revenir);
+}
+function basculer() {
+  const {p, coeur} = ouverte, x = leFavori(p.id);
+  if (x) {
+    const i = d.favoris.indexOf(x);
+    d.favoris.splice(i, 1); retires.set(p.id, x);
+    return envoyer(async () => { if (x.favori) await R.retirerFavori(x.favori); x.favori = null; }, () => { if (!leFavori(p.id)) d.favoris.splice(i, 0, x); }, 'Retiré de tes favoris');
+  }
+  const y = retires.get(p.id) || {...p, favori: null, cats: [], mots: [], commentaire: ''}, voulues = d.cats.filter(c => y.cats.includes(c.id));
+  y.cats = voulues.map(c => c.id);
+  d.favoris.unshift(y);
+  if (!d.fiches[p.id]) d.fiches[p.id] = p;
+  envoyer(async () => {
+    if (y.favori) return;   // le retrait d'avant a échoué : il y est encore
+    y.favori = await R.ajouterFavori(p.id, y.commentaire);
+    const mots = y.mots; y.mots = []; surRavelry.set(y, []);
+    await classer(y, voulues, mots);
+  }, () => { if (y.favori) y.cats = surRavelry.get(y); else d.favoris = d.favoris.filter(k => k !== y); }, 'Ajouté à tes favoris');
+  M.anime(coeur.querySelector('.trace'), [{transform: 'scale(.8)'}, {transform: 'scale(1.15)', offset: .5}, {transform: 'none'}], 300);
+}
+/* Amène un favori aux catégories voulues sur Ravelry : un groupe s'il existe, sinon une étiquette. `mots` : les étiquettes à remettre d'abord. */
+async function classer(x, voulues, mots = x.mots) {
+  const la = new Set(surRavelry.get(x)), cle = m => m.toLowerCase();
+  const etiqueter = async L => { await R.etiqueterFavori(x.favori, L); x.mots = L; };
+  try {
+    if (mots !== x.mots) { await etiqueter(mots); mots.forEach(m => la.add(cle(m))); }
+    for (const c of d.cats) {
+      const dedans = voulues.includes(c);
+      if (c.flou || dedans === la.has(c.id)) continue;
+      if (c.neuve) { c.groupe = await R.creerGroupe(c.nom); delete c.neuve; }
+      if (!dedans && x.mots.some(m => cle(m) === c.id)) await etiqueter(x.mots.filter(m => cle(m) !== c.id));
+      if (c.groupe) await R.rangerFavori(c.groupe, x, dedans);
+      else if (dedans) await etiqueter([...x.mots, c.nom]);
+      la[dedans ? 'add' : 'delete'](c.id);
+    }
+  } finally { surRavelry.set(x, [...la]); }
+}
+/* Une ou plusieurs catégories, comme sur Ravelry. Une nouvelle n'est créée là-bas qu'avec « Enregistrer ». */
+function choisirCats(id, revenir, coches = new Set(leFavori(id).cats), neuves = []) {
+  const L = [...d.cats.filter(c => !c.flou), ...neuves];
+  feuille(`<button class="lretour" id="cRetour">‹ Retour</button><h2>Catégories</h2>${L.length ? C.choix(L.map(c => C.ligneCase(`value="${esc(c.id)}"`, c.nom, C.texteCarte(c.nom), coches.has(c.id)))) : ''}
+    <button id="cNeuve" class="link">Nouvelle catégorie</button><div class="btns pvoir"><button id="cOk" class="big primary">Enregistrer</button></div>`);
+  document.querySelectorAll('#dlgBody .choix input').forEach(b => { b.onchange = () => { coches[b.checked ? 'add' : 'delete'](b.value); }; });
+  $('cRetour').onclick = revenir;
+  $('cNeuve').onclick = async () => {
+    const r = await C.ask({title: 'Nouvelle catégorie', fields: [{label: 'Nom de la catégorie', placeholder: 'Ex. Cadeaux'}], buttons: [{label: 'Ajouter', value: true, cls: 'primary'}, C.cancelBtn]}), nom = r && r[0].trim();
+    if (nom) { const k = nom.toLowerCase(); if (!L.some(c => c.id === k)) neuves.push({id: k, nom, neuve: true}); coches.add(k); }
+    choisirCats(id, revenir, coches, neuves);
+  };
+  $('cOk').onclick = () => { ranger(id, coches, neuves); revenir(); };
+}
+function ranger(id, coches, neuves) {
+  const x = leFavori(id); if (!x) return;
+  const avant = x.cats;
+  neuves.forEach(c => { if (coches.has(c.id) && !d.cats.some(k => k.id === c.id)) d.cats.push(c); });
+  const voulues = d.cats.filter(c => c.flou ? avant.includes(c.id) : coches.has(c.id)), apres = voulues.map(c => c.id);
+  if (avant.length === apres.length && apres.every(k => avant.includes(k))) return;
+  if (!surRavelry.has(x)) surRavelry.set(x, avant);
+  x.cats = apres;
+  envoyer(async () => { if (!x.favori) return; await classer(x, voulues); x.cats = apres; },
+    () => { x.cats = surRavelry.get(x); d.cats = d.cats.filter(c => !c.neuve); }, voulues.length > 1 ? 'Catégories enregistrées' : 'Catégorie enregistrée');
 }
 
 /* ---------- La file d'attente ---------- */
@@ -201,10 +304,10 @@ function filtrer() {
 async function afficher(force) {
   relire(); await lireStash();
   if (!R.connecte()) return dessiner();
-  if (force || !d || Date.now() - d.t > FRAIS || Object.keys(d.fiches).length === 0) { const l = actualiser(); dessiner(); if (force) await l; } else dessiner();
+  if (force || !d || d.arelire || Date.now() - d.t > FRAIS || Object.keys(d.fiches).length === 0) { const l = actualiser(); dessiner(); if (force) await l; } else dessiner();
 }
-function oublier() { d = null; cat = ''; try { localStorage.removeItem(CLE); } catch (e) {} }
+function oublier() { d = null; retires.clear(); cat = ''; try { localStorage.removeItem(CLE); } catch (e) {} }
 /* La page de la file, ouverte depuis l'onglet ou au rechargement (la laine du stash n'est alors pas encore lue). */
 function pageFile() { afficherFile(); if (!laines.length) lireStash().then(afficherFile); }
-return {afficher, pageFile, actualiser, oublier};
+return {afficher, pageFile, actualiser, oublier, brancher};
 };

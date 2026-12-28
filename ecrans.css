@@ -195,6 +195,13 @@ pre.journal{white-space:pre-wrap;overflow-wrap:anywhere;font:14px/1.5 ui-monospa
 .cliche.grand img{object-position:50% 30%}
 .cliche.grand .ico{width:30%}
 .sheet .pde{margin:-6px 0 14px}
+/* Le nom du patron, et son cœur à droite : plein dans les favoris, vide sinon */
+.ptitre{display:flex;align-items:flex-start;gap:8px}
+.ptitre>div{flex:1}
+.ptitre h2{padding-right:0}
+.coeur{position:relative;display:grid;place-items:center;width:var(--touche);height:var(--touche);margin:-11px -9px 0 0;color:var(--lien)}
+.coeur .trace{width:28px;height:28px}
+#pCats:not(:empty){margin:0 0 14px;padding:0 12px;border:var(--bord);border-radius:var(--r);background:var(--carte)}
 .box.plaine{padding:10px 12px}
 .plaine strong{display:block;font:700 17px/1.25 var(--titre)}
 .sheet .plaine p{margin:2px 0 0;font-size:14px}
