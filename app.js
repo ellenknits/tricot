@@ -290,6 +290,14 @@ if (AUTONOME) {
 /* Une nouvelle version vient d'être installée pendant que la page était ouverte. */
 let nouvelle = false;
 if ('serviceWorker' in navigator && navigator.serviceWorker.controller) navigator.serviceWorker.addEventListener('controllerchange', () => { nouvelle = true; });
+/* De retour dans le carnet après une mise à jour : on repart sur la nouvelle version, sauf si une feuille est ouverte ou qu'on écrit. */
+document.addEventListener('visibilitychange', async () => {
+  if (document.visibilityState !== 'visible' || !('serviceWorker' in navigator)) return;
+  const libre = () => document.visibilityState === 'visible' && $('dlg').hidden && $('viewer').hidden && !(brouillon && brouillon.texte) && !document.activeElement.matches('input,textarea,select');
+  if (nouvelle) { if (libre()) location.reload(); return; }
+  const r = await navigator.serviceWorker.getRegistration().catch(() => null);
+  if (r) r.update().catch(() => {});   // prête pour la prochaine fois
+});
 /* Tirer pour rafraîchir. La page entière n'est rechargée que s'il y a une nouvelle version (c'est le rechargement qui fait remonter la barre du bas). */
 async function rafraichir() {
   try {

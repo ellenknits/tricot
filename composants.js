@@ -40,6 +40,10 @@ function toast(msg, ok, reste, action) {
   clearTimeout(toastT); if (!reste) toastT = setTimeout(() => t.classList.remove('on', 'agit'), action ? 6000 : Math.max(2200, msg.length * 60));   // un long message reste plus longtemps
 }
 
+/* ---------- Cartes d'attente ----------
+ * La forme des cartes de patrons qui arrivent : une photo, un nom, une ligne. `dire` : lu à voix haute, jamais affiché. Un seul bloc : la classe `attend`. */
+const attente = (n, dire) => `<ul class="lgrille ppatrons attente" role="status" aria-label="${esc(dire)}">${'<li aria-hidden="true"><span class="lphoto cliche attend"></span><i class="attend"></i><i class="attend"></i></li>'.repeat(n)}</ul>`;
+
 /* ---------- Listes « Ranger par » ---------- */
 /* Le contour de sélection reste pour le clavier, pas pour le doigt : Safari ne fait pas la différence sur une liste. */
 document.addEventListener('pointerdown', e => { const l = e.target.closest('.ranger label'); if (l) l.querySelector('select').classList.add('au-doigt'); });
@@ -540,6 +544,6 @@ function gestes({page, rafraichir}) {
   return {retour, entrer, fermerCarte};
 }
 
-return {$, esc, mot, toast, poser, ask, cancelBtn, feuille, fermerFeuille, fermer, ouvrirSite, hauteurPage: () => document.body.style.position === 'fixed' ? pageY : window.scrollY,
+return {$, esc, mot, toast, attente, poser, ask, cancelBtn, feuille, fermerFeuille, fermer, ouvrirSite, hauteurPage: () => document.body.style.position === 'fixed' ? pageY : window.scrollY,
   voirPhotos, fermerPhotos, PELOTE, icone, vignette, texteCarte, carte, carteGlissante, actions, valeur, pastille, unSeul, brancherUnSeul, molette, brancherMolette, filtres, brancherFiltres, choix, ligneChoix, ligneCase, titreGroupe, cocherTout, chiffres, barres, bilans, colonnes, courbe, parts, reordonner, gestes};
 })();

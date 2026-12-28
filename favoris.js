@@ -124,7 +124,7 @@ function dessiner() {
   if (d) dessinerApercu();
   if (vide) {
     if (!R.connecte()) return message('Connecte-toi à Ravelry pour voir tes patrons', '', 'Se connecter à Ravelry', connecter);
-    if (lecture && !d) { $('fMessage').innerHTML = '<p class="lvide" role="status">Lecture de tes favoris…</p>'; return; }
+    if (lecture && !d) { $('fMessage').innerHTML = C.attente(6, 'Lecture de tes favoris'); return; }
     if (echec) return message(echec.code === 'reseau' ? 'Pas de connexion internet' : 'Ravelry n\'a pas répondu', echec.code === 'reseau' ? 'Tes favoris s\'afficheront ici, puis resteront disponibles sans réseau.' : echec.statut ? 'Erreur ' + echec.statut : '', 'Réessayer', reessayer);
     return message('Pas encore de favori', 'Ajoute un patron à tes favoris sur Ravelry : il apparaîtra ici.');
   }
@@ -251,17 +251,19 @@ async function plusAttendre(p) {
   if (L.some(x => x.infos)) revenir();
 }
 const basculer = () => basculerFavori(ouverte.p, ouverte.coeur.querySelector('.trace'));
-/* Le cœur posé sur la photo, le même dans toutes les listes de patrons. Caché tant qu'on ne sait pas si c'est un favori. */
+/* Le cœur posé sur la photo, le même dans toutes les listes de patrons. Toujours là : vide tant que les favoris ne sont pas lus. */
 function coeurPhoto(p) {
   const oui = estFavori(p.id);
-  return `<button class="vite" data-coeur="${p.id}" aria-pressed="${!!oui}" aria-label="${esc(p.nom)}, dans mes favoris"${oui == null ? ' hidden' : ''}><i class="trace i-coeur" aria-hidden="true"></i>${M.marque}</button>`;
+  return `<button class="vite" data-coeur="${p.id}" aria-pressed="${!!oui}" aria-label="${esc(p.nom)}, dans mes favoris"><i class="trace i-coeur" aria-hidden="true"></i>${M.marque}</button>`;
 }
 /* Les favoris ont changé : les cœurs suivent, sans redessiner les listes. */
 function majCoeurs() {
-  document.querySelectorAll('.vite[data-coeur]').forEach(b => { const oui = estFavori(+b.dataset.coeur); b.hidden = oui == null; b.setAttribute('aria-pressed', !!oui); });
+  document.querySelectorAll('.vite[data-coeur]').forEach(b => { const oui = estFavori(+b.dataset.coeur); b.setAttribute('aria-pressed', !!oui); });
 }
 /* `trace` : le cœur touché, dans la fiche ou sur une photo. */
 function basculerFavori(p, trace) {
+  /* Touché avant la fin de la lecture : on l'attend, et un patron déjà en favori le reste. */
+  if (!d) return actualiser().then(() => !d ? toast('Tes favoris n\'ont pas pu être lus. Réessaie dans un instant.') : leFavori(p.id) ? majCoeurs() : basculerFavori(p, trace));
   const x = leFavori(p.id);
   if (x) {
     const i = d.favoris.indexOf(x);
