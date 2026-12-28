@@ -59,6 +59,7 @@ window.Apparence = (() => {
     <button id="back" class="hdrbtn" aria-label="Retour aux projets" hidden>‹</button>
     <div class="ttl"><h1 id="title">Carnet de tricot</h1><i class="ico soul" aria-hidden="true"></i><p id="sub"></p></div>
     <i class="ico dessin" aria-hidden="true"></i>
+    <button id="versProfil" class="versprofil" aria-label="Mon profil"><i class="ico profil" aria-hidden="true"></i></button>
     <button id="menu" class="hdrbtn" aria-label="Options" hidden>•••</button>
   </div>
 </header>
@@ -108,6 +109,25 @@ window.Apparence = (() => {
   <div id="fMessage"></div>
 </main>
 
+<main id="decouvrir-view" hidden>
+  <div class="fchoix dcherche"><input id="dCherche" type="search" placeholder="Chercher un patron ou un créateur" aria-label="Chercher un patron ou un créateur" autocomplete="off" autocorrect="off" enterkeyhint="search"></div>
+  <div id="dHaut">
+    <div id="dTypes" class="types" role="group" aria-label="Types d'ouvrage"></div>
+    <section id="dLaines" class="box moment" aria-label="Avec mes laines" hidden>
+      <div class="mh"><h2><i class="ico yarn" aria-hidden="true"></i>Avec mes laines</h2><button class="link">Voir tout</button></div>
+      <div id="dApercu" class="apercu"></div>
+    </section>
+  </div>
+  <section class="partie" aria-labelledby="dTitre">
+    <h2 id="dTitre">Tous les patrons</h2>
+    <div id="dListe"></div>
+  </section>
+</main>
+
+<main id="selection-view" class="page" hidden>
+  <div id="sListe"></div>
+</main>
+
 <main id="file-view" class="page" hidden>
   <ul id="fileListe" class="pile"></ul>
 </main>
@@ -152,7 +172,7 @@ window.Apparence = (() => {
   <div class="tfamille epaisseurs"><ul id="epListe"></ul></div>
 </main>
 
-<main id="profil-view" hidden>
+<main id="profil-view" class="page" hidden>
   <section id="ravCard" class="pcard2 ravcard" aria-label="Compte Ravelry">
     <div class="rhead">
       <span id="ravAvatar" class="avatar"><i class="ico yarn" aria-hidden="true"></i></span>
@@ -283,9 +303,9 @@ window.Apparence = (() => {
 <nav id="tabbar" class="tabbar" aria-label="Navigation">
   <button id="navProjets" class="on" aria-current="page"><i class="ico carnetico" aria-hidden="true"></i><span>Projets</span></button>
   <button id="navFavoris" hidden><i class="ico patronico" aria-hidden="true"></i><span>Patrons</span></button>
+  <button id="navDecouvrir" hidden><i class="ico boussole" aria-hidden="true"></i><span>Découvrir</span></button>
   <button id="navLaines"><i class="ico yarn" aria-hidden="true"></i><span>Laines</span></button>
   <button id="navOutils"><i class="ico metre" aria-hidden="true"></i><span>Outils</span></button>
-  <button id="navProfil"><i class="ico profil" aria-hidden="true"></i><span>Profil</span></button>
 </nav>
 
 <div id="rappel" class="rappel" role="status" hidden>
@@ -306,6 +326,7 @@ window.Apparence = (() => {
 <script src="laines.js"></script>
 <script src="patrons.js"></script>
 <script src="favoris.js"></script>
+<script src="decouvrir.js"></script>
 <script src="details-projet.js"></script>
 <script src="lien.js"></script>
 <script src="outils.js"></script>

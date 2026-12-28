@@ -9,7 +9,7 @@
  * Cette copie se refait depuis Ravelry : elle n'est pas dans les sauvegardes.
  */
 'use strict';
-window.creerFavoris = ({fiche, types, disponible, visible, connecter, page, fermerCarte}) => {
+window.creerFavoris = ({fiche, types, disponible, visible, connecter, page, fermerCarte, change}) => {
 const S = window.Store, R = window.Ravelry, C = window.Composants, U = window.Unites, E = window.Epaisseurs, M = window.Mouvement;
 const {$, esc, mot, toast, feuille, fermerFeuille} = C;
 const CLE = 'tricot-favoris', FORME = 3, FRAIS = 10 * 60000, PAS = 40;
@@ -89,7 +89,7 @@ function trierCats() {
 
 /* ---------- L'écran ---------- */
 let cat = '', filtre = {type: new Set(), ep: new Set(), stash: false}, montres = PAS, cherche = false;   // cherche : la recherche est ouverte, dans toutes les catégories
-const redessiner = () => { if (visible()) { dessiner(); afficherFile(); afficherCats(); } majFiche(); };
+const redessiner = () => { if (visible()) { dessiner(); afficherFile(); afficherCats(); } majFiche(); change(); };
 /* Photo conservée par sw.js, pour la revoir sans réseau. Celle qui n'arrive pas laisse la place à la pelote (patrons.js). */
 const photo = src => src ? `<img src="${esc(src)}" alt="" loading="lazy">` : '<i class="ico yarn" aria-hidden="true"></i>';
 const carte = p => `<li><button data-id="${p.id}"><span class="lphoto cliche">${photo(p.photo)}</span><strong>${esc(p.nom)}</strong><span class="li">${esc(p.de)}</span>${faisable(p) ? `<span class="li stash">Stash : ${esc(laineDe(p).nom)}</span>` : ''}${M.marque}</button></li>`;
@@ -156,7 +156,11 @@ new IntersectionObserver(L => {
 
 /* ---------- La fiche d'un patron ---------- */
 function ouvrir(id) {
-  const favori = d.favoris.find(x => x.id === id), p = favori ? complet(favori) : d.fiches[id]; if (!p) return;
+  const favori = d.favoris.find(x => x.id === id), p = favori ? complet(favori) : d.fiches[id];
+  if (p) montrerPatron(p);
+}
+/* La fiche, avec la laine du stash qui convient le mieux. */
+function montrerPatron(p) {
   const l = laineDe(p), ep = epaisseurDe(p);
   fiche(p, l ? {laine: l.laine, metres: l.metres, nom: l.nom} : {laine: null, metres: 0, dire: ep ? `Pas de laine ${ep} dans ton stash.` : ''},
     [['Épaisseur', p.epaisseur]]);
@@ -232,8 +236,10 @@ async function plusAttendre(p) {
     () => { const reste = L.filter(x => x.id); d.file = [...avant.filter(x => reste.includes(x) || d.file.includes(x)), ...d.file.filter(x => !avant.includes(x))]; }, 'Retiré de la file d\'attente');
   if (L.some(x => x.infos)) revenir();
 }
-function basculer() {
-  const {p, coeur} = ouverte, x = leFavori(p.id);
+const basculer = () => basculerFavori(ouverte.p, ouverte.coeur.querySelector('.trace'));
+/* `trace` : le cœur touché, dans la fiche ou sur une photo de Découvrir. */
+function basculerFavori(p, trace) {
+  const x = leFavori(p.id);
   if (x) {
     const i = d.favoris.indexOf(x);
     d.favoris.splice(i, 1); retires.set(p.id, x);
@@ -249,14 +255,14 @@ function basculer() {
     const mots = y.mots; y.mots = []; surRavelry.set(y, []);
     await classer(y, voulues, mots);
   }, () => { if (y.favori) y.cats = surRavelry.get(y); else d.favoris = d.favoris.filter(k => k !== y); }, 'Ajouté à tes favoris');
-  M.anime(coeur.querySelector('.trace'), [{transform: 'scale(.8)'}, {transform: 'scale(1.15)', offset: .5}, {transform: 'none'}], 300);
+  M.anime(trace, [{transform: 'scale(.8)'}, {transform: 'scale(1.15)', offset: .5}, {transform: 'none'}], 300);
 }
 /* Amène un favori aux catégories voulues sur Ravelry : un groupe s'il existe, sinon une étiquette. `mots` : les étiquettes à remettre d'abord. */
 async function classer(x, voulues, mots = x.mots) {
   const la = new Set(surRavelry.get(x)), cle = m => m.toLowerCase();
   const etiqueter = async L => { await R.etiqueterFavori(x.favori, L); x.mots = L; };
   try {
-    if (mots !== x.mots) { await etiqueter(mots); mots.forEach(m => la.add(cle(m))); }
+    if (mots !== x.mots && mots.length) { await etiqueter(mots); mots.forEach(m => la.add(cle(m))); }
     for (const c of d.cats) {
       const dedans = voulues.includes(c);
       if (c.flou || dedans === la.has(c.id)) continue;
@@ -416,5 +422,14 @@ function oublier() { d = null; retires.clear(); cat = ''; try { localStorage.rem
 function pageFile() { afficherFile(); if (!laines.length) lireStash().then(afficherFile); }
 /* La page des catégories, ouverte depuis l'onglet ou au rechargement. */
 function pageCategories() { afficherCats(); if (!d) actualiser(); }
-return {afficher, pageFile, pageCategories, actualiser, oublier, brancher};
+/* ---------- Pour l'onglet Découvrir ---------- */
+/* Lit le stash et les favoris s'ils ne sont pas encore connus. `change` est appelé quand ils arrivent. */
+async function preparer() {
+  relire(); await lireStash();
+  if (!d || d.arelire) actualiser(); else apprendreStash().catch(() => {});
+}
+/* La plus grande longueur disponible dans chaque épaisseur : [{ep, metres}]. */
+const stashParEpaisseur = () => [...laines.reduce((m, l) => m.set(l.ep, Math.max(m.get(l.ep) || 0, l.metres)), new Map())].map(([ep, metres]) => ({ep, metres}));
+const estFavori = id => d ? !!leFavori(id) : null;   // null : on ne sait pas encore
+return {preparer, stashParEpaisseur, estFavori, basculerFavori, montrerPatron, laineFaisable: p => faisable(p) ? laineDe(p).nom : '', afficher, pageFile, pageCategories, actualiser, oublier, brancher};
 };

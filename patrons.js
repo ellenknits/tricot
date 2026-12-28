@@ -1,6 +1,7 @@
 /*
  * « Que tricoter avec cette laine ? » : les patrons Ravelry faisables avec la longueur disponible.
  * app.js crée la page avec window.creerPatrons(outils) ; laines.js l'ouvre depuis la fiche d'une laine ; le réseau passe par ravelry.js.
+ * Les filtres, leur feuille et la fiche d'un patron servent aussi à l'onglet Découvrir (decouvrir.js) et aux favoris (favoris.js).
  * La recherche part toujours de la longueur et de l'épaisseur de la laine. Le reste (type d'ouvrage, langue…) se choisit dans la feuille « Filtres », et l'ordre avec « Ranger par ».
  */
 'use strict';
@@ -26,13 +27,15 @@ const FILTRES = [
 ];
 /* choix : ensemble de « numéro du groupe:valeur ». Rien de coché ou tout coché dans un groupe : le critère ne trie pas. */
 const coches = (choix, g, i) => { const L = g.choix.filter(x => choix.has(i + ':' + x[1])); return L.length === g.choix.length ? [] : L; };
-const actifs = choix => FILTRES.reduce((n, g, i) => n + coches(choix, g, i).length, 0);
-/* L'épaisseur et la longueur de la laine sont toujours appliquées, sans filtre à l'écran (décision de Camille). D'autres parcours auront leurs règles. */
-function criteres(choix, ordre) {
-  const c = {sort: ordre, weight: epaisseur.split(' / ').map(x => x.toLowerCase().replace(/\s+/g, '-')).join('|')};
-  FILTRES.forEach((g, i) => { const v = coches(choix, g, i).map(x => x[1]).join('|'); if (v) c[g.cle] = c[g.cle] ? c[g.cle] + '+' + v : v; });
+const actifs = (choix, groupes = FILTRES) => groupes.reduce((n, g, i) => n + coches(choix, g, i).length, 0);
+/* Les critères de Ravelry pour ce qui est coché. */
+function criteresDe(choix, groupes = FILTRES) {
+  const c = {};
+  groupes.forEach((g, i) => { const v = coches(choix, g, i).map(x => x[1]).join('|'); if (v) c[g.cle] = c[g.cle] ? c[g.cle] + '+' + v : v; });
   return c;
 }
+/* L'épaisseur et la longueur de la laine sont toujours appliquées, sans filtre à l'écran (décision de Camille). Découvrir a ses propres règles. */
+const criteres = (choix, ordre) => ({sort: ordre, weight: epaisseur.split(' / ').map(x => x.toLowerCase().replace(/\s+/g, '-')).join('|'), ...criteresDe(choix)});
 
 /* ---------- La laine de départ ---------- */
 let laine = null, metres = 0, epaisseur = '', choix = new Set(), ordre = DEPART;
@@ -194,7 +197,9 @@ function fiche(p, pour = {laine, metres}, plus = []) {
 /* ---------- La feuille des filtres ----------
  * D'abord une ligne par critère avec ce qui est choisi, comme « Détails du patron » ; toucher une ligne ouvre ses choix.
  * Le bouton du bas est le même aux deux étapes : on voit le nombre changer, et on peut partir voir la liste à tout moment. */
-function filtrer() {
+const filtrer = () => feuilleFiltres({groupes: FILTRES, choix, total, compter: c => R.patrons(metres, criteres(c, ordre), 1, 1, true).then(r => r.total), appliquer(c) { choix = c; window.scrollTo(0, 0); afficher(); }});
+/* `compter(choix)` promet le nombre de patrons ; `appliquer(choix)` reçoit les nouveaux choix. `stash` : propose aussi « Avec la laine de mon stash », noté « stash » dans les choix. */
+function feuilleFiltres({groupes, choix, total, compter: demander, appliquer, stash}) {
   const c = new Set(choix); let essai = 0, minuteur, nombre = total;
   const pareil = () => c.size === choix.size && [...c].every(x => choix.has(x));
   const bouton = '<div class="btns pvoir"><button id="pVoir" class="big primary"><span></span></button></div>';
@@ -207,22 +212,23 @@ function filtrer() {
     clearTimeout(minuteur); const n = ++essai;
     if (pareil()) return etat(total);
     etat(null);
-    minuteur = setTimeout(() => R.patrons(metres, criteres(c, ordre), 1, 1, true).then(r => { if (n === essai) etat(r.total); }, () => {}), 350);
+    minuteur = setTimeout(() => demander(c).then(x => { if (n === essai) etat(x); }, () => {}), 350);
   }
   function voir() {
     const rien = pareil(); clearTimeout(minuteur); essai++;
     fermerFeuille(); if (rien) return;
-    choix = c; window.scrollTo(0, 0); afficher();
+    appliquer(c);
   }
   function criteresChoisis() {
     const ligne = (g, i) => { const v = coches(c, g, i).map(x => x[0]).join(', '); return `<button class="valeur ouvre" data-g="${i}"><span>${esc(g.nom)}</span><b${v ? '' : ' class="vide"'}>${esc(v || g.tout)}</b></button>`; };
-    feuille(`<h2>Filtres</h2><div class="box valeurs">${FILTRES.map(ligne).join('')}</div><button id="pZero" class="link"${c.size ? '' : ' hidden'}>Retirer les filtres</button>${bouton}`);
+    feuille(`<h2>Filtres</h2>${stash ? `<label class="lbascule"><span>Avec la laine de mon stash</span><input id="pStash" type="checkbox" role="switch"${c.has('stash') ? ' checked' : ''}></label>` : ''}<div class="box valeurs">${groupes.map(ligne).join('')}</div><button id="pZero" class="link"${c.size ? '' : ' hidden'}>Retirer les filtres</button>${bouton}`);
     document.querySelectorAll('#dlgBody [data-g]').forEach(b => { b.onclick = () => choisir(+b.dataset.g); });
+    if (stash) $('pStash').onchange = e => { c[e.target.checked ? 'add' : 'delete']('stash'); $('pZero').hidden = !c.size; compter(); };
     $('pZero').onclick = () => { c.clear(); compter(); criteresChoisis(); };
     $('pVoir').onclick = voir; etat(nombre);
   }
   function choisir(i) {
-    const g = FILTRES[i];
+    const g = groupes[i];
     feuille(`<button class="lretour" id="pRetour">‹ Filtres</button>${C.titreGroupe(g.nom, g.choix.length, 'id="pTout"')}${C.choix(g.choix.map(([n, v]) => C.ligneCase(`value="${esc(v)}"`, n, C.texteCarte(n), c.has(i + ':' + v))))}${bouton}`);
     const cases = [...document.querySelectorAll('#dlgBody .choix input')], tout = $('pTout');
     const lire = () => { cases.forEach(x => c[x.checked ? 'add' : 'delete'](i + ':' + x.value)); C.cocherTout(tout, cases); compter(); };
@@ -233,5 +239,5 @@ function filtrer() {
   }
   criteresChoisis();
 }
-return {ouvrir, afficher, fiche, disponible, TYPES: FILTRES[0].choix};
+return {ouvrir, afficher, fiche, disponible, TYPES: FILTRES[0].choix, FILTRES, ORDRES, actifs, criteresDe, feuilleFiltres};
 };
