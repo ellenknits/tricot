@@ -110,9 +110,8 @@ window.Apparence = (() => {
 </main>
 
 <main id="decouvrir-view" hidden>
-  <div class="fchoix dcherche"><input id="dCherche" type="search" placeholder="Chercher un patron ou un créateur" aria-label="Chercher un patron ou un créateur" autocomplete="off" autocorrect="off" enterkeyhint="search"></div>
+  <div id="dRecherche" class="fchoix dcherche" hidden><input id="dCherche" type="search" placeholder="Patron ou créateur" aria-label="Chercher un patron ou un créateur" autocomplete="off" autocorrect="off" enterkeyhint="search"><button id="dAnnuler" class="link">Annuler</button></div>
   <div id="dHaut">
-    <div id="dTypes" class="types" role="group" aria-label="Types d'ouvrage"></div>
     <section id="dLaines" class="box moment" aria-label="Avec mes laines" hidden>
       <div class="mh"><h2><i class="ico yarn" aria-hidden="true"></i>Avec mes laines</h2><button class="link">Voir tout</button></div>
       <div id="dApercu" class="apercu"></div>
