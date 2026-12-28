@@ -28,14 +28,15 @@ const mot = (n, m) => m + (Math.abs(+n) >= 2 ? 's' : '');
 /* ---------- Message ---------- */
 let toastT;
 /* `ok` : c'est une réussite, on ajoute la coche verte. `reste` : le message reste jusqu'au suivant. */
-/* `action` : {nom, faire}, un mot à toucher dans le message, qui reste alors plus longtemps. */
+/* `action` : {nom, faire}, un bouton dans le message, qui reste alors plus longtemps. */
 function toast(msg, ok, reste, action) {
   const t = $('toast'); t.textContent = msg; t.classList.toggle('agit', !!action);
   if (action) {
-    const b = document.createElement('button'); b.className = 'link'; b.textContent = action.nom;
+    const b = document.createElement('button'); b.className = 'big primary'; b.textContent = action.nom;
     b.onclick = () => { clearTimeout(toastT); t.classList.remove('on', 'agit'); action.faire(); };
     t.append(b);
-  } t.classList.toggle('ok', !!ok); t.classList.add('on');
+  }
+  t.classList.toggle('ok', !!ok); t.classList.add('on');
   clearTimeout(toastT); if (!reste) toastT = setTimeout(() => t.classList.remove('on', 'agit'), action ? 6000 : Math.max(2200, msg.length * 60));   // un long message reste plus longtemps
 }
 
