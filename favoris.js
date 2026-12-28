@@ -30,7 +30,8 @@ function conserver() { try { localStorage.setItem(CLE, JSON.stringify({...d, are
 
 /* ---------- Un patron et la laine du stash ---------- */
 let laines = [];
-const complet = p => { const f = d.fiches[p.id] || {}; return {...p, ...f, photo: f.photo || p.photo, favori: p.favori, cats: p.cats || []}; };
+/* La photo de la liste d'abord : celle de la fiche a parfois une autre adresse, et l'image changerait sous les yeux. */
+const complet = p => { const f = d.fiches[p.id] || {}; return {...p, ...f, photo: p.photo || f.photo, favori: p.favori, cats: p.cats || []}; };
 const epaisseurDe = p => E.ranger(p.epaisseur);
 /* La laine à comparer : la même épaisseur, et la plus grande longueur disponible. */
 const laineDe = p => { const e = epaisseurDe(p); return e ? laines.filter(l => l.ep === e).sort((a, b) => b.metres - a.metres)[0] : undefined; };
@@ -90,7 +91,7 @@ function trierCats() {
 let cat = '', filtre = {type: new Set(), ep: new Set(), stash: false}, montres = PAS, cherche = false;   // cherche : la recherche est ouverte, dans toutes les catégories
 const redessiner = () => { if (visible()) { dessiner(); afficherFile(); afficherCats(); } majFiche(); };
 /* Photo conservée par sw.js, pour la revoir sans réseau. Celle qui n'arrive pas laisse la place à la pelote (patrons.js). */
-const photo = src => src ? `<img src="${esc(src)}" alt="" loading="lazy" decoding="async">` : '<i class="ico yarn" aria-hidden="true"></i>';
+const photo = src => src ? `<img src="${esc(src)}" alt="" loading="lazy">` : '<i class="ico yarn" aria-hidden="true"></i>';
 const carte = p => `<li><button data-id="${p.id}"><span class="lphoto cliche">${photo(p.photo)}</span><strong>${esc(p.nom)}</strong><span class="li">${esc(p.de)}</span>${faisable(p) ? `<span class="li stash">Stash : ${esc(laineDe(p).nom)}</span>` : ''}${M.marque}</button></li>`;
 const passe = (p, f) => (!f.type.size || f.type.has(typeDe(p))) && (!f.ep.size || f.ep.has(epaisseurDe(p))) && (!f.stash || faisable(p));
 const actifs = f => f.type.size + f.ep.size + (f.stash ? 1 : 0);
@@ -357,9 +358,7 @@ function changerCat(c, nom) {
 /* ---------- La file d'attente ---------- */
 const ficheFile = x => d.fiches[x.patron] || null;
 function dessinerApercu() {
-  const faits = d.file.filter(x => { const p = ficheFile(x); return p && faisable(p); }).length;
   C.poser($('fApercu'), d.file.slice(0, 4).map(x => `<span class="lphoto cliche">${photo(x.photo || (ficheFile(x) || {}).photo)}</span>`).join(''));
-  $('fDetail').textContent = combien(d.file.length) + (faits ? `, dont ${faits} avec la laine de ton stash` : '');
 }
 $('fMoment').onclick = () => page('file');
 function afficherFile() {

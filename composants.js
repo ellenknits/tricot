@@ -262,9 +262,25 @@ function photoEnGrand(el, ferme) {
  * Remplace le contenu de `el` en gardant les photos déjà chargées : une image recréée s'affiche vide un instant sur iPhone. */
 function poser(el, html) {
   const t = document.createElement('template'); t.innerHTML = html;
-  const la = [...el.querySelectorAll('img')].filter(i => i.complete && i.naturalWidth);
-  t.content.querySelectorAll('img').forEach(n => { const i = la.findIndex(a => a.getAttribute('src') === n.getAttribute('src')); if (i >= 0) n.replaceWith(la.splice(i, 1)[0]); });
-  el.replaceChildren(t.content);
+  mettreAJour(el, t.content);
+}
+/* Ce qui est identique ne bouge pas : même déplacée sans changement, une photo peut clignoter. Dans une ligne qui change, seul ce qui change est remplacé. */
+function mettreAJour(vieux, neuf) {
+  const avant = [...vieux.childNodes], apres = [...neuf.childNodes];
+  if (!avant.length || avant.length > apres.length || !avant.some((x, i) => memeBalise(x, apres[i]))) { garderPhotos(vieux, neuf); return vieux.replaceChildren(...neuf.childNodes); }
+  apres.forEach((n, i) => {
+    const x = avant[i];
+    if (!x) vieux.append(n);
+    else if (x.isEqualNode(n)) return;
+    else if (x.nodeType === 1 && n.nodeType === 1 && memeBalise(x, n)) mettreAJour(x, n);
+    else { if (x.nodeType === 1 && n.nodeType === 1) garderPhotos(x, n); x.replaceWith(n); }
+  });
+}
+const memeBalise = (a, b) => a.isEqualNode(b) || a.cloneNode(false).isEqualNode(b.cloneNode(false));
+/* Les photos déjà là, même en cours de chargement, passent dans le nouveau contenu. Celles en échec sont redemandées. */
+function garderPhotos(vieux, neuf) {
+  const la = [...vieux.querySelectorAll('img')].filter(i => !i.complete || i.naturalWidth);
+  neuf.querySelectorAll('img').forEach(n => { const i = la.findIndex(a => a.getAttribute('src') === n.getAttribute('src')); if (i >= 0) n.replaceWith(la.splice(i, 1)[0]); });
 }
 
 /* ---------- Cartes ---------- */
