@@ -186,7 +186,7 @@ let ouverte = null;
 const retires = new Map();   // favoris retirés pendant cette visite : retoucher le cœur leur rend leurs catégories
 const surRavelry = new WeakMap();   // catégories d'un favori telles que Ravelry les a, quand l'écran est en avance
 const leFavori = id => d && d.favoris.find(x => x.id === id);
-function envoyer(action, defaire, dire) {
+function envoyer(action, defaire, dire, suite) {   // suite : {nom, faire}, proposé dans le message quand c'est enregistré
   const ici = d;
   ecritures++; enAttente++;
   envois = envois.then(async () => {
@@ -196,7 +196,7 @@ function envoyer(action, defaire, dire) {
     if (d !== ici) return;   // déconnexion entre-temps
     if (echoue) defaire();
     conserver(); redessiner();
-    toast(!echoue ? dire : echoue.code === 'reseau' ? (navigator.onLine === false ? 'Pas de connexion internet : réessaie plus tard' : 'Ravelry n\'a pas répondu : réessaie dans un instant') : echoue.code === 'cle' ? echoue.message : 'Ravelry n\'a pas enregistré ce changement', !echoue);
+    toast(!echoue ? dire : echoue.code === 'reseau' ? (navigator.onLine === false ? 'Pas de connexion internet : réessaie plus tard' : 'Ravelry n\'a pas répondu : réessaie dans un instant') : echoue.code === 'cle' ? echoue.message : 'Ravelry n\'a pas enregistré ce changement', !echoue, false, echoue ? null : suite);
   });
   conserver(); redessiner();
 }
@@ -277,7 +277,9 @@ function basculerFavori(p, trace) {
     y.favori = await R.ajouterFavori(p.id, y.commentaire);
     const mots = y.mots; y.mots = []; surRavelry.set(y, []);
     await classer(y, voulues, mots);
-  }, () => { if (y.favori) y.cats = surRavelry.get(y); else d.favoris = d.favoris.filter(k => k !== y); }, 'Ajouté à tes favoris');
+  }, () => { if (y.favori) y.cats = surRavelry.get(y); else d.favoris = d.favoris.filter(k => k !== y); }, 'Ajouté à tes favoris',
+    /* Depuis une photo, le message propose de le ranger tout de suite. Dans la fiche, la ligne « Catégorie » est déjà sous le cœur. */
+    trace.closest('.vite') && !y.cats.length ? {nom: 'Choisir une catégorie', faire: () => { if (leFavori(p.id)) choisirCats(p.id, fermerFeuille); }} : null);
   const vu = trace.isConnected ? trace : [...document.querySelectorAll(`.vite[data-coeur="${p.id}"] .trace`)].find(x => x.offsetParent);   // la liste vient d'être redessinée
   if (vu) M.anime(vu, [{transform: 'scale(.8)'}, {transform: 'scale(1.15)', offset: .5}, {transform: 'none'}], 300);
 }
