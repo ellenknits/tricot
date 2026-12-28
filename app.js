@@ -325,7 +325,6 @@ const G = C.gestes({
       copierOnglet(p.de, p);
     }};
   }});
-C.photoEnGrand($('viewer'), () => $('viewerClose').onclick());
 $('ravImport').onclick = () => ravImporter();
 $('new').onclick = async () => {
   const on = R.pret && R.connecte();
@@ -1138,23 +1137,21 @@ async function photosVersRavelry(p, liste) {
 let viewing = null;
 $('photos').onclick = e => {
   const b = e.target.closest('button'); if (!b) return;
-  viewing = 'la' in b.dataset ? null : photoList[+b.dataset.i];
-  $('viewerDel').hidden = !viewing; $('viewerRav').hidden = !viewing || !!viewing.ravelry || !cur.ravelry.id || !R.connecte();
-  const im = b.querySelector('img');
-  $('viewerImg').hidden = !im; $('viewerImg').src = im ? im.src : '';
-  $('viewerMsg').hidden = !!im;
-  $('viewer').hidden = false;
+  const L = [...$('photos').querySelectorAll('button')], vues = photoList;
+  C.voirPhotos(L.map(x => { const im = x.querySelector('img'); return im ? im.src : ''; }), L.indexOf(b), {
+    change(i) { viewing = vues[i] || null; $('viewerDel').hidden = !viewing; $('viewerRav').hidden = !viewing || !!viewing.ravelry || !cur.ravelry.id || !R.connecte(); },   // la photo de Ravelry : à regarder seulement
+    ferme() { viewing = null; }
+  });
 };
-$('viewerClose').onclick = () => { $('viewer').hidden = true; viewing = null; };
 $('viewerRav').onclick = () => {
   if (navigator.onLine === false) return toast('Une connexion internet est nécessaire.');
-  const ph = viewing; $('viewerClose').onclick(); if (ph) photosVersRavelry(cur, [ph]);
+  const ph = viewing; C.fermerPhotos(); if (ph) photosVersRavelry(cur, [ph]);
 };
 $('viewerDel').onclick = async () => {
-  if (!viewing) return;
-  if (!await ask({title: 'Supprimer cette photo ?', text: viewing.ravelry ? 'Elle sera supprimée de ton carnet et conservée sur Ravelry.' : 'Elle sera définitivement supprimée de ton carnet.', buttons: [{label: 'Supprimer', value: true, cls: 'danger'}, cancelBtn]})) return;
+  const ph = viewing; if (!ph) return;
+  if (!await ask({title: 'Supprimer cette photo ?', text: ph.ravelry ? 'Elle sera supprimée de ton carnet et conservée sur Ravelry.' : 'Elle sera définitivement supprimée de ton carnet.', buttons: [{label: 'Supprimer', value: true, cls: 'danger'}, cancelBtn]})) return;
   try {
-    await S.deletePhoto(viewing.id); localStorage.setItem(MODIF, Date.now()); $('viewer').hidden = true; viewing = null; await loadPhotos();
+    await S.deletePhoto(ph.id); localStorage.setItem(MODIF, Date.now()); C.fermerPhotos(); await loadPhotos();
   } catch (e) { toast('La photo n\'a pas pu être supprimée'); }
 };
 

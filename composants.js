@@ -5,6 +5,7 @@
  *   Message       toast(texte, reussite)
  *   Feuille       ask({titre…}) pour une question, feuille(html) pour un contenu libre. Tirer vers le bas ferme ;
  *                 s'il y a un bouton « ‹ Retour » (.lretour), glisser vers la droite revient à l'étape d'avant.
+ *   Photo         data-photos sur un groupe de photos : chacune s'ouvre en plein écran, les autres suivent en glissant. voirPhotos(…) à la main.
  *   Site          ouvrirSite(e, {lien, ico}) : une page monte, puis le site s'ouvre par-dessus le carnet.
  *   Page          gestes({page}) : glisser vers la droite revient à l'écran d'avant, la page suit le doigt.
  *   Carte         carte({…}) ; carteGlissante({…}) ajoute des actions découvertes en glissant vers la gauche.
@@ -250,13 +251,57 @@ function reordonner(ul, fin) {
   ul.addEventListener('contextmenu', e => { if (d || attente) e.preventDefault(); });
 }
 
-/* ---------- Photo en grand : tirer vers le bas la referme ---------- */
-function photoEnGrand(el, ferme) {
-  tirerPourFermer(el, {peut: () => () => true, ferme: async d => {
-    await M.anime(el, [{transform: `translateY(${d}px)`}, {transform: 'translateY(100%)'}], 220, {fill: 'forwards'});
-    el.style.transform = ''; ferme(); el.getAnimations && el.getAnimations().forEach(a => a.cancel());
-  }});
+/* ---------- Photos en plein écran ----------
+ * Toute photo dans un bouton, sous un élément marqué `data-photos`, s'ouvre en grand quand on la touche ; ses voisines suivent en glissant.
+ * voirPhotos(adresses, i, {change, ferme}) fait la même chose à la main. Une adresse vide : la photo est illisible.
+ * `change(i)` : la photo affichée, dès l'ouverture puis à chaque glissement ; `ferme(i)` : la dernière affichée.
+ * On ferme avec le bouton, ou en tirant la photo vers le bas. */
+const grand = $('viewer'), pleines = $('viewerVues');
+let surPhoto = null;   // {adresses, i, change, ferme, avant}
+const illisible = '<p class="vmsg">Cette photo ne s\'ouvre pas.</p>';
+function voirPhotos(adresses, i = 0, {change, ferme} = {}) {
+  surPhoto = {adresses, i: -1, change, ferme, avant: document.activeElement};
+  pleines.innerHTML = adresses.map(a => `<div>${a ? '' : illisible}</div>`).join('');
+  $('viewerDel').hidden = $('viewerRav').hidden = true;   // seulement pour les photos d'un projet, qui les remet dans `change`
+  grand.classList.toggle('dessus', !dlg.hidden);
+  grand.hidden = false; pleines.scrollLeft = i * pleines.clientWidth; montrerPhoto(i);
+  pleines.focus({preventScroll: true});
 }
+function montrerPhoto(i) {
+  const s = surPhoto; if (!s || i === s.i || !(i in s.adresses)) return;
+  s.i = i;
+  /* Seulement la photo affichée et ses deux voisines : un projet peut en avoir beaucoup. */
+  for (const k of [i, i - 1, i + 1]) {
+    const place = pleines.children[k];
+    if (!place || place.firstChild) continue;
+    const im = Object.assign(new Image(), {alt: `Photo ${k + 1} sur ${s.adresses.length}`, src: s.adresses[k]});
+    im.onerror = () => { place.innerHTML = illisible; };
+    place.append(im);
+  }
+  $('viewerNum').textContent = s.adresses.length > 1 ? `${i + 1} sur ${s.adresses.length}` : '';
+  if (s.change) s.change(i);
+}
+function fermerPhotos() {
+  const s = surPhoto; if (!s) return;
+  surPhoto = null; grand.hidden = true; pleines.innerHTML = '';
+  if (s.avant && s.avant.isConnected) s.avant.focus({preventScroll: true});
+  if (s.ferme) s.ferme(s.i);
+}
+pleines.addEventListener('scroll', () => montrerPhoto(Math.round(pleines.scrollLeft / pleines.clientWidth)), {passive: true});
+$('viewerClose').onclick = fermerPhotos;
+grand.addEventListener('keydown', e => { if (e.key === 'Escape') fermerPhotos(); });
+const agrandie = () => !!window.visualViewport && visualViewport.scale > 1.01;   // écartée à deux doigts : le doigt déplace la photo
+tirerPourFermer(grand, {peut: () => () => !agrandie(), ferme: async d => {
+  await M.anime(grand, [{transform: `translateY(${d}px)`}, {transform: 'translateY(100%)'}], 220, {fill: 'forwards'});
+  grand.style.transform = ''; fermerPhotos(); grand.getAnimations && grand.getAnimations().forEach(a => a.cancel());
+}});
+document.addEventListener('click', e => {
+  const b = e.target.closest('button'), groupe = b && b.closest('[data-photos]'), im = groupe && b.querySelector('img');
+  if (!im) return;
+  const L = [...groupe.querySelectorAll('img')];
+  /* En fermant, la rangée montre la photo qu'on vient de quitter. */
+  voirPhotos(L.map(x => x.getAttribute('src')), L.indexOf(im), {ferme: i => { if (L[i].isConnected) L[i].closest('button').scrollIntoView({block: 'nearest', inline: 'start'}); }});
+});
 
 /* ---------- Réafficher sans clignoter ----------
  * Remplace le contenu de `el` en gardant les photos déjà chargées : une image recréée s'affiche vide un instant sur iPhone. */
@@ -489,5 +534,5 @@ function gestes({page, rafraichir}) {
 }
 
 return {$, esc, mot, toast, poser, ask, cancelBtn, feuille, fermerFeuille, fermer, ouvrirSite, hauteurPage: () => document.body.style.position === 'fixed' ? pageY : window.scrollY,
-  photoEnGrand, PELOTE, icone, vignette, texteCarte, carte, carteGlissante, actions, valeur, pastille, unSeul, brancherUnSeul, molette, brancherMolette, filtres, brancherFiltres, choix, ligneChoix, ligneCase, titreGroupe, cocherTout, chiffres, barres, bilans, colonnes, courbe, parts, reordonner, gestes};
+  voirPhotos, fermerPhotos, PELOTE, icone, vignette, texteCarte, carte, carteGlissante, actions, valeur, pastille, unSeul, brancherUnSeul, molette, brancherMolette, filtres, brancherFiltres, choix, ligneChoix, ligneCase, titreGroupe, cocherTout, chiffres, barres, bilans, colonnes, courbe, parts, reordonner, gestes};
 })();
