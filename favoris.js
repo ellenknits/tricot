@@ -18,11 +18,12 @@ const nb = n => (+n).toLocaleString('fr-FR', {maximumFractionDigits: 0}), combie
 const long = m => `${nb(U.metresAffiches(m))}\u00a0${U.pouces() ? 'yd' : 'm'}`;
 
 /* ---------- La copie du téléphone ---------- */
+const ancienne = f => !!f && f.technique === undefined;   // fiche lue avant qu'on demande « tricot ou crochet »
 let d = null, envois = Promise.resolve(), ecritures = 0, enAttente = 0;   // envois : les changements qui partent vers Ravelry, un par un
 function relire() {
   if (d && d.user === R.pseudo()) return;
   d = null;
-  try { const x = JSON.parse(localStorage.getItem(CLE)); if (x && x.user === R.pseudo() && x.forme === FORME) d = x; } catch (e) {}
+  try { const x = JSON.parse(localStorage.getItem(CLE)); if (x && x.user === R.pseudo() && x.forme === FORME) { d = x; if (Object.values(d.fiches).some(ancienne)) d.arelire = true; } } catch (e) {}
 }
 /* Plus de place : l'écran marche quand même, il relira Ravelry la prochaine fois. */
 function conserver() { try { localStorage.setItem(CLE, JSON.stringify({...d, arelire: enAttente > 0})); } catch (e) {} }
@@ -68,7 +69,7 @@ async function lireRavelry() {
     d = {forme: FORME, user, t: Date.now(), fiches: (d && d.fiches) || {}, ordre: (d && d.ordre) || [], ...r};
     trierCats();
     conserver(); redessiner();
-    const manque = [...new Set([...d.favoris.map(p => p.id), ...d.file.map(x => x.patron).filter(Boolean)])].filter(id => !(id in d.fiches));
+    const manque = [...new Set([...d.favoris.map(p => p.id), ...d.file.map(x => x.patron).filter(Boolean)])].filter(id => !(id in d.fiches) || ancienne(d.fiches[id]));
     while (manque.length) {
       const ids = manque.splice(0, 40), f = await R.fichesPatrons(ids);
       if (R.pseudo() !== user) return;
@@ -86,7 +87,7 @@ function trierCats() {
 }
 
 /* ---------- L'écran ---------- */
-let cat = '', filtre = {type: new Set(), ep: new Set(), stash: false}, montres = PAS;
+let cat = '', filtre = {type: new Set(), ep: new Set(), stash: false}, montres = PAS, cherche = false;   // cherche : la recherche est ouverte, dans toutes les catégories
 const redessiner = () => { if (visible()) { dessiner(); afficherFile(); afficherCats(); } majFiche(); };
 /* Photo conservée par sw.js, pour la revoir sans réseau. Celle qui n'arrive pas laisse la place à la pelote (patrons.js). */
 const photo = src => src ? `<img src="${esc(src)}" alt="" loading="lazy" decoding="async">` : '<i class="ico yarn" aria-hidden="true"></i>';
@@ -97,7 +98,7 @@ const dansCat = (p, c) => !c || (c === ' ' ? !p.cats.length : p.cats.includes(c)
 const patrons = () => d.favoris.map(complet);
 function source() {
   const mots = plat($('fCherche').value).split(/\s+/).filter(Boolean);
-  return patrons().filter(p => dansCat(p, cat) && mots.every(x => plat(p.nom + ' ' + p.de).includes(x)));
+  return patrons().filter(p => dansCat(p, cherche ? '' : cat) && mots.every(x => plat(p.nom + ' ' + p.de).includes(x)));
 }
 function visibles() {
   const v = source().filter(p => passe(p, filtre)), t = $('fTri').value;
@@ -122,6 +123,7 @@ function dessiner() {
   const P = patrons(), n = c => P.filter(p => dansCat(p, c)).length, sans = n(' ');
   const L = d.cats.map(c => ({v: c.id, nom: c.nom, n: n(c.id)})).filter(c => c.n);
   if (!(cat === ' ' ? sans && L.length : !cat || L.some(c => c.v === cat))) cat = '';
+  $('fChoix').hidden = cherche; $('fRecherche').hidden = !cherche;
   $('fCats').hidden = !L.length;
   $('fCats').innerHTML = C.filtres([{v: '', nom: 'Tous', n: P.length}, ...(sans ? [{v: ' ', nom: 'Sans catégorie', n: sans}] : []), ...L], cat);
   const avis = [d.illisibles ? `${d.illisibles} ${mot(d.illisibles, 'catégorie')} de Ravelry ${d.illisibles > 1 ? 'n\'ont pas pu être lues' : 'n\'a pas pu être lue'}.` : '', echec ? (echec.code === 'reseau' ? 'Sans connexion : voici tes favoris du ' : 'Ravelry n\'a pas répondu : voici tes favoris du ') + new Date(d.t).toLocaleDateString('fr-FR', {day: 'numeric', month: 'long'}) + '.' : ''].filter(Boolean).join(' ');
@@ -129,6 +131,7 @@ function dessiner() {
   const v = visibles(), a = actifs(filtre);
   $('fFiltrer').textContent = 'Filtres' + (a ? ` (${a})` : '');
   $('fCompte').textContent = combien(v.length);
+  $('fCompte').hidden = !v.length || !(a || (cherche && $('fCherche').value.trim()));   // sinon le nombre est déjà sur la catégorie
   $('fRien').hidden = v.length > 0; $('fRien').textContent = 'Aucun patron ne correspond.';
   C.poser($('fListe'), v.slice(0, montres).map(carte).join(''));
 }
@@ -137,6 +140,9 @@ function changer() { montres = PAS; dessiner(); return $('fListe').children; }
 C.brancherFiltres($('fCats'), v => { cat = v; return changer(); });
 $('fGerer').onclick = () => page('categories');
 $('fCherche').oninput = changer;
+$('fCherche').onkeydown = e => { if (e.key === 'Enter') e.target.blur(); };   // referme le clavier, garde les résultats
+$('fLoupe').onclick = () => { cherche = true; changer(); $('fCherche').focus(); };   // dans le toucher, sinon l'iPhone n'ouvre pas le clavier
+$('fAnnuler').onclick = () => { cherche = false; $('fCherche').value = ''; M.derouler(changer()); };
 $('fTri').onchange = () => M.derouler(changer());
 $('fFiltrer').onclick = filtrer;
 $('fListe').onclick = e => { const b = e.target.closest('[data-id]'); if (b) ouvrir(+b.dataset.id); };
@@ -200,12 +206,12 @@ function majAttente(p) {
   const el = $('pAttente'), i = d.file.findIndex(x => x.patron === p.id);
   if (d.sansFile && !d.file.length) return;   // file illisible : on ne sait pas si le patron y est
   if (!el.firstChild) {
-    el.innerHTML = '<label class="lbascule"><span><b></b><small></small></span><input type="checkbox" role="switch"></label>';
+    el.innerHTML = '<label class="lbascule"><span></span><small></small><input type="checkbox" role="switch"></label>';
     el.querySelector('input').onchange = e => { if (e.target.checked) attendre(p); else plusAttendre(p); };
   }
   el.querySelector('input').checked = i >= 0;
-  el.querySelector('b').textContent = i < 0 ? 'Ajouter à la file d\'attente' : 'Ajouté à la file d\'attente';
-  el.querySelector('small').textContent = i < 0 ? '' : `Patron ${i + 1} sur ${d.file.length}`;
+  el.querySelector('span').textContent = i < 0 ? 'Ajouter à la file d\'attente' : 'Ajouté à la file d\'attente';
+  el.querySelector('small').textContent = i < 0 ? '' : `${i + 1} sur ${d.file.length}`;
 }
 function attendre(p) {
   const x = {id: null, patron: p.id, nom: p.nom, photo: p.photo || '', rang: 0, infos: false};
