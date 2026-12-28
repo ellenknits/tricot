@@ -27,15 +27,41 @@ function copyText(txt) {
   else fallback();
 }
 
-/* ---------- Garder l'écran allumé ---------- */
-let lock = null;
-async function keepAwake() {
-  if (document.visibilityState !== 'visible' || lock || !('wakeLock' in navigator)) return;
-  try { lock = await navigator.wakeLock.request('screen'); lock.addEventListener('release', () => { lock = null; }); } catch (e) { lock = null; }
-}
-document.addEventListener('visibilitychange', () => { keepAwake(); renderTime(); });
-document.addEventListener('touchend', keepAwake, {passive: true});
-document.addEventListener('click', keepAwake);
+/* ---------- Garder l'écran allumé (Profil, Préférences) ----------
+ * iOS relâche le verrou dès qu'on quitte le carnet, parfois sans prévenir ou en prévenant après le retour.
+ * On ne se fie donc jamais à un ancien verrou : on en reprend un à chaque retour, et au toucher s'il a plus d'une minute.
+ * iOS peut refuser une demande faite sans toucher : le prochain toucher la refait. */
+const Ecran = (() => {
+  const CLE = 'tricot-ecran', possible = 'wakeLock' in navigator;
+  let lock = null, depuis = 0, enCours = false, refaire = false, actif = true;
+  try { actif = localStorage.getItem(CLE) !== 'non'; } catch (e) {}
+  const voulu = () => possible && actif && document.visibilityState === 'visible';
+  const relacher = l => { if (l && !l.released) l.release().catch(() => {}); };
+  function lacher() { const l = lock; lock = null; relacher(l); }
+  async function tenir(neuf) {
+    if (!voulu() || (!neuf && lock && !lock.released)) return;
+    if (enCours) { refaire = refaire || !!neuf; return; }
+    enCours = true;
+    try {
+      const l = await navigator.wakeLock.request('screen');
+      if (voulu()) { const ancien = lock; lock = l; depuis = Date.now(); relacher(ancien); } else relacher(l);   // le nouveau d'abord : l'écran ne reste jamais sans verrou
+    } catch (e) {}
+    enCours = false;
+    if (refaire) { refaire = false; tenir(true); }
+  }
+  const toucher = () => tenir(Date.now() - depuis > 60000);
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') tenir(true); else lacher(); });
+  addEventListener('pageshow', e => { if (e.persisted) tenir(true); });
+  document.addEventListener('touchend', toucher, {passive: true});
+  document.addEventListener('click', toucher);
+  setInterval(() => tenir(), 10000);   // relâché pendant qu'on tricote : repris avant que l'iPhone s'éteigne (30 s au plus court)
+  tenir();
+  return {
+    possible, actif: () => actif,
+    choisir(oui) { actif = oui; try { if (oui) localStorage.removeItem(CLE); else localStorage.setItem(CLE, 'non'); } catch (e) {} if (oui) tenir(true); else lacher(); },
+  };
+})();
+document.addEventListener('visibilitychange', () => renderTime());
 
 /* ---------- État ---------- */
 let cur = null;      // projet ouvert
@@ -368,7 +394,7 @@ async function open(id, y = 0) {
   $('sub').textContent = '';
   history.replaceState(null, '', '#p-' + id);
   render(); renderInfos(); renderDesc(); renderNotes(); tab('infos'); startTick();
-  window.scrollTo(0, y); keepAwake();
+  window.scrollTo(0, y);
   animerPage('projet', avant);
   await loadPhotos();
   if (cur === p) lien.ouvrir(p);
@@ -1300,6 +1326,8 @@ $('apparence').onclick = async () => {
   const c = await choisirParmi('Quelle apparence ?', Object.fromEntries(Object.entries(APPARENCES).map(([k, [t]]) => [k, t])), window.Apparence.lire());
   if (c) { window.Apparence.choisir(c); montrerPreferences(); }
 };
+$('ecranLigne').hidden = !Ecran.possible; $('ecranOn').checked = Ecran.actif();
+$('ecranOn').onchange = e => Ecran.choisir(e.target.checked);
 montrerPreferences();
 
 /* ---------- Sauvegarde : iCloud Drive sur iPhone/Mac, Google Drive sur Android, sinon fichier ---------- */
@@ -1424,6 +1452,5 @@ noterVisite();
 /* Retour de la page d'autorisation Ravelry (?code=…) */
 R.finirConnexion().then(u => { if (u) { toast('Compte Ravelry connecté : ' + u, true); showProfil().then(() => majProfilRavelry(true)); } }, e => { toast(e.message); showList(); });
 (h ? open(h, h === repris.id ? repris.y || 0 : 0).catch(() => showList()) : Promise.resolve((Object.values(ECRANS).find(e => e.adresse && e.adresse === location.hash) || ONGLETS.liste).ouvrir(0))).then(leverRideau).then(() => verifierOublis()).then(() => setTimeout(peutRappeler, 1500)).catch(() => { leverRideau(); $('empty').hidden = false; $('empty').textContent = 'Le stockage de ce navigateur est indisponible (navigation privée ?).'; });
-keepAwake();
 R.entretenir().then(() => { ongletsRavelry(); if (vue === 'profil' && !R.connecte()) renderRavCard(null); return lien.rattraper(); });
 }
