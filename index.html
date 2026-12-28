@@ -290,9 +290,9 @@ window.Apparence = (() => {
   </div>
 </div>
 
-<div id="viewer" class="viewer" hidden>
-  <img id="viewerImg" alt="">
-  <p id="viewerMsg" class="vmsg" hidden>Cette photo ne s'ouvre pas. Tu peux la supprimer.</p>
+<div id="viewer" class="viewer" role="dialog" aria-modal="true" aria-label="Photo en plein écran" hidden>
+  <div id="viewerVues" class="pleines" tabindex="-1"></div>
+  <p id="viewerNum" class="vnum" role="status"></p>
   <div class="btns">
     <button id="viewerRav" class="big primary" hidden>Ajouter sur Ravelry</button>
     <button id="viewerDel" class="big danger">Supprimer</button>
