@@ -254,10 +254,11 @@ function laineRav(x) {
 /* Un patron, avec les noms du carnet. p : la version courte (recherche, favoris) ; d : la fiche complète, si on l'a. */
 function patronRav(p, d = {}) {
   const m = v => +v > 0 ? v * .9144 : 0, dix = v => d.gauge_divisor > 0 && +v > 0 ? Math.round(v / d.gauge_divisor / .254) : 0, a = m(d.yardage), b = m(d.yardage_max), belles = [...new Set([p.first_photo, ...(d.photos || [])].filter(Boolean).map(x => x.medium2_url || x.medium_url || petite(x)).filter(Boolean))].slice(0, 3);
+  const technique = String((d.craft || {}).permalink || (d.craft || {}).name || d.craft_name || ({1: 'crochet', 2: 'knitting'})[d.craft_id] || '').toLowerCase().replace(/ /g, '-'), outil = technique === 'crochet' ? 'crochet' : 'knitting';
   const types = []; (d.pattern_categories || []).forEach(c => { for (let n = 0; c && n < 8; c = c.parent, n++) if (c.permalink) types.push(c.permalink); });   // « beanie-toque », puis « hat » dont il fait partie
   return {id: p.id, nom: p.name || '', de: (p.pattern_author || p.designer || d.pattern_author || {}).name || '', photo: belles[0] || '', photos: belles,   // la première, puis celles à faire glisser dans la fiche
-    min: a && b ? Math.min(a, b) : a || b, max: a && b ? Math.max(a, b) : 0, epaisseur: (d.yarn_weight || {}).name || '', types,
-    aiguilles: [...new Set((d.pattern_needle_sizes || []).filter(x => +x.metric && x.knitting !== false).map(x => +x.metric))].sort((x, y) => x - y),
+    min: a && b ? Math.min(a, b) : a || b, max: a && b ? Math.max(a, b) : 0, epaisseur: (d.yarn_weight || {}).name || '', types, technique,
+    aiguilles: [...new Set((d.pattern_needle_sizes || []).filter(x => +x.metric && x[outil] !== false).map(x => +x.metric))].sort((x, y) => x - y),
     mailles: dix(d.gauge), rangs: dix(d.row_gauge),   // pour 10 cm ; Ravelry compte sur gauge_divisor inches
     tailles: (d.sizes_available || '').trim(), langues: (d.languages || []).map(x => ({code: x.code, nom: x.name || ''})),
     conseillees: [...new Set((d.packs || []).map(x => (x.yarn_name || (x.yarn || {}).name || '').trim()).filter(Boolean))],

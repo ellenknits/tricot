@@ -175,13 +175,14 @@ function fiche(p, pour = {laine, metres}, plus = []) {
     return {nom, detail: long(m), ok: d >= 0, dire: d ? `${d > 0 ? 'il reste' : 'il manque'} ${nb(Math.abs(d))}\u00a0${U.pouces() ? 'yd' : 'm'}` : 'juste assez'};
   };
   const tailles = p.max > p.min ? [bilan('Petite taille', p.min), bilan('Grande taille', p.max)] : p.min ? [bilan('Ce patron', p.min)] : [];
-  const infos = [...plus, ['Tailles', p.tailles], ['Aiguilles', p.aiguilles.map(x => `${String(x).replace('.', ',')}\u00a0mm`).join(', ')],
+  const auCrochet = p.technique === 'crochet';
+  const infos = [['Technique', {knitting: 'Tricot', crochet: 'Crochet', 'machine-knitting': 'Tricot à la machine', 'loom-knitting': 'Tricotin'}[p.technique] || ''], ...plus, ['Tailles', p.tailles], [auCrochet ? 'Taille du crochet' : 'Aiguilles', p.aiguilles.map(x => `${String(x).replace('.', ',')}\u00a0mm`).join(', ')],
     ['Échantillon', p.mailles ? `${p.mailles} mailles${p.rangs ? ` et ${p.rangs} rangs` : ''} pour 10\u00a0cm` : ''], [p.conseillees.length > 1 ? 'Laines conseillées' : 'Laine conseillée', p.conseillees.join(', ')],
-    ['Langue', p.langues.map(langue).filter(Boolean).join(', ')], ['Prix', prix(p)], ['Déjà tricoté', p.tricote ? `${nb(p.tricote)} fois` : '']].filter(x => x[1]);
+    ['Langue', p.langues.map(langue).filter(Boolean).join(', ')], ['Prix', prix(p)], [auCrochet ? 'Déjà crocheté' : 'Déjà tricoté', p.tricote ? `${nb(p.tricote)} fois` : '']].filter(x => x[1]);
   /* Plusieurs photos : la suivante dépasse à droite, on la fait glisser. */
   const vues = p.photos.length > 1 ? `<div class="vues" role="group" aria-label="Photos du patron" tabindex="0">${p.photos.map(x => `<span class="lphoto cliche">${photo(p, x)}</span>`).join('')}</div>` : `<span class="lphoto cliche grand">${photo(p)}</span>`;
   /* Le cœur, la catégorie et la file d'attente sont tenus par favoris.js. */
-  feuille(`${vues}<div class="ptitre"><div><h2>${esc(p.nom)}</h2>${p.de ? `<p class="pde">${esc(p.de)}</p>` : ''}</div><span id="pCoeur"></span></div><div id="pCats"></div><div id="pAttente"></div>
+  feuille(`${vues}<div class="ptitre"><div><h2>${esc(p.nom)}</h2>${p.de ? `<p class="pde">${esc(p.de)}</p>` : ''}</div><span id="pCoeur"></span></div><div class="prange"><div id="pCats"></div><div id="pAttente"></div></div>
     <div class="box plaine">${pour.laine ? `<strong>${verdict(p, metres)}</strong><p>Stash : ${pour.nom ? esc(pour.nom) + ', ' : ''}${quantite(metres, pour)}</p>${tailles.length ? C.bilans(tailles) : ''}`
       : `<strong>${p.min ? 'Laine à prévoir : ' + (p.max > p.min ? `${long(p.min)} à ${long(p.max)}` : long(p.min)) : verdict(p, 0)}</strong>${pour.dire ? `<p>${esc(pour.dire)}</p>` : ''}`}</div>
     ${infos.length ? `<h3>Détails du patron</h3><dl class="fichel">${infos.map(([k, v]) => `<dt>${k}</dt><dd>${esc(v)}</dd>`).join('')}</dl>` : ''}
