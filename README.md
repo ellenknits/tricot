@@ -21,6 +21,7 @@ Lien : https://ellenknits.github.io/tricot/
   Trois versions sont comparées : le carnet, Ravelry, la dernière commune. Une suppression sur Ravelry demande toujours deux accords.
 - `outils.js` : onglet Outils (menu, convertisseur inches / centimètres, lien vers YarnSub).
 - `favoris.js` : onglet Patrons (favoris, catégories et file d'attente de Ravelry), la page « Mes catégories », et dans la fiche d'un patron : le cœur, la catégorie, la file d'attente. Visible seulement avec un compte connecté.
+- `gouts.js` : « Ranger par mes goûts » dans Découvrir (goûts lus dans les favoris, recherches à faire, note, variété, un patron sur cinq qui surprend). Les réglages sont en haut du fichier.
 - `decouvrir.js` : onglet Découvrir (types d'ouvrage, patrons faisables avec le stash, tous les patrons, recherche). Visible seulement avec un compte connecté.
 - `epaisseurs.js` : épaisseurs de laine (liste commune avec `patrons.js`, et sa page dans Outils).
 - `techniques.js` : liste des techniques et de leurs abréviations.

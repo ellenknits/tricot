@@ -263,6 +263,7 @@ function patronRav(p, d = {}) {
     tailles: (d.sizes_available || '').trim(), langues: (d.languages || []).map(x => ({code: x.code, nom: x.name || ''})),
     conseillees: [...new Set((d.packs || []).map(x => (x.yarn_name || (x.yarn || {}).name || '').trim()).filter(Boolean))],
     gratuit: d.free === true, prix: d.free === true ? 0 : parseFloat(d.price) || 0, monnaie: d.currency || '', tricote: +d.projects_count || 0,
+    auteur: (p.pattern_author || p.designer || d.pattern_author || {}).permalink || '', attributs: (d.pattern_attributes || []).map(x => x.permalink).filter(Boolean), note: +d.rating_average || 0, avis: +d.rating_count || 0,   // pour gouts.js
     url: 'https://www.ravelry.com/patterns/library/' + encodeURIComponent(p.permalink || d.permalink || p.id)};
 }
 /* Toutes les pages d'une liste. */
