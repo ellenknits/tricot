@@ -280,7 +280,6 @@ pre.journal{white-space:pre-wrap;overflow-wrap:anywhere;font:14px/1.5 ui-monospa
    La photo fait 4 sur 5 : son bas est à 125 % de la largeur, et une marge en % se compte sur la largeur. */
 .ppatrons li{position:relative}
 .ppatrons .vite{position:absolute;z-index:4;top:0;right:0;margin-top:calc(125% - 52px);display:grid;place-items:center;width:52px;height:52px;padding:0;color:var(--lien)}
-.ppatrons .vite[hidden]{display:none}
 .vite::before{content:"";position:absolute;width:36px;height:36px;border:var(--bord);border-radius:50%;background:var(--carte)}
 .vite .trace{position:relative;width:21px;height:21px}
 .dcompte{margin:0 0 10px}

@@ -98,8 +98,8 @@ async function afficher() {
   if (!R.connecte()) return sansCompte();
   if (navigator.onLine === false) return erreur({code: 'reseau'});
   /* Un filtre ou un ordre vient de changer : la barre reste en place, seule la liste se vide. */
-  if ($('pListe')) { guetteur.disconnect(); $('pListe').innerHTML = ''; $('pSuite').textContent = 'Recherche des patrons…'; }
-  else $('patrons').innerHTML = '<p class="lvide" role="status">Recherche des patrons…</p>';
+  if ($('pListe')) { guetteur.disconnect(); $('pListe').innerHTML = ''; $('pSuite').innerHTML = C.attente(6, 'Recherche des patrons'); }
+  else $('patrons').innerHTML = C.attente(6, 'Recherche des patrons');
   try {
     if (!metres || !epaisseur) await preparer(n);
     if (n !== tour) return;
@@ -130,7 +130,7 @@ function dessiner(neufs) {
   if (page === 1) {
     $('patrons').innerHTML = `<p class="pdepart" aria-live="polite"><strong>${nb(total)} ${mot(total, 'patron')}</strong> pour tes ${long(metres)} de ${esc(laine.nom)}, épaisseur ${laine.epaisseurDite ? `<button id="pEpais" class="link">${esc(epaisseur)}</button>` : esc(epaisseur)}</p>
       <div class="ranger collant pbarre"><button id="pFiltrer" class="big">Filtres${actifs(choix) ? ` (${actifs(choix)})` : ''}</button><label>Ranger par <select id="pOrdre">${ORDRES.map(([v, n]) => `<option value="${v}"${v === ordre ? ' selected' : ''}>${n}</option>`).join('')}</select></label></div>
-      <ul id="pListe" class="lgrille ppatrons"></ul><p id="pSuite" class="lvide" role="status"></p>`;
+      <ul id="pListe" class="lgrille ppatrons"></ul><div id="pSuite" role="status"></div>`;
     $('pOrdre').onchange = () => { ordre = $('pOrdre').value; window.scrollTo(0, 0); afficher(); };
     $('pFiltrer').onclick = filtrer;
     if ($('pEpais')) $('pEpais').onclick = () => { tour++; guetteur.disconnect(); demanderEpaisseur(); };   // une réponse donnée à la main se corrige
@@ -141,7 +141,7 @@ function dessiner(neufs) {
     guetteur.disconnect(); guetteur.observe($('pSuite'));
   }
   $('pListe').insertAdjacentHTML('beforeend', neufs.map(carte).join(''));
-  $('pSuite').innerHTML = !fini ? 'La suite arrive…' : liste.length ? '' : actifs(choix) ? 'Aucun patron ne correspond à ces filtres.' : 'Aucun patron trouvé pour cette laine.';
+  $('pSuite').innerHTML = !fini ? C.attente(2, 'La suite arrive') : liste.length ? '' : `<p class="lvide">${actifs(choix) ? 'Aucun patron ne correspond à ces filtres.' : 'Aucun patron trouvé pour cette laine.'}</p>`;
   if (!fini) { guetteur.unobserve($('pSuite')); guetteur.observe($('pSuite')); }   // encore visible : la page suivante part aussitôt
 }
 /* La suite se charge un peu avant d'arriver en bas. */
@@ -152,8 +152,8 @@ const guetteur = new IntersectionObserver(async L => {
   catch (e) {
     if (n !== tour || !$('pSuite')) return;
     guetteur.disconnect();
-    $('pSuite').innerHTML = '<button class="link">Afficher la suite</button>';
-    $('pSuite').firstChild.onclick = () => { $('pSuite').textContent = 'La suite arrive…'; guetteur.observe($('pSuite')); };
+    $('pSuite').innerHTML = '<p class="lvide"><button class="link">Afficher la suite</button></p>';
+    $('pSuite').querySelector('button').onclick = () => { $('pSuite').innerHTML = C.attente(2, 'La suite arrive'); guetteur.observe($('pSuite')); };
   }
 }, {rootMargin: '600px'});
 /* Une photo qui n'arrive pas laisse la place à la pelote. */

@@ -48,7 +48,7 @@ function creerListe(el, p, ici, depart, retient) {
     liste = []; reserve = []; gouts = null; total = 0; lue = Date.now();
     $(p + 'Ordre').value = ordre; $(p + 'Filtrer').textContent = 'Filtres' + (a ? ` (${a})` : '');
     guetteur.disconnect(); compte.hidden = true; ul.innerHTML = '';
-    bas.innerHTML = '<p class="lvide">Recherche des patrons…</p>';
+    bas.innerHTML = C.attente(6, 'Recherche des patrons');
     try {
       const S = ordre === 'gouts' ? await selonGouts() : recherches(choix);
       if (n !== tour) return;
@@ -99,7 +99,7 @@ function creerListe(el, p, ici, depart, retient) {
   function ajouter(neufs) {
     compte.hidden = !total; compte.textContent = `${nb(total)} ${mot(total, 'patron')}`;
     ul.insertAdjacentHTML('beforeend', neufs.map(carte).join(''));
-    bas.innerHTML = !fini() ? '<p class="lvide">La suite arrive…</p>' : liste.length ? '' : '<p class="lvide">Aucun patron ne correspond.</p>';
+    bas.innerHTML = !fini() ? C.attente(2, 'La suite arrive') : liste.length ? '' : '<p class="lvide">Aucun patron ne correspond.</p>';
     guetteur.disconnect(); if (!fini()) guetteur.observe(bas);   // encore visible : la page suivante part aussitôt
   }
   function erreur(e) {
@@ -117,7 +117,7 @@ function creerListe(el, p, ici, depart, retient) {
       if (n !== tour) return;
       guetteur.disconnect();
       bas.innerHTML = '<p class="lvide"><button class="link">Afficher la suite</button></p>';
-      bas.querySelector('button').onclick = () => { bas.innerHTML = '<p class="lvide">La suite arrive…</p>'; guetteur.observe(bas); };
+      bas.querySelector('button').onclick = () => { bas.innerHTML = C.attente(2, 'La suite arrive'); guetteur.observe(bas); };
     }
   }, {rootMargin: '600px'});
   /* Un nouveau choix : on revient au début de la liste, pas en haut de l'écran. */
@@ -168,15 +168,16 @@ try { vues = {...vues, ...JSON.parse(localStorage.getItem(CLE))}; } catch (e) {}
 const conserver = () => { try { localStorage.setItem(CLE, JSON.stringify(vues)); } catch (e) {} };
 const cleStash = () => favoris.stashParEpaisseur().map(s => s.ep + ':' + Math.round(s.metres)).sort().join(' ');
 function dessinerHaut() {
-  C.poser($('dTypes'), TYPES.map(([nom, v], i) => `<button data-t="${i}"><span class="lphoto cliche">${photo(vues.types[v])}</span>${nom}</button>`).join(''));
-  const L = cleStash() ? vues.laines.photos : [];
-  $('dLaines').hidden = !L.length;
-  C.poser($('dApercu'), L.map(x => `<span class="lphoto cliche">${photo(x)}</span>`).join(''));
+  const vient = (nom, src) => !src && enRoute[nom];   // la première fois, la place des photos est déjà là
+  C.poser($('dTypes'), TYPES.map(([nom, v], i) => `<button data-t="${i}"><span class="lphoto cliche${vient('types', vues.types[v]) ? ' attend' : ''}">${vient('types', vues.types[v]) ? '' : photo(vues.types[v])}</span>${nom}</button>`).join(''));
+  const L = cleStash() ? vues.laines.photos : [], attend = cleStash() && vient('laines', L.length);
+  $('dLaines').hidden = !L.length && !attend;
+  C.poser($('dApercu'), attend ? '<span class="lphoto cliche attend"></span>'.repeat(4) : L.map(x => `<span class="lphoto cliche">${photo(x)}</span>`).join(''));
 }
 /* Une seule demande à la fois pour chaque rangée. Sans réponse, les photos d'avant restent. */
 function uneFois(nom, cle, action) {
   if (enRoute[nom] || (rates[nom] || {}).cle === cle && Date.now() - rates[nom].t < 60000) return;   // après un échec, on attend une minute
-  enRoute[nom] = action().then(() => { delete rates[nom]; }, () => { rates[nom] = {cle, t: Date.now()}; }).finally(() => { enRoute[nom] = null; });
+  enRoute[nom] = action().then(() => { delete rates[nom]; }, () => { rates[nom] = {cle, t: Date.now()}; }).finally(() => { enRoute[nom] = null; dessinerHaut(); });
 }
 const lirePhotos = (metres, criteres, n) => R.patrons(metres, {sort: DEPART, ...criteres}, 1, n, true).then(r => r.liste.map(p => p.photo).filter(Boolean));
 function actualiserHaut(force) {
@@ -187,13 +188,13 @@ function actualiserHaut(force) {
     TYPES.forEach(([, v], i) => { if (L[i][0]) vues.types[v] = L[i][0]; });
     if (!L.some(x => x[0])) throw Error('aucune photo');
     vues.t = Date.now();
-    conserver(); dessinerHaut();
+    conserver();
   });
   if (cle && (vieux || cle !== vues.laines.cle)) uneFois('laines', cle, async () => {
     const S = favoris.stashParEpaisseur().sort((a, b) => b.metres - a.metres).slice(0, 4), L = await Promise.all(S.map(s => lirePhotos(s.metres, {weight: E.poids(s.ep)}, 4))), photos = [];
     for (let k = 0; k < 4; k++) L.forEach(x => { if (x[k] && !photos.includes(x[k])) photos.push(x[k]); });
     vues.laines = {cle, photos: photos.slice(0, 4)};
-    conserver(); dessinerHaut();
+    conserver();
   });
 }
 
@@ -201,12 +202,12 @@ function actualiserHaut(force) {
 async function afficher(force) {
   await favoris.preparer();
   if (!visible('decouvrir')) return;
-  dessinerHaut(); actualiserHaut(force);
+  actualiserHaut(force); dessinerHaut();
   if (force) await tous.chercher(); else if (tous.vieille()) tous.chercher();
 }
 /* Le stash a peut-être changé (favoris.js, qui met les cœurs à jour lui-même). */
 function majFavoris() {
-  if (visible('decouvrir')) { dessinerHaut(); actualiserHaut(); }
+  if (visible('decouvrir')) { actualiserHaut(); dessinerHaut(); }
 }
 function oublier() {
   G.oublier(); tous.arreter(); tous.vierge(); choisis.arreter(); clearTimeout(minuteur);

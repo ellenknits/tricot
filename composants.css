@@ -97,6 +97,9 @@ main{position:relative;max-width:720px;margin:0 auto;padding:16px 16px calc(88px
 .ptete .link{margin:-9px 0}
 .hint{color:var(--encre-douce);margin-top:8px;font-size:13px}
 /* Rien à montrer : une phrase, ou un dessin et une phrase */
+.attend{display:block;background:var(--vignette)}   /* un bloc à la place de ce qui arrive ; il respire (mouvement.css) */
+.attente i.attend{height:13px;margin-top:8px;border-radius:7px}
+.attente i.attend+i.attend{width:60%;height:11px}
 .lvide{padding:24px 0;text-align:center;color:var(--encre-douce)}
 .empty{text-align:center;padding:30px 10px 10px;display:grid;gap:12px;justify-items:center}
 .empty .ico{width:72px;height:72px}
