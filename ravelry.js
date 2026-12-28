@@ -251,6 +251,40 @@ function laineRav(x) {
     famille: x.color_family_name || k.color_family_name || '', photo: petite((x.photos && x.photos[0]) || x.first_photo || y.first_photo || (y.photos && y.photos[0]))};
 }
 
+/* Un patron, avec les noms du carnet. p : la version courte (recherche, favoris) ; d : la fiche complète, si on l'a. */
+function patronRav(p, d = {}) {
+  const m = v => +v > 0 ? v * .9144 : 0, dix = v => d.gauge_divisor > 0 && +v > 0 ? Math.round(v / d.gauge_divisor / .254) : 0, a = m(d.yardage), b = m(d.yardage_max), belles = [...new Set([p.first_photo, ...(d.photos || [])].filter(Boolean).map(x => x.medium2_url || x.medium_url || petite(x)).filter(Boolean))].slice(0, 3);
+  const types = []; (d.pattern_categories || []).forEach(c => { for (let n = 0; c && n < 8; c = c.parent, n++) if (c.permalink) types.push(c.permalink); });   // « beanie-toque », puis « hat » dont il fait partie
+  return {id: p.id, nom: p.name || '', de: (p.pattern_author || p.designer || d.pattern_author || {}).name || '', photo: belles[0] || '', photos: belles,   // la première, puis celles à faire glisser dans la fiche
+    min: a && b ? Math.min(a, b) : a || b, max: a && b ? Math.max(a, b) : 0, epaisseur: (d.yarn_weight || {}).name || '', types,
+    aiguilles: [...new Set((d.pattern_needle_sizes || []).filter(x => +x.metric && x.knitting !== false).map(x => +x.metric))].sort((x, y) => x - y),
+    mailles: dix(d.gauge), rangs: dix(d.row_gauge),   // pour 10 cm ; Ravelry compte sur gauge_divisor inches
+    tailles: (d.sizes_available || '').trim(), langues: (d.languages || []).map(x => ({code: x.code, nom: x.name || ''})),
+    conseillees: [...new Set((d.packs || []).map(x => (x.yarn_name || (x.yarn || {}).name || '').trim()).filter(Boolean))],
+    gratuit: d.free === true, prix: d.free === true ? 0 : parseFloat(d.price) || 0, monnaie: d.currency || '', tricote: +d.projects_count || 0,
+    url: 'https://www.ravelry.com/patterns/library/' + encodeURIComponent(p.permalink || d.permalink || p.id)};
+}
+/* Toutes les pages d'une liste. */
+async function tout(chemin, nom) {
+  const L = [];
+  for (let p = 1, fin = 1; p <= fin && p <= 30; p++) {
+    const r = await appel(`${chemin}&page_size=100&page=${p}`);
+    if (!Array.isArray(r[nom])) throw erreur('Réponse de Ravelry inattendue', 'http');
+    L.push(...r[nom]); fin = (r.paginator && (r.paginator.last_page || r.paginator.page_count)) || 1;
+  }
+  return L;
+}
+/* Un refus de Ravelry sur un complément : on fait sans. Sans réseau ou sans connexion, on s'arrête. */
+const facultatif = e => { if (e.code !== 'http') throw e; return null; };
+/* Le patron que désigne un élément d'un groupe. La documentation n'est pas publique : l'élément peut citer le favori ou le patron, par son numéro ou en entier. */
+function contenu(x, parFavori, parPatron) {
+  const dans = x.favorited || x.item || x.pattern || {}, type = String(x.item_type || x.type || '');
+  return parFavori.get(x.bookmark_id || x.favorite_id || (x.bookmark || x.favorite || {}).id) || (/bookmark|favorite/i.test(type) && parFavori.get(x.item_id))
+    || (!type || /pattern/i.test(type) ? parPatron.get(x.pattern_id || dans.id) || parPatron.get(x.item_id || x.favorited_id) : null) || parFavori.get(x.id) || null;
+}
+/* Un projet ou une laine rangés dans un groupe : normal qu'on ne les montre pas. */
+const contenuAutre = x => { const t = String(x.item_type || x.type || ''); return !!t && !/pattern|bookmark|favorite/i.test(t); };
+
 window.Ravelry = {
   pret: !WORKER.includes('REMPLACER'),
   connecte: () => !!lire(),
@@ -401,18 +435,47 @@ window.Ravelry = {
     if (compter) return {total};
     /* La recherche ne donne que le nom et la photo : le reste est dans les fiches. Sans elles, la liste reste utile. */
     const f = recus.length ? await appel('/patterns.json?ids=' + recus.map(p => +p.id).join('+')).then(x => x.patterns || {}, e => { if (e.code !== 'http') throw e; return {}; }) : {};
-    const m = v => +v > 0 ? v * .9144 : 0;
-    return {total, recus: recus.length, pages: +pg.page_count || +pg.last_page || 1, liste: recus.map(p => {
-      const d = f[p.id] || {}, dix = v => d.gauge_divisor > 0 && +v > 0 ? Math.round(v / d.gauge_divisor / .254) : 0, a = m(d.yardage), b = m(d.yardage_max), belles = [...new Set([p.first_photo, ...(d.photos || [])].filter(Boolean).map(x => x.medium2_url || x.medium_url || petite(x)).filter(Boolean))].slice(0, 3);
-      return {id: p.id, nom: p.name || '', de: (p.pattern_author || p.designer || d.pattern_author || {}).name || '', photo: belles[0] || '', photos: belles,   // la première, puis celles à faire glisser dans la fiche
-        min: a && b ? Math.min(a, b) : a || b, max: a && b ? Math.max(a, b) : 0,
-        aiguilles: [...new Set((d.pattern_needle_sizes || []).filter(x => +x.metric && x.knitting !== false).map(x => +x.metric))].sort((x, y) => x - y),
-        mailles: dix(d.gauge), rangs: dix(d.row_gauge),   // pour 10 cm ; Ravelry compte sur gauge_divisor inches
-        tailles: (d.sizes_available || '').trim(), langues: (d.languages || []).map(x => ({code: x.code, nom: x.name || ''})),
-        conseillees: [...new Set((d.packs || []).map(x => (x.yarn_name || (x.yarn || {}).name || '').trim()).filter(Boolean))],
-        gratuit: d.free === true, prix: d.free === true ? 0 : parseFloat(d.price) || 0, monnaie: d.currency || '', tricote: +d.projects_count || 0,
-        url: 'https://www.ravelry.com/patterns/library/' + encodeURIComponent(p.permalink || d.permalink || p.id)};
-    })};
+    return {total, recus: recus.length, pages: +pg.page_count || +pg.last_page || 1, liste: recus.map(p => patronRav(p, f[p.id]))};
+  },
+  /* ---------- Favoris et file d'attente, en lecture seule ----------
+   * Rend {favoris: [{id, favori, nom, de, photo…}], cats: [{id, nom}], file: [{id, patron, nom, photo}], illisibles}.
+   * Une catégorie est un groupe de favoris (« bundle ») ou une étiquette (« tag ») ; le même nom des deux côtés ne fait qu'une catégorie.
+   * illisibles : les groupes que Ravelry annonce sans dire ce qu'ils contiennent. */
+  async favoris() {
+    const u = `/people/${encodeURIComponent(lire().user)}`;
+    const [marques, groupes, attente] = await Promise.all([
+      tout(`${u}/favorites/list.json?types=pattern`, 'favorites'), tout(`${u}/bundles/list.json?`, 'bundles').catch(facultatif), tout(`${u}/queue/list.json?`, 'queued_projects').catch(facultatif)]);
+    const vus = new Set(), favoris = marques.filter(x => x.favorited && x.favorited.id && (!x.type || /^pattern$/i.test(x.type)) && !vus.has(x.favorited.id) && vus.add(x.favorited.id))
+      .map(x => ({...patronRav(x.favorited), favori: x.id, cats: []}));
+    const parPatron = new Map(favoris.map(p => [p.id, p])), parFavori = new Map(favoris.map(p => [p.favori, p])), cats = new Map();
+    const mettre = (nom, p) => { nom = String(nom).trim(); const k = nom.toLowerCase(); if (!nom) return; if (!cats.has(k)) cats.set(k, {id: k, nom}); if (p && !p.cats.includes(k)) p.cats.push(k); };
+    let illisibles = 0;
+    for (const g of groupes || []) {
+      mettre(g.name || '');
+      const d = Array.isArray(g.bundled_items) ? g : await appel(`${u}/bundles/${encodeURIComponent(g.id)}.json`).then(r => r.bundle || r, facultatif) || {};
+      const L = d.bundled_items || d.favorites || [], ici = L.map(x => contenu(x, parFavori, parPatron)).filter(Boolean);
+      ici.forEach(p => mettre(g.name || '', p));
+      if (!ici.length && (L.length ? L.some(x => !contenuAutre(x)) : +(g.bundled_items_count || g.favorites_count || 0) > 0)) illisibles++;
+    }
+    marques.forEach(x => {
+      const t = x.tag_names || x.tag_list || [], p = x.favorited && parPatron.get(x.favorited.id);
+      if (p) (Array.isArray(t) ? t : String(t).split(',')).forEach(n => mettre(n && n.name || n, p));
+    });
+    const rang = x => +(x.position_in_queue || 0), file = (attente || []).map(x => {
+      const p = x.pattern || {}, photo = x.best_photo || p.first_photo;
+      return {id: x.id, patron: x.pattern_id || p.id || null, nom: x.pattern_name || p.name || x.short_pattern_name || x.name || 'Projet sans nom', photo: photo ? photo.medium2_url || photo.medium_url || petite(photo) : '', rang: rang(x)};
+    });
+    if (file.every(x => x.rang)) file.sort((a, b) => a.rang - b.rang);
+    return {favoris, cats: [...cats.values()], file, sansFile: !attente, illisibles};
+  },
+  /* Les fiches complètes de plusieurs patrons : {id: fiche}. Un patron retiré de Ravelry manque simplement. */
+  async fichesPatrons(ids) {
+    const r = {}, L = [...ids];
+    while (L.length) {
+      const f = (await appel('/patterns.json?ids=' + L.splice(0, 40).map(x => +x).join('+'))).patterns || {};
+      Object.values(f).forEach(d => { if (d && d.id) r[d.id] = patronRav(d, d); });
+    }
+    return r;
   },
   async chercherLaines(q) {
     const r = await appel('/yarns/search.json?' + new URLSearchParams({query: q, page_size: 20}));

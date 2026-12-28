@@ -98,12 +98,14 @@ addEventListener('pagehide', () => { if (vue) retenirOuvert(); });
  *   de : l'onglet d'où elle vient ; barre : la barre du bas reste affichée ; afficher : la remplit ; adresse : pour y revenir au rechargement. */
 const ONGLETS = {
   liste: {ecran: 'list-view', bouton: 'navProjets', ouvrir: y => showList(y)},
+  favoris: {ecran: 'favoris-view', bouton: 'navFavoris', titre: 'Patrons', adresse: '#patrons', ouvrir: (y, force) => showFavoris(y, force)},   // seulement avec un compte Ravelry
   laines: {ecran: 'laines-view', bouton: 'navLaines', titre: 'Laines', adresse: '#laines', ouvrir: (y, force) => showLaines(y, force)},
   boite: {ecran: 'boite-view', bouton: 'navOutils', titre: 'Outils', adresse: '#outils', ouvrir: y => showOutils(y)},   // « boite » : la classe « outils » est celle des barres de recherche
   profil: {ecran: 'profil-view', bouton: 'navProfil', titre: 'Mon profil', adresse: '#profil', ouvrir: y => showProfil(y)},
 };
 const PAGES = {
   projet: {ecran: 'proj-view', de: 'liste', retour: 'Retour aux projets', ouvrir: () => open(cur.id)},
+  file: {ecran: 'file-view', de: 'favoris', retour: 'Retour aux patrons', barre: true, titre: 'File d\'attente', adresse: '#file', afficher: () => ecranFavoris.pageFile(), ouvrir: async (y, force) => { if (!R.connecte()) return showList(); ouvrirPage('file'); if (force) await ecranFavoris.actualiser(); }},
   guide: {ecran: 'guide-view', de: 'boite', retour: 'Retour aux outils', barre: true, titre: 'Liste des techniques', adresse: '#abreviations', afficher: () => ecranGuide.afficher(), ouvrir: () => ouvrirPage('guide')},
   epaisseurs: {ecran: 'epaisseurs-view', de: 'boite', retour: 'Retour aux outils', barre: true, titre: 'Épaisseurs de laine', adresse: '#epaisseurs', afficher: () => ecranEpaisseurs.afficher(), ouvrir: () => ouvrirPage('epaisseurs')},
   patrons: {ecran: 'patrons-view', de: 'laines', retour: 'Retour aux laines', barre: true, libre: true, titre: 'Que tricoter ?', adresse: '#laines', afficher: () => ecranPatrons.afficher(), ouvrir: () => ouvrirPage('patrons')},   // libre : le titre défile avec la page, seuls les filtres restent en haut ; sans la laine choisie, un rechargement revient aux laines
@@ -114,6 +116,7 @@ function montrer(v) {
   const avant = vue, page = PAGES[v], onglet = page ? page.de : v; vue = v; retenirOuvert();
   for (const [x, e] of Object.entries(ECRANS)) $(e.ecran).hidden = x !== v;
   $('tabbar').hidden = !!page && !page.barre;
+  $('navFavoris').hidden = !(R.pret && R.connecte());
   for (const [x, {bouton}] of Object.entries(ONGLETS)) {
     $(bouton).classList.toggle('on', x === onglet);
     if (x === onglet) $(bouton).setAttribute('aria-current', 'page'); else $(bouton).removeAttribute('aria-current');
@@ -928,7 +931,7 @@ $('ravLigne').onclick = () => { if (lien.ligne(cur).reessayer) lien.synchroniser
 $('ravBtn').onclick = () => R.connecte() ? ravImporter() : ravConnecter();
 $('ravOut').onclick = async () => {
   if (await ask({title: 'Se déconnecter de Ravelry ?', text: 'Les projets et les laines déjà importés restent dans ton carnet de tricot.', buttons: [{label: 'Se déconnecter', value: true, cls: 'danger'}, cancelBtn]})) {
-    R.oublier(); localStorage.removeItem(RAVPROFIL); ecranLaines.oublierRavelry(); renderRavCard(await S.listProjets()); toast('Ravelry déconnecté', true); showProfil();
+    R.oublier(); localStorage.removeItem(RAVPROFIL); ecranLaines.oublierRavelry(); ecranFavoris.oublier(); renderRavCard(await S.listProjets()); toast('Ravelry déconnecté', true); showProfil();
   }
 };
 
@@ -1237,6 +1240,13 @@ const ecranLaines = window.creerLaines({reduire: shrink, connecter: ravConnecter
 const ecranPatrons = window.creerPatrons({montrer: () => ouvrirPage('patrons'), visible: () => vue === 'patrons', connecter: ravConnecter});
 const details = window.creerDetails({chercher: ecranLaines.recherche, change(p) { if (cur === p) { renderInfos(); save(); } else S.saveProjet(p).then(() => lien.change(p)); }});
 $('patronOuvre').onclick = () => details.patron(cur); $('tailleOuvre').onclick = () => details.taille(cur); $('aigOuvre').onclick = () => details.aiguilles(cur);
+const ecranFavoris = window.creerFavoris({fiche: (...a) => ecranPatrons.fiche(...a), types: ecranPatrons.TYPES, disponible: ecranPatrons.disponible, visible: () => vue === 'favoris' || vue === 'file', connecter: ravConnecter, file: () => ouvrirPage('file')});
+async function showFavoris(y = 0, force) {
+  if (!R.connecte()) return showList();
+  entete('favoris');
+  await ecranFavoris.afficher(force === true);
+  window.scrollTo(0, y);
+}
 async function showLaines(y = 0, force) {
   entete('laines');
   await ecranLaines.afficher(force === true);
@@ -1398,5 +1408,5 @@ noterVisite();
 R.finirConnexion().then(u => { if (u) { toast('Compte Ravelry connecté : ' + u, true); showProfil().then(() => majProfilRavelry(true)); } }, e => { toast(e.message); showList(); });
 (h ? open(h, h === repris.id ? repris.y || 0 : 0).catch(() => showList()) : Promise.resolve((Object.values(ECRANS).find(e => e.adresse && e.adresse === location.hash) || ONGLETS.liste).ouvrir(0))).then(leverRideau).then(() => verifierOublis()).then(() => setTimeout(peutRappeler, 1500)).catch(() => { leverRideau(); $('empty').hidden = false; $('empty').textContent = 'Le stockage de ce navigateur est indisponible (navigation privée ?).'; });
 keepAwake();
-R.entretenir().then(() => { if (vue === 'profil' && !R.connecte()) renderRavCard(null); return lien.rattraper(); });
+R.entretenir().then(() => { $('navFavoris').hidden = !R.connecte(); if (vue === 'profil' && !R.connecte()) renderRavCard(null); return lien.rattraper(); });
 }
