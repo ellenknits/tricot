@@ -101,9 +101,8 @@ function creerListe(el, p, ici, depart) {
 /* Le « # » dit à sw.js de ne pas conserver ces photos : on en voit défiler beaucoup, on en choisit peu. */
 const photo = (src, passage) => src ? `<img src="${esc(src)}${passage ? '#passage' : ''}" alt=""${passage ? ' loading="lazy"' : ''} decoding="async">` : '<i class="ico yarn" aria-hidden="true"></i>';
 function carte(p) {
-  const laine = favoris.laineFaisable(p), oui = favoris.estFavori(p.id);
-  return `<li><button data-id="${p.id}"><span class="lphoto cliche">${photo(p.photo, true)}</span><strong>${esc(p.nom)}</strong><span class="li">${esc(p.de)}</span>${laine ? `<span class="li stash">Stash : ${esc(laine)}</span>` : ''}${M.marque}</button>
-    <button class="vite" data-coeur="${p.id}" aria-pressed="${!!oui}" aria-label="${esc(p.nom)}, dans mes favoris"${oui == null ? ' hidden' : ''}><i class="trace i-coeur" aria-hidden="true"></i>${M.marque}</button></li>`;
+  const laine = favoris.laineFaisable(p);
+  return `<li><button data-id="${p.id}"><span class="lphoto cliche">${photo(p.photo, true)}</span><strong>${esc(p.nom)}</strong><span class="li">${esc(p.de)}</span>${laine ? `<span class="li stash">Stash : ${esc(laine)}</span>` : ''}${M.marque}</button>${favoris.coeurPhoto(p)}</li>`;
 }
 
 /* ---------- L'onglet ---------- */
@@ -165,9 +164,8 @@ async function afficher(force) {
   dessinerHaut(); actualiserHaut(force);
   if (force) await tous.chercher(); else if (tous.vieille()) tous.chercher();
 }
-/* Les favoris ou le stash ont changé : les cœurs suivent, sans redessiner les listes. */
+/* Le stash a peut-être changé (favoris.js, qui met les cœurs à jour lui-même). */
 function majFavoris() {
-  document.querySelectorAll('#dListe [data-coeur],#sListe [data-coeur]').forEach(b => { const oui = favoris.estFavori(+b.dataset.coeur); b.hidden = oui == null; b.setAttribute('aria-pressed', !!oui); });
   if (visible('decouvrir')) { dessinerHaut(); actualiserHaut(); }
 }
 function oublier() {

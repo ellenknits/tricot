@@ -5,7 +5,7 @@
  * La recherche part toujours de la longueur et de l'épaisseur de la laine. Le reste (type d'ouvrage, langue…) se choisit dans la feuille « Filtres », et l'ordre avec « Ranger par ».
  */
 'use strict';
-window.creerPatrons = ({montrer, visible, connecter, favori}) => {
+window.creerPatrons = ({montrer, visible, connecter, favori, favoris}) => {
 const S = window.Store, R = window.Ravelry, C = window.Composants, U = window.Unites, E = window.Epaisseurs;
 const {$, esc, mot, toast, feuille, fermerFeuille} = C;
 
@@ -44,6 +44,7 @@ const long = m => `${nb(U.metresAffiches(m))}\u00a0${U.pouces() ? 'yd' : 'm'}`;
 const disponible = l => l.grammes && U.densite(l) ? l.grammes * U.densite(l) : l.pelotes && l.metrage ? l.pelotes * l.metrage : 0;
 async function ouvrir(l) {
   laine = l; metres = disponible(l); epaisseur = l.epaisseur || ''; choix = new Set(); ordre = DEPART;
+  favoris().preparer();   // pour savoir quels cœurs remplir
   $('patrons').innerHTML = ''; fermerFeuille(); montrer();
 }
 /* Longueur ou épaisseur inconnue : Ravelry la connaît peut-être, sinon on la demande. Ce qu'on apprend est conservé avec la laine. */
@@ -124,7 +125,7 @@ async function suite(n = tour) {
 const reserve = p => !p.min ? '<span class="li">Quantité de laine inconnue</span>' : p.max > metres ? '<span class="li reserve">Petites tailles seulement</span>' : '';
 /* Le « # » dit à sw.js de ne pas conserver ces photos : on en voit défiler beaucoup, on en choisit peu. */
 const photo = (p, src = p.photo) => src ? `<img src="${esc(src)}#passage" alt="" loading="lazy" decoding="async">` : '<i class="ico yarn" aria-hidden="true"></i>';
-const carte = p => `<li><button data-id="${p.id}"><span class="lphoto cliche">${photo(p)}</span><strong>${esc(p.nom)}</strong><span class="li">${esc(p.de)}</span>${reserve(p)}${window.Mouvement.marque}</button></li>`;
+const carte = p => `<li><button data-id="${p.id}"><span class="lphoto cliche">${photo(p)}</span><strong>${esc(p.nom)}</strong><span class="li">${esc(p.de)}</span>${reserve(p)}${window.Mouvement.marque}</button>${favoris().coeurPhoto(p)}</li>`;
 function dessiner(neufs) {
   if (page === 1) {
     $('patrons').innerHTML = `<p class="pdepart" aria-live="polite"><strong>${nb(total)} ${mot(total, 'patron')}</strong> pour tes ${long(metres)} de ${esc(laine.nom)}, épaisseur ${laine.epaisseurDite ? `<button id="pEpais" class="link">${esc(epaisseur)}</button>` : esc(epaisseur)}</p>
@@ -133,7 +134,10 @@ function dessiner(neufs) {
     $('pOrdre').onchange = () => { ordre = $('pOrdre').value; window.scrollTo(0, 0); afficher(); };
     $('pFiltrer').onclick = filtrer;
     if ($('pEpais')) $('pEpais').onclick = () => { tour++; guetteur.disconnect(); demanderEpaisseur(); };   // une réponse donnée à la main se corrige
-    $('pListe').onclick = e => { const b = e.target.closest('[data-id]'); if (b) fiche(liste.find(p => String(p.id) === b.dataset.id)); };
+    $('pListe').onclick = e => {
+      const c = e.target.closest('[data-coeur]'), b = e.target.closest('[data-id]'), de = id => liste.find(p => String(p.id) === id);
+      if (c) favoris().basculerFavori(de(c.dataset.coeur), c.querySelector('.trace')); else if (b) fiche(de(b.dataset.id));
+    };
     guetteur.disconnect(); guetteur.observe($('pSuite'));
   }
   $('pListe').insertAdjacentHTML('beforeend', neufs.map(carte).join(''));

@@ -89,17 +89,24 @@ function trierCats() {
 
 /* ---------- L'écran ---------- */
 let cat = '', filtre = {type: new Set(), ep: new Set(), stash: false}, montres = PAS, cherche = false;   // cherche : la recherche est ouverte, dans toutes les catégories
-const redessiner = () => { if (visible()) { dessiner(); afficherFile(); afficherCats(); } majFiche(); change(); };
+const redessiner = () => { if (visible()) { dessiner(); afficherFile(); afficherCats(); } majFiche(); majCoeurs(); change(); };
 /* Photo conservée par sw.js, pour la revoir sans réseau. Celle qui n'arrive pas laisse la place à la pelote (patrons.js). */
 const photo = src => src ? `<img src="${esc(src)}" alt="" loading="lazy">` : '<i class="ico yarn" aria-hidden="true"></i>';
-const carte = p => `<li><button data-id="${p.id}"><span class="lphoto cliche">${photo(p.photo)}</span><strong>${esc(p.nom)}</strong><span class="li">${esc(p.de)}</span>${faisable(p) ? `<span class="li stash">Stash : ${esc(laineDe(p).nom)}</span>` : ''}${M.marque}</button></li>`;
+const carte = p => `<li><button data-id="${p.id}"><span class="lphoto cliche">${photo(p.photo)}</span><strong>${esc(p.nom)}</strong><span class="li">${esc(p.de)}</span>${faisable(p) ? `<span class="li stash">Stash : ${esc(laineDe(p).nom)}</span>` : ''}${M.marque}</button>${coeurPhoto(p)}</li>`;
 const passe = (p, f) => (!f.type.size || f.type.has(typeDe(p))) && (!f.ep.size || f.ep.has(epaisseurDe(p))) && (!f.stash || faisable(p));
 const actifs = f => f.type.size + f.ep.size + (f.stash ? 1 : 0);
 const dansCat = (p, c) => !c || (c === ' ' ? !p.cats.length : p.cats.includes(c));   // « » : tous ; une espace : sans catégorie (un nom de catégorie n'est jamais vide)
 const patrons = () => d.favoris.map(complet);
+/* Un patron retiré avec son cœur, dans la liste, y reste à sa place jusqu'à ce qu'on quitte l'onglet : retoucher le cœur le remet. {id: place} */
+const laisses = new Map();
+function patronsEtLaisses() {
+  const L = patrons().filter(p => !laisses.has(p.id));
+  [...laisses].sort((a, b) => a[1] - b[1]).forEach(([id, i]) => { const x = leFavori(id) || retires.get(id); if (x) L.splice(i, 0, complet(x)); });
+  return L;
+}
 function source() {
   const mots = plat($('fCherche').value).split(/\s+/).filter(Boolean);
-  return patrons().filter(p => dansCat(p, cherche ? '' : cat) && mots.every(x => plat(p.nom + ' ' + p.de).includes(x)));
+  return patronsEtLaisses().filter(p => dansCat(p, cherche ? '' : cat) && mots.every(x => plat(p.nom + ' ' + p.de).includes(x)));
 }
 function visibles() {
   const v = source().filter(p => passe(p, filtre)), t = $('fTri').value;
@@ -146,7 +153,14 @@ $('fLoupe').onclick = () => { cherche = true; changer(); $('fCherche').focus(); 
 $('fAnnuler').onclick = () => { cherche = false; $('fCherche').value = ''; M.derouler(changer()); };
 $('fTri').onchange = () => M.derouler(changer());
 $('fFiltrer').onclick = filtrer;
-$('fListe').onclick = e => { const b = e.target.closest('[data-id]'); if (b) ouvrir(+b.dataset.id); };
+$('fListe').onclick = e => {
+  const c = e.target.closest('[data-coeur]'), b = e.target.closest('[data-id]');
+  if (b) return ouvrir(+b.dataset.id);
+  if (!c) return;
+  const id = +c.dataset.coeur, L = patronsEtLaisses();
+  if (!laisses.has(id)) laisses.set(id, L.findIndex(p => p.id === id));
+  basculerFavori(L.find(p => p.id === id), c.querySelector('.trace'));
+};
 /* La suite de la liste s'ajoute un peu avant d'arriver en bas. */
 new IntersectionObserver(L => {
   if (!L.some(x => x.isIntersecting) || !d || $('fPartie').hidden) return;
@@ -156,7 +170,7 @@ new IntersectionObserver(L => {
 
 /* ---------- La fiche d'un patron ---------- */
 function ouvrir(id) {
-  const favori = d.favoris.find(x => x.id === id), p = favori ? complet(favori) : d.fiches[id];
+  const favori = leFavori(id) || (laisses.has(id) && retires.get(id)), p = favori ? complet(favori) : d.fiches[id];
   if (p) montrerPatron(p);
 }
 /* La fiche, avec la laine du stash qui convient le mieux. */
@@ -237,7 +251,16 @@ async function plusAttendre(p) {
   if (L.some(x => x.infos)) revenir();
 }
 const basculer = () => basculerFavori(ouverte.p, ouverte.coeur.querySelector('.trace'));
-/* `trace` : le cœur touché, dans la fiche ou sur une photo de Découvrir. */
+/* Le cœur posé sur la photo, le même dans toutes les listes de patrons. Caché tant qu'on ne sait pas si c'est un favori. */
+function coeurPhoto(p) {
+  const oui = estFavori(p.id);
+  return `<button class="vite" data-coeur="${p.id}" aria-pressed="${!!oui}" aria-label="${esc(p.nom)}, dans mes favoris"${oui == null ? ' hidden' : ''}><i class="trace i-coeur" aria-hidden="true"></i>${M.marque}</button>`;
+}
+/* Les favoris ont changé : les cœurs suivent, sans redessiner les listes. */
+function majCoeurs() {
+  document.querySelectorAll('.vite[data-coeur]').forEach(b => { const oui = estFavori(+b.dataset.coeur); b.hidden = oui == null; b.setAttribute('aria-pressed', !!oui); });
+}
+/* `trace` : le cœur touché, dans la fiche ou sur une photo. */
 function basculerFavori(p, trace) {
   const x = leFavori(p.id);
   if (x) {
@@ -255,7 +278,8 @@ function basculerFavori(p, trace) {
     const mots = y.mots; y.mots = []; surRavelry.set(y, []);
     await classer(y, voulues, mots);
   }, () => { if (y.favori) y.cats = surRavelry.get(y); else d.favoris = d.favoris.filter(k => k !== y); }, 'Ajouté à tes favoris');
-  M.anime(trace, [{transform: 'scale(.8)'}, {transform: 'scale(1.15)', offset: .5}, {transform: 'none'}], 300);
+  const vu = trace.isConnected ? trace : [...document.querySelectorAll(`.vite[data-coeur="${p.id}"] .trace`)].find(x => x.offsetParent);   // la liste vient d'être redessinée
+  if (vu) M.anime(vu, [{transform: 'scale(.8)'}, {transform: 'scale(1.15)', offset: .5}, {transform: 'none'}], 300);
 }
 /* Amène un favori aux catégories voulues sur Ravelry : un groupe s'il existe, sinon une étiquette. `mots` : les étiquettes à remettre d'abord. */
 async function classer(x, voulues, mots = x.mots) {
@@ -413,16 +437,17 @@ function filtrer() {
 /* ---------- Ouvrir l'onglet ----------
  * La copie du téléphone s'affiche tout de suite ; Ravelry est relu si elle date, ou si on tire pour rafraîchir. */
 async function afficher(force) {
+  laisses.clear();
   relire(); await lireStash();
   if (!R.connecte()) return dessiner();
   if (force || !d || d.arelire || Date.now() - d.t > FRAIS || Object.keys(d.fiches).length === 0) { const l = actualiser(); dessiner(); if (force) await l; } else dessiner();
 }
-function oublier() { d = null; retires.clear(); cat = ''; try { localStorage.removeItem(CLE); } catch (e) {} }
+function oublier() { d = null; retires.clear(); laisses.clear(); cat = ''; try { localStorage.removeItem(CLE); } catch (e) {} }
 /* La page de la file, ouverte depuis l'onglet ou au rechargement (la laine du stash n'est alors pas encore lue). */
 function pageFile() { afficherFile(); if (!laines.length) lireStash().then(afficherFile); }
 /* La page des catégories, ouverte depuis l'onglet ou au rechargement. */
 function pageCategories() { afficherCats(); if (!d) actualiser(); }
-/* ---------- Pour l'onglet Découvrir ---------- */
+/* ---------- Pour les autres listes de patrons (Découvrir, « Que tricoter ? ») ---------- */
 /* Lit le stash et les favoris s'ils ne sont pas encore connus. `change` est appelé quand ils arrivent. */
 async function preparer() {
   relire(); await lireStash();
@@ -431,5 +456,5 @@ async function preparer() {
 /* La plus grande longueur disponible dans chaque épaisseur : [{ep, metres}]. */
 const stashParEpaisseur = () => [...laines.reduce((m, l) => m.set(l.ep, Math.max(m.get(l.ep) || 0, l.metres)), new Map())].map(([ep, metres]) => ({ep, metres}));
 const estFavori = id => d ? !!leFavori(id) : null;   // null : on ne sait pas encore
-return {preparer, stashParEpaisseur, estFavori, basculerFavori, montrerPatron, laineFaisable: p => faisable(p) ? laineDe(p).nom : '', afficher, pageFile, pageCategories, actualiser, oublier, brancher};
+return {coeurPhoto, preparer, stashParEpaisseur, estFavori, basculerFavori, montrerPatron, laineFaisable: p => faisable(p) ? laineDe(p).nom : '', afficher, pageFile, pageCategories, actualiser, oublier, brancher};
 };
