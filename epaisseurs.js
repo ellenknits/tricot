@@ -18,7 +18,10 @@ const LISTE = [
 /* « 350 à 550 m », ou en yards arrondis à la dizaine selon les préférences. */
 const U = window.Unites, unite = () => U.pouces() ? 'yd' : 'm', n = m => U.pouces() ? Math.round(U.metresAffiches(m) / 10) * 10 : m;
 const longueur = e => (!e.a ? `Plus de ${n(e.de)}` : !e.de ? `Moins de ${n(e.a)}` : `${n(e.de)} à ${n(e.a)}`) + '\u00a0' + unite();
-return {LISTE, longueur};
+/* Le nom d'une épaisseur chez Ravelry, ramené à la liste commune : « Aran » devient « Worsted / Aran ». Vide si on ne le connaît pas. */
+const VOISINES = {'thread': 'Lace', 'cobweb': 'Lace', 'light fingering': 'Fingering', 'worsted': 'Worsted / Aran', 'aran': 'Worsted / Aran', 'jumbo': 'Super Bulky'};
+const ranger = nom => { const n = String(nom || '').trim().toLowerCase(); return VOISINES[n] || (LISTE.find(e => e.ravelry.toLowerCase() === n) || {}).ravelry || ''; };
+return {LISTE, longueur, ranger};
 })();
 
 window.creerEpaisseurs = () => {
