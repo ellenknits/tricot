@@ -282,10 +282,10 @@ function contenu(x, parFavori, parPatron) {
   return parFavori.get(x.bookmark_id || x.favorite_id || (x.bookmark || x.favorite || {}).id) || (/bookmark|favorite/i.test(type) && parFavori.get(x.item_id))
     || (!type || /pattern/i.test(type) ? parPatron.get(x.pattern_id || dans.id) || parPatron.get(x.item_id || x.favorited_id) : null) || parFavori.get(x.id) || null;
 }
-/* Les étiquettes d'un favori, en liste. */
-const motsDe = x => { const t = x.tag_names || x.tag_list || []; return (Array.isArray(t) ? t : String(t).split(',')).map(n => String(n && n.name || n).trim()).filter(Boolean); };
-/* Une forme de demande que Ravelry n'accepte pas : on essaie la suivante, puis on relit. */
-const refusEcriture = e => { if (![400, 404, 415, 422].includes(e.statut)) throw e; return null; };
+/* Les étiquettes d'un favori, en liste. Dans un texte, Ravelry les sépare par des espaces. */
+const motsDe = x => { const t = x.tag_names || x.tag_list || []; return (Array.isArray(t) ? t : /,/.test(t) ? String(t).split(',') : String(t).match(/"[^"]+"|\S+/g) || []).map(n => String(n && n.name || n).replace(/"/g, '').trim()).filter(Boolean); };
+/* Une demande que Ravelry n'accepte pas : on relit pour savoir ce qui est passé. Certains refus arrivent sans les en-têtes CORS : le navigateur les prend pour une panne de réseau. */
+const refusEcriture = e => { if (![400, 404, 415, 422, 500].includes(e.statut) && !(e.code === 'reseau' && navigator.onLine !== false)) throw e; return null; };
 /* Un projet ou une laine rangés dans un groupe : normal qu'on ne les montre pas. */
 const contenuAutre = x => { const t = String(x.item_type || x.type || ''); return !!t && !/pattern|bookmark|favorite/i.test(t); };
 
@@ -474,35 +474,41 @@ window.Ravelry = {
   /* Ajoute un patron aux favoris et rend le numéro du favori. commentaire : celui d'avant, pour un favori retiré par erreur. */
   async ajouterFavori(patron, commentaire) {
     const u = `/people/${encodeURIComponent(lire().user)}/favorites`, corps = {type: 'pattern', favorited_id: +patron, ...(commentaire ? {comment: commentaire} : {})};
-    let r = null;
-    for (const c of [corps, new URLSearchParams({data: JSON.stringify(corps)})]) if (!r) r = await appel(`${u}/create.json`, true, c).catch(refusEcriture);
-    const x = r && (r.bookmark || r.favorite || r);
-    if (x && x.id) return x.id;
-    const vu = ((await appel(`${u}/list.json?types=pattern&page_size=25&page=1`)).favorites || []).find(y => y.favorited && y.favorited.id === +patron);   // réponse sans numéro : il est en tête de liste s'il a bien été créé
-    if (!vu) throw erreur('Ravelry a refusé ce changement', 'refus');
-    return vu.id;
+    for (const c of [corps, new URLSearchParams({data: JSON.stringify(corps)})]) {
+      const r = await appel(`${u}/create.json`, true, c).catch(refusEcriture), x = r && (r.bookmark || r);
+      if (x && x.id) return x.id;
+      const vu = ((await appel(`${u}/list.json?types=pattern&page_size=25&page=1`)).favorites || []).find(y => y.favorited && y.favorited.id === +patron);   // réponse sans numéro : il est en tête de liste s'il a bien été créé
+      if (vu) return vu.id;
+    }
+    throw erreur('Ravelry a refusé ce changement', 'refus');
   },
   /* Déjà retiré là-bas : rien à faire. */
   async retirerFavori(favori) {
     if (!/^\d+$/.test(String(favori))) throw erreur('Favori inconnu', 'refus');
     await appel(`/people/${encodeURIComponent(lire().user)}/favorites/${favori}.json`, true, null, 'DELETE').catch(e => { if (e.statut !== 404) throw e; });
   },
-  /* Met un favori dans un groupe, ou l'en sort. Le groupe est relu : on ne croit pas la réponse sur parole. */
+  /* Met un favori dans un groupe, ou l'en sort. Ici Ravelry attend un formulaire, pas du JSON. Le favori est relu : on ne croit pas la réponse sur parole. */
   async rangerFavori(groupe, {favori, id}, dedans) {
     const u = `/people/${encodeURIComponent(lire().user)}`, chemin = `${u}/favorites/${encodeURIComponent(favori)}/${dedans ? 'add_to_bundle' : 'remove_from_bundle'}.json`;
     const parFavori = new Map([[favori, 1]]), parPatron = new Map([[id, 1]]);
-    for (const c of [{bundle_id: +groupe}, new URLSearchParams({bundle_id: groupe})]) {
+    const yEst = async () => {
+      const r = await appel(`${u}/favorites/${encodeURIComponent(favori)}.json`), f = r.bookmark || r;
+      if (Array.isArray(f.bundles)) return f.bundles.some(b => String(b.id) === String(groupe));
+      const g = await appel(`${u}/bundles/${encodeURIComponent(groupe)}.json`);
+      return ((g.bundle || g).bundled_items || []).some(x => !!contenu(x, parFavori, parPatron));
+    };
+    for (const c of [new URLSearchParams({bundle_id: groupe}), {bundle_id: +groupe}]) {
       await appel(chemin, true, c).catch(refusEcriture);
-      const r = await appel(`${u}/bundles/${encodeURIComponent(groupe)}.json`), b = r.bundle || r;
-      if ((b.bundled_items || b.favorites || []).some(x => contenu(x, parFavori, parPatron)) === dedans) return;
+      if (await yEst() === dedans) return;
     }
     throw erreur('Ravelry a refusé ce changement', 'refus');
   },
   /* Remplace les étiquettes d'un favori, puis relit. */
   async etiqueterFavori(favori, mots) {
     const chemin = `/people/${encodeURIComponent(lire().user)}/favorites/${encodeURIComponent(favori)}.json`, cle = L => L.map(x => x.toLowerCase()).sort().join('|');
-    for (const corps of [{tag_names: mots}, {tag_list: mots.join(', ')}]) {
-      await appel(chemin, true, corps).catch(refusEcriture);
+    const corps = {tag_list: mots.map(m => /\s/.test(m) ? `"${m}"` : m).join(' ')};
+    for (const c of [corps, new URLSearchParams({data: JSON.stringify(corps)})]) {
+      await appel(chemin, true, c).catch(refusEcriture);
       const r = await appel(chemin);
       if (cle(motsDe(r.bookmark || r.favorite || r)) === cle(mots)) return;
     }
@@ -511,11 +517,13 @@ window.Ravelry = {
   /* Crée un groupe de favoris vide et rend son numéro. */
   async creerGroupe(nom) {
     const u = `/people/${encodeURIComponent(lire().user)}/bundles`;
-    let r = null;
-    for (const c of [{name: nom}, new URLSearchParams({data: JSON.stringify({name: nom})})]) if (!r) r = await appel(`${u}/create.json`, true, c).catch(refusEcriture);
-    const x = r && (r.bundle || r);
-    if (!x || !x.id) throw erreur('Ravelry a refusé ce changement', 'refus');
-    return x.id;
+    for (const c of [{name: nom}, new URLSearchParams({data: JSON.stringify({name: nom})})]) {
+      const r = await appel(`${u}/create.json`, true, c).catch(refusEcriture), x = r && (r.bundle || r);
+      if (x && x.id) return x.id;
+      const vu = (await tout(`${u}/list.json?`, 'bundles')).find(g => String(g.name || '').trim().toLowerCase() === nom.toLowerCase());
+      if (vu) return vu.id;
+    }
+    throw erreur('Ravelry a refusé ce changement', 'refus');
   },
   /* Les fiches complètes de plusieurs patrons : {id: fiche}. Un patron retiré de Ravelry manque simplement. */
   async fichesPatrons(ids) {

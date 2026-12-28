@@ -12,7 +12,7 @@
 window.creerFavoris = ({fiche, types, disponible, visible, connecter, file: ouvrirFile}) => {
 const S = window.Store, R = window.Ravelry, C = window.Composants, U = window.Unites, E = window.Epaisseurs, M = window.Mouvement;
 const {$, esc, mot, toast, feuille, fermerFeuille} = C;
-const CLE = 'tricot-favoris', FORME = 2, FRAIS = 10 * 60000, PAS = 40;
+const CLE = 'tricot-favoris', FORME = 3, FRAIS = 10 * 60000, PAS = 40;
 const plat = t => String(t || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/’/g, '\'');
 const nb = n => (+n).toLocaleString('fr-FR', {maximumFractionDigits: 0}), combien = n => `${nb(n)} ${mot(n, 'patron')}`;
 const long = m => `${nb(U.metresAffiches(m))}\u00a0${U.pouces() ? 'yd' : 'm'}`;
@@ -163,7 +163,7 @@ function envoyer(action, defaire, dire) {
     if (d !== ici) return;   // déconnexion entre-temps
     if (echoue) defaire();
     conserver(); redessiner();
-    toast(!echoue ? dire : echoue.code === 'reseau' ? 'Pas de connexion : rien n\'a changé sur Ravelry' : echoue.code === 'cle' ? echoue.message : 'Ravelry n\'a pas enregistré ce changement', !echoue);
+    toast(!echoue ? dire : echoue.code === 'reseau' ? (navigator.onLine === false ? 'Pas de connexion internet : réessaie plus tard' : 'Ravelry n\'a pas répondu : réessaie dans un instant') : echoue.code === 'cle' ? echoue.message : 'Ravelry n\'a pas enregistré ce changement', !echoue);
   });
   conserver(); redessiner();
 }
