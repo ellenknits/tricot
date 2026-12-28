@@ -18,7 +18,7 @@ const nb = n => (+n).toLocaleString('fr-FR', {maximumFractionDigits: 0}), combie
 const long = m => `${nb(U.metresAffiches(m))}\u00a0${U.pouces() ? 'yd' : 'm'}`;
 
 /* ---------- La copie du téléphone ---------- */
-const ancienne = f => !!f && f.technique === undefined;   // fiche lue avant qu'on demande « tricot ou crochet »
+const ancienne = f => !!f && f.attributs === undefined;   // fiche lue avant qu'on demande les caractéristiques
 let d = null, envois = Promise.resolve(), ecritures = 0, enAttente = 0;   // envois : les changements qui partent vers Ravelry, un par un
 function relire() {
   if (d && d.user === R.pseudo()) return;
@@ -70,7 +70,7 @@ async function lireRavelry() {
     d = {forme: FORME, user, t: Date.now(), fiches: (d && d.fiches) || {}, ordre: (d && d.ordre) || [], ...r};
     trierCats();
     conserver(); redessiner();
-    const manque = [...new Set([...d.favoris.map(p => p.id), ...d.file.map(x => x.patron).filter(Boolean)])].filter(id => !(id in d.fiches) || ancienne(d.fiches[id]));
+    const manque = [...new Set([...d.favoris.map(p => p.id), ...d.file.map(x => x.patron).filter(Boolean), ...await tricotes()])].filter(id => !(id in d.fiches) || ancienne(d.fiches[id]));
     while (manque.length) {
       const ids = manque.splice(0, 40), f = await R.fichesPatrons(ids);
       if (R.pseudo() !== user) return;
@@ -457,6 +457,17 @@ async function preparer() {
 }
 /* La plus grande longueur disponible dans chaque épaisseur : [{ep, metres}]. */
 const stashParEpaisseur = () => [...laines.reduce((m, l) => m.set(l.ep, Math.max(m.get(l.ep) || 0, l.metres)), new Map())].map(([ep, metres]) => ({ep, metres}));
+/* Les patrons des projets du carnet, par leur numéro chez Ravelry. */
+const tricotes = async () => (await S.listProjets()).map(p => +(p.patron || {}).id).filter(Boolean);
+/* Ce qu'on aime, pour gouts.js : les favoris, le plus récent d'abord, et les patrons de la file ou déjà tricotés. deja : tous leurs numéros. */
+async function connus() {
+  relire();
+  if (!d) await actualiser();
+  if (!d) { if (echec && echec.code !== 'http') throw echec; return {favoris: [], forts: [], deja: new Set()}; }
+  const ids = [...new Set([...d.file.map(x => x.patron).filter(Boolean), ...await tricotes()])];
+  if (lecture && [...d.favoris.map(p => p.id), ...ids].some(id => !(id in d.fiches) || ancienne(d.fiches[id]))) await lecture;   // sans les fiches, on ne connaît ni les types ni les caractéristiques
+  return {favoris: patrons(), forts: ids.map(id => d.fiches[id]).filter(Boolean), deja: new Set([...d.favoris.map(p => p.id), ...ids])};
+}
 const estFavori = id => d ? !!leFavori(id) : null;   // null : on ne sait pas encore
-return {coeurPhoto, preparer, stashParEpaisseur, estFavori, basculerFavori, montrerPatron, laineFaisable: p => faisable(p) ? laineDe(p).nom : '', afficher, pageFile, pageCategories, actualiser, oublier, brancher};
+return {coeurPhoto, preparer, connus, stashParEpaisseur, estFavori, basculerFavori, montrerPatron, laineFaisable: p => faisable(p) ? laineDe(p).nom : '', afficher, pageFile, pageCategories, actualiser, oublier, brancher};
 };
