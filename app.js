@@ -1237,7 +1237,7 @@ $('bilan').onclick = () => { if (!G.fermerCarte()) detailStats(); };   // toute 
 const ecranLaines = window.creerLaines({reduire: shrink, connecter: ravConnecter, ravErreur,
   noterModif: () => localStorage.setItem(MODIF, Date.now()), visible: () => vue === 'laines',
   projetChange(p) { if (cur === p) save(); else S.saveProjet(p).then(() => lien.change(p)); }, versStash: () => { $('navLaines').click(); $('lAjouter').click(); }, patrons: l => ecranPatrons.ouvrir(l)});
-const ecranPatrons = window.creerPatrons({montrer: () => ouvrirPage('patrons'), visible: () => vue === 'patrons', connecter: ravConnecter});
+const ecranPatrons = window.creerPatrons({montrer: () => ouvrirPage('patrons'), visible: () => vue === 'patrons', connecter: ravConnecter, favori: (...a) => ecranFavoris.brancher(...a)});
 const details = window.creerDetails({chercher: ecranLaines.recherche, change(p) { if (cur === p) { renderInfos(); save(); } else S.saveProjet(p).then(() => lien.change(p)); }});
 $('patronOuvre').onclick = () => details.patron(cur); $('tailleOuvre').onclick = () => details.taille(cur); $('aigOuvre').onclick = () => details.aiguilles(cur);
 const ecranFavoris = window.creerFavoris({fiche: (...a) => ecranPatrons.fiche(...a), types: ecranPatrons.TYPES, disponible: ecranPatrons.disponible, visible: () => vue === 'favoris' || vue === 'file', connecter: ravConnecter, file: () => ouvrirPage('file')});
