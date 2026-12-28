@@ -52,5 +52,5 @@ Lien : https://ellenknits.github.io/tricot/
   Elle a alors l'ouverture animée, la flèche et le retour en glissant.
 - Icônes : un SVG dans `icons/doodle/`, appelé `var(--d-son-nom)` dans le style, puis `node scripts/couleurs.js` qui l'écrit dans `dessins.css`.
   Jamais `url(icons/…)` : l'image serait redemandée à chaque écran et clignoterait. Pour réafficher une liste avec des photos : `Composants.poser`.
-- Pendant un chargement : `Composants.attente(6, 'Recherche des patrons')` pose des cartes de patrons vides qui respirent. Pour une autre forme, la classe `attend` sur le bloc qui attend. Jamais de phrase « … en cours ».
+- Pendant un chargement : `Composants.attente(6, 'Recherche des patrons')` pose des cartes de patrons vides, traversées d'un reflet. Pour une autre forme, la classe `attend` sur le bloc qui attend. Jamais de phrase « … en cours ».
 - Tout nouveau fichier s'ajoute à `FILES` dans `sw.js`.
