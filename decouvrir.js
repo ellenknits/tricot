@@ -1,31 +1,30 @@
 /*
- * L'onglet Découvrir : chercher un patron, choisir un type d'ouvrage, voir ce qui se tricote avec son stash, puis tous les patrons de Ravelry.
+ * L'onglet Découvrir : voir ce qui se tricote avec son stash, puis tous les patrons de Ravelry, à filtrer, ranger ou chercher par leur nom.
  * app.js crée l'écran avec window.creerDecouvrir(outils). Les filtres et la fiche d'un patron viennent de patrons.js, le stash et les favoris de favoris.js, le réseau de ravelry.js.
  *
- * « Ranger par mes goûts », choisi au départ : les recherches et l'ordre viennent de gouts.js.
+ * « Ranger par goûts », choisi au départ : les recherches et l'ordre viennent de gouts.js.
  *
- * Les photos du haut (types d'ouvrage, « Avec mes laines ») changent une fois par semaine. Leur adresse est conservée dans localStorage « tricot-decouvrir » :
- *   {t, types: {valeur Ravelry: photo}, laines: {cle, photos}}   cle : le stash qui a donné ces photos.
+ * Les photos « Avec mes laines » changent une fois par semaine. Leur adresse est conservée dans localStorage « tricot-decouvrir » :
+ *   {t, laines: {cle, photos}}   cle : le stash qui a donné ces photos.
  */
 'use strict';
 window.creerDecouvrir = ({patrons, favoris, connecter, visible, montrer}) => {
 const R = window.Ravelry, C = window.Composants, E = window.Epaisseurs, M = window.Mouvement, G = window.Gouts;
 const {$, esc, mot} = C;
 const CLE = 'tricot-decouvrir', SEMAINE = 7 * 86400000, FRAIS = 3600000, PAR_PAGE = 20, DEPART = 'recently-popular';
-const ORDRES = [['gouts', 'mes goûts'], ...patrons.ORDRES], CHOISI = ORDRES[0][0];
+const ORDRES = [['gouts', 'goûts'], ...patrons.ORDRES], CHOISI = ORDRES[0][0];
 const nb = n => (+n).toLocaleString('fr-FR');
-const TYPES = [['Pulls', 'pullover'], ['Gilets', 'cardigan'], ['Châles', 'shawl-wrap'], ['Bonnets', 'hat'], ['Chaussettes', 'socks'], ['Écharpes', 'scarf|cowl'], ['Moufles', 'mittens|gloves|fingerless'], ['Débardeurs', 'vest'], ['Hauts', 'tops'], ['Couvertures', 'blanket']];
 /* Ici l'épaisseur se choisit : on ne part pas d'une laine. */
 const EPAISSEUR = {nom: 'Épaisseur', tout: 'Toutes', cle: 'weight', choix: E.LISTE.map(e => [e.ravelry, E.poids(e.ravelry)])};
 const [TYPE, ...RESTE] = patrons.FILTRES;
 
 /* ---------- Une liste de patrons ----------
- * retient : l'ordre choisi reste d'une visite à l'autre.
+ * retient : l'ordre choisi reste d'une visite à l'autre. loupe : l'identifiant du bouton qui ouvre la recherche, s'il y en a un.
  * el : où la dessiner ; p : préfixe des identifiants ; depart() : {criteres, groupes, stash} au moment de chercher. stash : seulement ce qui se tricote avec le stash.
  * Avec le stash, chaque épaisseur a sa propre longueur disponible : une recherche par épaisseur, puis les réponses sont mêlées. */
-function creerListe(el, p, ici, depart, retient) {
+function creerListe(el, p, ici, depart, retient, loupe) {
   let choix = new Set(), ordre = CHOISI, reserve = [], gouts = null, appoint = null, liste = [], sources = [], total = 0, tour = 0, enCours = 0, lue = 0;   // `tour` : la réponse d'une recherche abandonnée est ignorée
-  el.innerHTML = `<div class="ranger collant pbarre"><button id="${p}Filtrer" class="big">Filtres</button><label>Ranger par <select id="${p}Ordre">${ORDRES.map(([v, n]) => `<option value="${v}">${n}</option>`).join('')}</select></label></div>
+  el.innerHTML = `<div class="ranger collant pbarre"><button id="${p}Filtrer" class="big">Filtres</button>${loupe ? `<button id="${loupe}" class="big loupe" aria-label="Chercher un patron ou un créateur"><i class="trace i-loupe" aria-hidden="true"></i></button>` : ''}<label>Ranger par <select id="${p}Ordre">${ORDRES.map(([v, n]) => `<option value="${v}">${n}</option>`).join('')}</select></label></div>
     <p id="${p}Compte" class="hint dcompte" aria-live="polite" hidden></p><ul id="${p}Patrons" class="lgrille ppatrons"></ul><div id="${p}Suite" role="status"></div>`;
   const [barre, compte, ul, bas] = el.children;
   const actifs = () => patrons.actifs(choix, depart().groupes) + (choix.has('stash') ? 1 : 0);
@@ -204,56 +203,43 @@ function carte(p) {
 }
 
 /* ---------- L'onglet ---------- */
-let demande = '', selection = null, minuteur;
-const tous = creerListe($('dListe'), 'd', 'decouvrir', () => ({criteres: demande ? {query: demande} : {}, groupes: [TYPE, EPAISSEUR, ...RESTE]}), true);
-const choisis = creerListe($('sListe'), 's', 'selection', () => selection.stash ? {criteres: {}, groupes: [TYPE, EPAISSEUR, ...RESTE], stash: true} : {criteres: {pc: selection.type}, groupes: [EPAISSEUR, ...RESTE]});
-function ouvrir(titre, s) { selection = s; choisis.vierge(); montrer(titre); }
-$('dTypes').onclick = e => { const b = e.target.closest('[data-t]'); if (b) ouvrir(TYPES[b.dataset.t][0], {type: TYPES[b.dataset.t][1]}); };
-$('dLaines').onclick = () => ouvrir('Avec mes laines', {stash: true});
+let demande = '', minuteur;
+const groupes = [TYPE, EPAISSEUR, ...RESTE];
+const tous = creerListe($('dListe'), 'd', 'decouvrir', () => ({criteres: demande ? {query: demande} : {}, groupes}), true, 'dLoupe');
+const choisis = creerListe($('sListe'), 's', 'selection', () => ({criteres: {}, groupes, stash: true}));
+$('dLaines').onclick = () => { choisis.vierge(); montrer('Avec mes laines'); };
 /* La recherche part quand on arrête d'écrire. */
 function chercherMots() {
-  const q = $('dCherche').value.trim();
+  const q = recherche.texte();
   clearTimeout(minuteur); if (q === demande) return;
-  demande = q; $('dHaut').hidden = $('dTitre').hidden = !!q;
+  demande = q;
   tous.chercher();
 }
-$('dCherche').oninput = () => { clearTimeout(minuteur); minuteur = setTimeout(chercherMots, $('dCherche').value.trim() ? 450 : 0); };
-$('dCherche').onkeydown = e => { if (e.key === 'Enter') { e.target.blur(); chercherMots(); } };   // referme le clavier
+const recherche = C.brancherRecherche($('decouvrir-view'), fini => { clearTimeout(minuteur); if (fini) chercherMots(); else minuteur = setTimeout(chercherMots, recherche.texte() ? 450 : 0); });
 
 /* ---------- Les photos du haut ---------- */
-let vues = {t: 0, types: {}, laines: {cle: '', photos: []}}, enRoute = {}, rates = {};
-try { vues = {...vues, ...JSON.parse(localStorage.getItem(CLE))}; } catch (e) {}
+let vues = {t: 0, laines: {cle: '', photos: []}}, enRoute = null, rate = {};
+try { const {t, laines} = JSON.parse(localStorage.getItem(CLE)); vues = {t, laines}; } catch (e) {}
 const conserver = () => { try { localStorage.setItem(CLE, JSON.stringify(vues)); } catch (e) {} };
 const cleStash = () => favoris.stashParEpaisseur().map(s => s.ep + ':' + Math.round(s.metres)).sort().join(' ');
 function dessinerHaut() {
-  const vient = (nom, src) => !src && enRoute[nom];   // la première fois, la place des photos est déjà là
-  C.poser($('dTypes'), TYPES.map(([nom, v], i) => `<button data-t="${i}"><span class="lphoto cliche${vient('types', vues.types[v]) ? ' attend' : ''}">${vient('types', vues.types[v]) ? '' : photo(vues.types[v])}</span>${nom}</button>`).join(''));
-  const L = cleStash() ? vues.laines.photos : [], attend = cleStash() && vient('laines', L.length);
+  const L = cleStash() ? vues.laines.photos : [], attend = cleStash() && !L.length && enRoute;   // la première fois, la place des photos est déjà là
   $('dLaines').hidden = !L.length && !attend;
   C.poser($('dApercu'), attend ? '<span class="lphoto cliche attend"></span>'.repeat(4) : L.map(x => `<span class="lphoto cliche">${photo(x)}</span>`).join(''));
 }
-/* Une seule demande à la fois pour chaque rangée. Sans réponse, les photos d'avant restent. */
-function uneFois(nom, cle, action) {
-  if (enRoute[nom] || (rates[nom] || {}).cle === cle && Date.now() - rates[nom].t < 60000) return;   // après un échec, on attend une minute
-  enRoute[nom] = action().then(() => { delete rates[nom]; }, () => { rates[nom] = {cle, t: Date.now()}; }).finally(() => { enRoute[nom] = null; dessinerHaut(); });
-}
 const lirePhotos = (metres, criteres, n) => R.patrons(metres, {sort: DEPART, ...criteres}, 1, n, true).then(r => r.liste.map(p => p.photo).filter(Boolean));
+async function chercherPhotos(cle) {
+  const S = favoris.stashParEpaisseur().sort((a, b) => b.metres - a.metres).slice(0, 4), L = await Promise.all(S.map(s => lirePhotos(s.metres, {weight: E.poids(s.ep)}, 4))), photos = [];
+  for (let k = 0; k < 4; k++) L.forEach(x => { if (x[k] && !photos.includes(x[k])) photos.push(x[k]); });
+  vues = {t: Date.now(), laines: {cle, photos: photos.slice(0, 4)}};
+  conserver();
+}
+/* Une seule demande à la fois. Sans réponse, les photos d'avant restent, et on attend une minute avant de redemander. */
 function actualiserHaut(force) {
-  if (!R.connecte()) return;
-  const vieux = force || Date.now() - vues.t > SEMAINE, cle = cleStash();
-  if (vieux) uneFois('types', '', async () => {
-    const L = await Promise.all(TYPES.map(([, v]) => lirePhotos(null, {pc: v}, 1).catch(() => [])));
-    TYPES.forEach(([, v], i) => { if (L[i][0]) vues.types[v] = L[i][0]; });
-    if (!L.some(x => x[0])) throw Error('aucune photo');
-    vues.t = Date.now();
-    conserver();
-  });
-  if (cle && (vieux || cle !== vues.laines.cle)) uneFois('laines', cle, async () => {
-    const S = favoris.stashParEpaisseur().sort((a, b) => b.metres - a.metres).slice(0, 4), L = await Promise.all(S.map(s => lirePhotos(s.metres, {weight: E.poids(s.ep)}, 4))), photos = [];
-    for (let k = 0; k < 4; k++) L.forEach(x => { if (x[k] && !photos.includes(x[k])) photos.push(x[k]); });
-    vues.laines = {cle, photos: photos.slice(0, 4)};
-    conserver();
-  });
+  const cle = cleStash();
+  if (!R.connecte() || !cle || !(force || cle !== vues.laines.cle || Date.now() - vues.t > SEMAINE)) return;
+  if (enRoute || rate.cle === cle && Date.now() - rate.t < 60000) return;
+  enRoute = chercherPhotos(cle).catch(() => { rate = {cle, t: Date.now()}; }).finally(() => { enRoute = null; dessinerHaut(); });
 }
 
 /* ---------- Ouvrir ---------- */
@@ -269,8 +255,8 @@ function majFavoris() {
 }
 function oublier() {
   G.oublier(); tous.arreter(); tous.vierge(); choisis.arreter(); clearTimeout(minuteur);
-  demande = $('dCherche').value = ''; $('dHaut').hidden = $('dTitre').hidden = false;
-  vues = {t: 0, types: {}, laines: {cle: '', photos: []}}; try { localStorage.removeItem(CLE); } catch (e) {}
+  demande = ''; recherche.fermer();
+  vues = {t: 0, laines: {cle: '', photos: []}}; try { localStorage.removeItem(CLE); } catch (e) {}
 }
 return {afficher, afficherSelection() { choisis.chercher(); }, majFavoris, oublier};
 };

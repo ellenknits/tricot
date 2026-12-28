@@ -1,5 +1,5 @@
 /*
- * « Ranger par mes goûts » (window.Gouts) : quels patrons demander à Ravelry, et dans quel ordre les montrer. Rien n'est affiché d'ici, et rien ne part ailleurs : tout se calcule sur le téléphone.
+ * « Ranger par goûts » (window.Gouts) : quels patrons demander à Ravelry, et dans quel ordre les montrer. Rien n'est affiché d'ici, et rien ne part ailleurs : tout se calcule sur le téléphone.
  * decouvrir.js demande les patrons ; favoris.js donne ce qu'on aime (`connus`).
  *
  * 1. lire(connus) : les goûts, d'après les favoris, la file d'attente et les patrons déjà tricotés.

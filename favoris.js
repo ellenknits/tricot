@@ -88,7 +88,7 @@ function trierCats() {
 }
 
 /* ---------- L'écran ---------- */
-let cat = '', filtre = {type: new Set(), ep: new Set(), stash: false}, montres = PAS, cherche = false;   // cherche : la recherche est ouverte, dans toutes les catégories
+let cat = '', filtre = {type: new Set(), ep: new Set(), stash: false}, montres = PAS;
 const redessiner = () => { if (visible()) { dessiner(); afficherFile(); afficherCats(); } majFiche(); majCoeurs(); change(); };
 /* Photo conservée par sw.js, pour la revoir sans réseau. Celle qui n'arrive pas laisse la place à la pelote (patrons.js). */
 const photo = src => src ? `<img src="${esc(src)}" alt="" loading="lazy">` : '<i class="ico yarn" aria-hidden="true"></i>';
@@ -105,8 +105,8 @@ function patronsEtLaisses() {
   return L;
 }
 function source() {
-  const mots = plat($('fCherche').value).split(/\s+/).filter(Boolean);
-  return patronsEtLaisses().filter(p => dansCat(p, cherche ? '' : cat) && mots.every(x => plat(p.nom + ' ' + p.de).includes(x)));
+  const mots = plat(recherche.texte()).split(/\s+/).filter(Boolean);
+  return patronsEtLaisses().filter(p => dansCat(p, recherche.ouverte() ? '' : cat) && mots.every(x => plat(p.nom + ' ' + p.de).includes(x)));
 }
 function visibles() {
   const v = source().filter(p => passe(p, filtre)), t = $('fTri').value;
@@ -131,7 +131,6 @@ function dessiner() {
   const P = patrons(), n = c => P.filter(p => dansCat(p, c)).length, sans = n(' ');
   const L = d.cats.map(c => ({v: c.id, nom: c.nom, n: n(c.id)})).filter(c => c.n);
   if (!(cat === ' ' ? sans && L.length : !cat || L.some(c => c.v === cat))) cat = '';
-  $('fChoix').hidden = cherche; $('fRecherche').hidden = !cherche;
   $('fCats').hidden = !L.length;
   $('fCats').innerHTML = C.filtres([{v: '', nom: 'Tous', n: P.length}, ...(sans ? [{v: ' ', nom: 'Sans catégorie', n: sans}] : []), ...L], cat);
   const avis = [d.illisibles ? `${d.illisibles} ${mot(d.illisibles, 'catégorie')} de Ravelry ${d.illisibles > 1 ? 'n\'ont pas pu être lues' : 'n\'a pas pu être lue'}.` : '', echec ? (echec.code === 'reseau' ? 'Sans connexion : voici tes favoris du ' : 'Ravelry n\'a pas répondu : voici tes favoris du ') + new Date(d.t).toLocaleDateString('fr-FR', {day: 'numeric', month: 'long'}) + '.' : ''].filter(Boolean).join(' ');
@@ -139,7 +138,7 @@ function dessiner() {
   const v = visibles(), a = actifs(filtre);
   $('fFiltrer').textContent = 'Filtres' + (a ? ` (${a})` : '');
   $('fCompte').textContent = combien(v.length);
-  $('fCompte').hidden = !v.length || !(a || (cherche && $('fCherche').value.trim()));   // sinon le nombre est déjà sur la catégorie
+  $('fCompte').hidden = !v.length || !(a || recherche.texte());   // sinon le nombre est déjà sur la catégorie
   $('fRien').hidden = v.length > 0; $('fRien').textContent = 'Aucun patron ne correspond.';
   C.poser($('fListe'), v.slice(0, montres).map(carte).join(''));
 }
@@ -147,10 +146,8 @@ function dessiner() {
 function changer() { montres = PAS; dessiner(); return $('fListe').children; }
 C.brancherFiltres($('fCats'), v => { cat = v; return changer(); });
 $('fGerer').onclick = () => page('categories');
-$('fCherche').oninput = changer;
-$('fCherche').onkeydown = e => { if (e.key === 'Enter') e.target.blur(); };   // referme le clavier, garde les résultats
-$('fLoupe').onclick = () => { cherche = true; changer(); $('fCherche').focus(); };   // dans le toucher, sinon l'iPhone n'ouvre pas le clavier
-$('fAnnuler').onclick = () => { cherche = false; $('fCherche').value = ''; M.derouler(changer()); };
+/* La recherche regarde dans tous les favoris, quelle que soit la catégorie. */
+const recherche = C.brancherRecherche($('favoris-view'), changer);
 $('fTri').onchange = () => M.derouler(changer());
 $('fFiltrer').onclick = filtrer;
 $('fListe').onclick = e => {
@@ -446,7 +443,7 @@ async function afficher(force) {
   if (!R.connecte()) return dessiner();
   if (force || !d || d.arelire || Date.now() - d.t > FRAIS || Object.keys(d.fiches).length === 0) { const l = actualiser(); dessiner(); if (force) await l; } else dessiner();
 }
-function oublier() { d = null; retires.clear(); laisses.clear(); cat = ''; try { localStorage.removeItem(CLE); } catch (e) {} }
+function oublier() { d = null; retires.clear(); laisses.clear(); cat = ''; recherche.fermer(); try { localStorage.removeItem(CLE); } catch (e) {} }
 /* La page de la file, ouverte depuis l'onglet ou au rechargement (la laine du stash n'est alors pas encore lue). */
 function pageFile() { afficherFile(); if (!laines.length) lireStash().then(afficherFile); }
 /* La page des catégories, ouverte depuis l'onglet ou au rechargement. */
