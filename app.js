@@ -106,6 +106,7 @@ const ONGLETS = {
 const PAGES = {
   projet: {ecran: 'proj-view', de: 'liste', retour: 'Retour aux projets', ouvrir: () => open(cur.id)},
   file: {ecran: 'file-view', de: 'favoris', retour: 'Retour aux patrons', barre: true, titre: 'File d\'attente', adresse: '#file', afficher: () => ecranFavoris.pageFile(), ouvrir: async (y, force) => { if (!R.connecte()) return showList(); ouvrirPage('file'); if (force) await ecranFavoris.actualiser(); }},
+  categories: {ecran: 'categories-view', de: 'favoris', retour: 'Retour aux patrons', barre: true, titre: 'Mes catégories', adresse: '#categories', afficher: () => ecranFavoris.pageCategories(), ouvrir: async (y, force) => { if (!R.connecte()) return showList(); ouvrirPage('categories'); if (force) await ecranFavoris.actualiser(); }},
   guide: {ecran: 'guide-view', de: 'boite', retour: 'Retour aux outils', barre: true, titre: 'Liste des techniques', adresse: '#abreviations', afficher: () => ecranGuide.afficher(), ouvrir: () => ouvrirPage('guide')},
   epaisseurs: {ecran: 'epaisseurs-view', de: 'boite', retour: 'Retour aux outils', barre: true, titre: 'Épaisseurs de laine', adresse: '#epaisseurs', afficher: () => ecranEpaisseurs.afficher(), ouvrir: () => ouvrirPage('epaisseurs')},
   patrons: {ecran: 'patrons-view', de: 'laines', retour: 'Retour aux laines', barre: true, libre: true, titre: 'Que tricoter ?', adresse: '#laines', afficher: () => ecranPatrons.afficher(), ouvrir: () => ouvrirPage('patrons')},   // libre : le titre défile avec la page, seuls les filtres restent en haut ; sans la laine choisie, un rechargement revient aux laines
@@ -1240,7 +1241,7 @@ const ecranLaines = window.creerLaines({reduire: shrink, connecter: ravConnecter
 const ecranPatrons = window.creerPatrons({montrer: () => ouvrirPage('patrons'), visible: () => vue === 'patrons', connecter: ravConnecter, favori: (...a) => ecranFavoris.brancher(...a)});
 const details = window.creerDetails({chercher: ecranLaines.recherche, change(p) { if (cur === p) { renderInfos(); save(); } else S.saveProjet(p).then(() => lien.change(p)); }});
 $('patronOuvre').onclick = () => details.patron(cur); $('tailleOuvre').onclick = () => details.taille(cur); $('aigOuvre').onclick = () => details.aiguilles(cur);
-const ecranFavoris = window.creerFavoris({fiche: (...a) => ecranPatrons.fiche(...a), types: ecranPatrons.TYPES, disponible: ecranPatrons.disponible, visible: () => vue === 'favoris' || vue === 'file', connecter: ravConnecter, file: () => ouvrirPage('file')});
+const ecranFavoris = window.creerFavoris({fiche: (...a) => ecranPatrons.fiche(...a), types: ecranPatrons.TYPES, disponible: ecranPatrons.disponible, visible: () => ['favoris', 'file', 'categories'].includes(vue), connecter: ravConnecter, page: ouvrirPage, fermerCarte: () => G.fermerCarte()});
 async function showFavoris(y = 0, force) {
   if (!R.connecte()) return showList();
   entete('favoris');

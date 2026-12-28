@@ -442,8 +442,8 @@ window.Ravelry = {
     return {total, recus: recus.length, pages: +pg.page_count || +pg.last_page || 1, liste: recus.map(p => patronRav(p, f[p.id]))};
   },
   /* ---------- Favoris et file d'attente ----------
-   * Rend {favoris: [{id, favori, nom, de, photo, cats, mots, commentaire…}], cats: [{id, nom, groupe, flou}], file: [{id, patron, nom, photo}], illisibles}.
-   * groupe : numéro du « bundle », absent pour une étiquette ; flou : contenu illisible ; mots : les étiquettes du favori.
+   * Rend {favoris: [{id, favori, nom, de, photo, cats, mots, commentaire…}], cats: [{id, nom, groupe, flou, autres}], file: [{id, patron, nom, photo, infos}], illisibles}.
+   * groupe : numéro du « bundle », absent pour une étiquette ; flou : contenu illisible ; autres : ce que le groupe contient d'autre que des patrons ; infos : la place dans la file porte des notes ou des dates ; mots : les étiquettes du favori.
    * Une catégorie est un groupe de favoris (« bundle ») ou une étiquette (« tag ») ; le même nom des deux côtés ne fait qu'une catégorie.
    * illisibles : les groupes que Ravelry annonce sans dire ce qu'ils contiennent. */
   async favoris() {
@@ -461,12 +461,13 @@ window.Ravelry = {
       const d = Array.isArray(g.bundled_items) ? g : await appel(`${u}/bundles/${encodeURIComponent(g.id)}.json`).then(r => r.bundle || r, facultatif) || {};
       const L = d.bundled_items || d.favorites || [], ici = L.map(x => contenu(x, parFavori, parPatron)).filter(Boolean);
       ici.forEach(p => mettre(g.name || '', p));
+      if (c) c.autres = (c.autres || 0) + L.length - ici.length;
       if (!ici.length && (L.length ? L.some(x => !contenuAutre(x)) : +(g.bundled_items_count || g.favorites_count || 0) > 0)) { illisibles++; if (c) c.flou = true; }
     }
     favoris.forEach(p => p.mots.forEach(n => mettre(n, p)));
     const rang = x => +(x.position_in_queue || 0), file = (attente || []).map(x => {
       const p = x.pattern || {}, photo = x.best_photo || p.first_photo;
-      return {id: x.id, patron: x.pattern_id || p.id || null, nom: x.pattern_name || p.name || x.short_pattern_name || x.name || 'Projet sans nom', photo: photo ? photo.medium2_url || photo.medium_url || petite(photo) : '', rang: rang(x)};
+      return {id: x.id, patron: x.pattern_id || p.id || null, nom: x.pattern_name || p.name || x.short_pattern_name || x.name || 'Projet sans nom', photo: photo ? photo.medium2_url || photo.medium_url || petite(photo) : '', rang: rang(x), infos: !!(x.notes || x.make_for || x.start_on || x.finish_by || x.skeins || x.yarn_id || x.yarn_name)};
     });
     if (file.every(x => x.rang)) file.sort((a, b) => a.rang - b.rang);
     return {favoris, cats: [...cats.values()], file, sansFile: !attente, illisibles};
@@ -524,6 +525,36 @@ window.Ravelry = {
       if (vu) return vu.id;
     }
     throw erreur('Ravelry a refusé ce changement', 'refus');
+  },
+  /* Le nom d'un groupe, relu ensuite. */
+  async renommerGroupe(groupe, nom) {
+    const chemin = `/people/${encodeURIComponent(lire().user)}/bundles/${encodeURIComponent(groupe)}.json`;
+    for (const c of [{name: nom}, new URLSearchParams({data: JSON.stringify({name: nom})})]) {
+      await appel(chemin, true, c).catch(refusEcriture);
+      const r = await appel(chemin);
+      if (String((r.bundle || r).name || '').trim() === nom) return;
+    }
+    throw erreur('Ravelry a refusé ce changement', 'refus');
+  },
+  /* Supprime un groupe ; les favoris qu'il contient restent. Déjà supprimé là-bas : rien à faire. */
+  async supprimerGroupe(groupe) {
+    if (!/^\d+$/.test(String(groupe))) throw erreur('Catégorie inconnue', 'refus');
+    await appel(`/people/${encodeURIComponent(lire().user)}/bundles/${groupe}.json`, true, null, 'DELETE').catch(e => { if (e.statut !== 404) throw e; });
+  },
+  /* Met un patron à la fin de la file d'attente et rend le numéro de sa place. */
+  async ajouterFile(patron) {
+    const u = `/people/${encodeURIComponent(lire().user)}/queue`, corps = {pattern_id: +patron};
+    for (const c of [corps, new URLSearchParams({data: JSON.stringify(corps)})]) {
+      const r = await appel(`${u}/create.json`, true, c).catch(refusEcriture), x = r && (r.queued_project || r);
+      if (x && x.id) return x.id;
+      const vu = ((await appel(`${u}/list.json?pattern_id=${+patron}&page=1&page_size=50`)).queued_projects || []).find(y => +y.pattern_id === +patron);
+      if (vu) return vu.id;
+    }
+    throw erreur('Ravelry a refusé ce changement', 'refus');
+  },
+  async retirerFile(place) {
+    if (!/^\d+$/.test(String(place))) throw erreur('Place inconnue', 'refus');
+    await appel(`/people/${encodeURIComponent(lire().user)}/queue/${place}.json`, true, null, 'DELETE').catch(e => { if (e.statut !== 404) throw e; });
   },
   /* Les fiches complètes de plusieurs patrons : {id: fiche}. Un patron retiré de Ravelry manque simplement. */
   async fichesPatrons(ids) {
