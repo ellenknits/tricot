@@ -122,8 +122,8 @@ function dessiner() {
   const P = patrons(), n = c => P.filter(p => dansCat(p, c)).length, sans = n(' ');
   const L = d.cats.map(c => ({v: c.id, nom: c.nom, n: n(c.id)})).filter(c => c.n);
   if (!(cat === ' ' ? sans && L.length : !cat || L.some(c => c.v === cat))) cat = '';
-  $('fCats').hidden = !d.cats.length;
-  $('fCats').innerHTML = C.filtres([{v: '', nom: 'Tous', n: P.length}, ...(sans ? [{v: ' ', nom: 'Sans catégorie', n: sans}] : []), ...L], cat) + '<button class="gerer">Gérer</button>';
+  $('fCats').hidden = !L.length;
+  $('fCats').innerHTML = C.filtres([{v: '', nom: 'Tous', n: P.length}, ...(sans ? [{v: ' ', nom: 'Sans catégorie', n: sans}] : []), ...L], cat);
   const avis = [d.illisibles ? `${d.illisibles} ${mot(d.illisibles, 'catégorie')} de Ravelry ${d.illisibles > 1 ? 'n\'ont pas pu être lues' : 'n\'a pas pu être lue'}.` : '', echec ? (echec.code === 'reseau' ? 'Sans connexion : voici tes favoris du ' : 'Ravelry n\'a pas répondu : voici tes favoris du ') + new Date(d.t).toLocaleDateString('fr-FR', {day: 'numeric', month: 'long'}) + '.' : ''].filter(Boolean).join(' ');
   $('fAvis').hidden = !avis; $('fAvis').textContent = avis;
   const v = visibles(), a = actifs(filtre);
@@ -135,7 +135,7 @@ function dessiner() {
 /* Un nouveau choix : la liste repart du début. */
 function changer() { montres = PAS; dessiner(); return $('fListe').children; }
 C.brancherFiltres($('fCats'), v => { cat = v; return changer(); });
-$('fCats').addEventListener('click', e => { if (e.target.closest('.gerer')) page('categories'); });
+$('fGerer').onclick = () => page('categories');
 $('fCherche').oninput = changer;
 $('fTri').onchange = () => M.derouler(changer());
 $('fFiltrer').onclick = filtrer;
@@ -195,33 +195,34 @@ function majFiche() {
   $('pCats').innerHTML = x ? `<button class="valeur ouvre"><span>${noms.length > 1 ? 'Catégories' : 'Catégorie'}</span><b${noms.length ? '' : ' class="vide"'}>${esc(noms.join(', ') || 'À choisir')}</b></button>` : '';
   if (x) $('pCats').firstChild.onclick = () => choisirCats(p.id, ouverte.revenir);
 }
-/* « Dans ma file d'attente » : l'interrupteur reste le même élément, pour que le doigt le voie glisser. */
+/* « Ajouter à la file d'attente », puis « Ajouté » : l'interrupteur reste le même élément, pour que le doigt le voie glisser. */
 function majAttente(p) {
   const el = $('pAttente'), i = d.file.findIndex(x => x.patron === p.id);
   if (d.sansFile && !d.file.length) return;   // file illisible : on ne sait pas si le patron y est
   if (!el.firstChild) {
-    el.innerHTML = '<label class="lbascule"><span>Dans ma file d\'attente<small></small></span><input type="checkbox" role="switch"></label>';
+    el.innerHTML = '<label class="lbascule"><span><b></b><small></small></span><input type="checkbox" role="switch"></label>';
     el.querySelector('input').onchange = e => { if (e.target.checked) attendre(p); else plusAttendre(p); };
   }
   el.querySelector('input').checked = i >= 0;
+  el.querySelector('b').textContent = i < 0 ? 'Ajouter à la file d\'attente' : 'Ajouté à la file d\'attente';
   el.querySelector('small').textContent = i < 0 ? '' : `Patron ${i + 1} sur ${d.file.length}`;
 }
 function attendre(p) {
   const x = {id: null, patron: p.id, nom: p.nom, photo: p.photo || '', rang: 0, infos: false};
   d.file.push(x);
   if (!d.fiches[p.id]) d.fiches[p.id] = p;
-  envoyer(async () => { x.id = await R.ajouterFile(p.id); }, () => { d.file = d.file.filter(k => k !== x); }, 'Ajouté à ta file d\'attente');
+  envoyer(async () => { x.id = await R.ajouterFile(p.id); }, () => { d.file = d.file.filter(k => k !== x); }, 'Ajouté à la file d\'attente');
 }
 async function plusAttendre(p) {
   const {revenir} = ouverte, L = d.file.filter(x => x.patron === p.id);
   if (L.some(x => x.infos)) {   // ce qui est noté dans la file ne se retrouve pas
-    const oui = await C.ask({title: 'Retirer de ta file d\'attente ?', text: 'Les informations notées dans ta file sur Ravelry pour ce patron (laine, notes, dates) seront supprimées.', buttons: [{label: 'Retirer', value: true, cls: 'danger'}, C.cancelBtn]});
+    const oui = await C.ask({title: 'Retirer de la file d\'attente ?', text: 'Les informations notées dans la file sur Ravelry pour ce patron (laine, notes, dates) seront supprimées.', buttons: [{label: 'Retirer', value: true, cls: 'danger'}, C.cancelBtn]});
     if (!oui) return revenir();
   }
   const avant = [...d.file];
   d.file = d.file.filter(x => !L.includes(x));
   envoyer(async () => { for (const x of L) if (x.id) { await R.retirerFile(x.id); x.id = null; } },
-    () => { const reste = L.filter(x => x.id); d.file = [...avant.filter(x => reste.includes(x) || d.file.includes(x)), ...d.file.filter(x => !avant.includes(x))]; }, 'Retiré de ta file d\'attente');
+    () => { const reste = L.filter(x => x.id); d.file = [...avant.filter(x => reste.includes(x) || d.file.includes(x)), ...d.file.filter(x => !avant.includes(x))]; }, 'Retiré de la file d\'attente');
   if (L.some(x => x.infos)) revenir();
 }
 function basculer() {
@@ -357,7 +358,7 @@ function dessinerApercu() {
 $('fMoment').onclick = () => page('file');
 function afficherFile() {
   relire();
-  if (!d || !d.file.length) { $('fileListe').innerHTML = '<li class="lvide">Aucun patron dans ta file d\'attente.</li>'; return; }
+  if (!d || !d.file.length) { $('fileListe').innerHTML = '<li class="lvide">Aucun patron dans la file d\'attente.</li>'; return; }
   C.poser($('fileListe'), d.file.map((x, i) => {
     const p = ficheFile(x), l = p && laineDe(p), ok = p && faisable(p), ep = p && epaisseurDe(p);
     const dire = ok ? 'Stash : ' + l.nom : !p || !p.min || !ep ? (p && p.de) || '' : l ? `Il manque ${long(p.min - l.metres)} de laine` : `Laine ${ep} à prévoir`;
