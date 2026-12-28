@@ -21,7 +21,9 @@ const longueur = e => (!e.a ? `Plus de ${n(e.de)}` : !e.de ? `Moins de ${n(e.a)}
 /* Le nom d'une épaisseur chez Ravelry, ramené à la liste commune : « Aran » devient « Worsted / Aran ». Vide si on ne le connaît pas. */
 const VOISINES = {'thread': 'Lace', 'cobweb': 'Lace', 'light fingering': 'Fingering', 'worsted': 'Worsted / Aran', 'aran': 'Worsted / Aran', 'jumbo': 'Super Bulky'};
 const ranger = nom => { const n = String(nom || '').trim().toLowerCase(); return VOISINES[n] || (LISTE.find(e => e.ravelry.toLowerCase() === n) || {}).ravelry || ''; };
-return {LISTE, longueur, ranger};
+/* Les valeurs du critère « weight » de Ravelry pour une épaisseur de la liste, ses voisines comprises. */
+const poids = e => [...new Set([...e.split(' / '), ...Object.keys(VOISINES).filter(v => VOISINES[v] === e)].map(x => x.toLowerCase().replace(/\s+/g, '-')))].join('|');
+return {LISTE, longueur, ranger, poids};
 })();
 
 window.creerEpaisseurs = () => {

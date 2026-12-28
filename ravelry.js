@@ -432,12 +432,12 @@ window.Ravelry = {
     const r = await appel('/patterns/search.json?' + new URLSearchParams({query: q, page_size: 20}));
     return (r.patterns || []).map(y => ({id: y.id, nom: y.name || '', marque: (y.designer || y.pattern_author || {}).name || '', photo: petite(y.first_photo)}));
   },
-  /* Les patrons de tricot qui demandent au plus `metres` de laine. criteres : les filtres du site, avec leurs noms (pc, fit, pa, language, availability, weight, sort).
-   * Ravelry compte en yards. `compter` : seulement le nombre, sans les fiches. */
+  /* Les patrons de tricot qui demandent au plus `metres` de laine (null : toutes les quantités). criteres : les filtres du site, avec leurs noms (pc, fit, pa, language, availability, weight, sort).
+   * Ravelry compte en yards. `compter` : seulement le nombre et les photos, sans les fiches. */
   async patrons(metres, criteres, page, parPage, compter) {
-    const r = await appel('/patterns/search.json?' + new URLSearchParams({craft: 'knitting', photo: 'yes', yardage: '1|' + Math.max(1, Math.floor(metres / .9144)), ...criteres, page, page_size: parPage}));
+    const r = await appel('/patterns/search.json?' + new URLSearchParams({craft: 'knitting', photo: 'yes', ...(metres == null ? {} : {yardage: '1|' + Math.max(1, Math.floor(metres / .9144))}), ...criteres, page, page_size: parPage}));
     const recus = r.patterns || [], pg = r.paginator || {}, total = pg.results == null ? recus.length : +pg.results;
-    if (compter) return {total};
+    if (compter) return {total, liste: recus.map(p => patronRav(p))};
     /* La recherche ne donne que le nom et la photo : le reste est dans les fiches. Sans elles, la liste reste utile. */
     const f = recus.length ? await appel('/patterns.json?ids=' + recus.map(p => +p.id).join('+')).then(x => x.patterns || {}, e => { if (e.code !== 'http') throw e; return {}; }) : {};
     return {total, recus: recus.length, pages: +pg.page_count || +pg.last_page || 1, liste: recus.map(p => patronRav(p, f[p.id]))};
