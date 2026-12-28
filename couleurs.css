@@ -16,7 +16,7 @@
   --voile-page:#5a1a2b;                         /* ombre légère sur l'écran du dessous pendant le retour */
   --voile:light-dark(rgba(70,20,36,.5),rgba(14,5,10,.66));                     /* derrière une feuille */
   --ombre-floue:rgba(70,20,36,.28);               /* la pelote de « tirer pour rafraîchir » */
-  --message:light-dark(#ffffff,#fdeef0);--message-texte:light-dark(#5a1a2b,#4a1524);
+  --message:light-dark(#ffffff,#fdeef0);--message-texte:light-dark(#5a1a2b,#4a1524);--message-lien:#a81f3a;
   --rappel:light-dark(#ffffff,#372321);--rappel-lien:light-dark(#a81f3a,#ffb99c);--rappel-bord:light-dark(#5a1a2b,#f3e2d8);
   --photo-fond:#000;--photo-texte:#fdeef0;                             /* derrière une photo en grand */
 
