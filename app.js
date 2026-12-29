@@ -191,11 +191,9 @@ function bandeauListe(t) {
   t.querySelector('#title').textContent = 'Carnet de tricot';
   t.querySelector('#sub').textContent = projetsVus.length ? '' : 'Compte tes rangs, note tes avancées';
 }
-/* Ce qu'une carte dit d'un projet : une ligne de détail, et sa photo ou une pelote (point rouge si le chrono tourne). */
-function infosProjet(p) {
-  const s = sectionDe(p), m = motifDe(p), t = elapsed(p), encours = p.statut === 'encours';
-  return [encours ? '' : STATUTS[p.statut], encours && s && (s.nom || s.type !== 'rangs') ? court(titreSection(s)) + (aCompteur(s) ? ', rang ' + s.rangs : '') : encours || p.rangs ? 'Rang ' + (encours && s || p).rangs : '', encours && aMotif(m) ? 'répétition ' + (m.total ? `${Math.min(m.rep, m.total)}/${m.total}` : m.rep) : '', encours || t ? fmtDur(t) : '', p.temps.depuis ? 'chrono en marche' : '', p.ravelry.id ? (lien.synchro(p) ? 'Synchronisé' : 'Importé') : ''].filter(Boolean).join(' · ');
-}
+/* Ce qu'une carte dit d'un projet : ses rangs, toutes sections réunies, et son lien avec Ravelry s'il en a un. Rien d'autre (Camille, 29/12). */
+const infosProjet = p => `${p.rangs} ${mot(p.rangs, 'rang')}` + (p.ravelry.id ? (lien.synchro(p) ? ' · Synchronisé' : ' · Importé') : '');
+/* Sa photo, ou une pelote ; un point rouge si le chrono tourne. */
 const vignetteProjet = p => C.vignette((vignettes.has(p.id) ? `<img src="${esc(vignettes.get(p.id).url)}" alt="" decoding="sync">` : PELOTE) + (p.temps.depuis ? '<i class="live"></i>' : ''), `data-ph="${esc(p.id)}"`);
 /* « En ce moment » : le projet dont le chrono tourne, sinon le dernier touché parmi ceux en cours. */
 const enCeMoment = () => projetsVus.filter(p => p.statut === 'encours').sort((a, b) => !!b.temps.depuis - !!a.temps.depuis || (b.maj || 0) - (a.maj || 0))[0];
