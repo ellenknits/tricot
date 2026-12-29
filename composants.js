@@ -365,23 +365,73 @@ const carteGlissante = ({id, ...c}) => `<li class="swipe">${actions([{nom: 'Reno
 const filtres = (t, actif) => t.map(f => `<button data-v="${esc(f.v)}" aria-pressed="${f.v === actif}">${f.couleur ? `<i style="background:${f.couleur}"></i>` : ''}${esc(f.nom)}${f.n == null ? '' : `<small>${f.n}</small>`}</button>`).join('');
 /* Branche une rangée de filtres : elle garde sa position, et la liste se déroule. `choisir(v)` met la liste à jour et rend ses lignes. */
 function brancherFiltres(el, choisir) {
-  el.onclick = e => { const b = e.target.closest('[data-v]'); if (!b) return; const x = el.scrollLeft; M.derouler(choisir(b.dataset.v)); el.scrollLeft = x; };
+  el.onclick = e => { const b = e.target.closest('[data-v]'); if (!b) return; const x = el.scrollLeft, barre = el.closest('.pbarre'), L = choisir(b.dataset.v); if (barre) debutListe(barre.closest('main'), barre); M.derouler(L); el.scrollLeft = x; };
 }
-/* La recherche dans une longue liste : une loupe à droite de « Filtres ». Ouverte, le champ prend la place de ce qui est au-dessus de la liste (classe « cede ») ;
- * les filtres et le rangement restent dessous. `vue` : l'écran, avec un bouton .loupe et une ligne .recherche. `change(fini)` : le texte a changé ; fini : c'est la touche « Rechercher ». */
-function brancherRecherche(vue, change) {
-  const champ = vue.querySelector('.recherche input');
-  const montrer = oui => { vue.classList.toggle('cherche', oui); window.scrollTo(0, 0); };
-  const fermer = () => { champ.value = ''; montrer(false); };
-  vue.querySelector('.loupe').onclick = () => { montrer(true); change(); champ.focus(); };   // dans le toucher, sinon l'iPhone n'ouvre pas le clavier
-  vue.querySelector('.recherche button').onclick = () => { fermer(); change(true); };
-  champ.oninput = () => change();
+/* La barre d'une longue liste : « Filtres » s'il y en a, la loupe, puis les filtres rapides. Elle reste en haut pendant le défilement.
+ * `naturel` : la hauteur de page où elle se colle. */
+function naturel(barre) {
+  barre.style.position = 'relative';
+  const y = barre.getBoundingClientRect().top + window.scrollY;
+  barre.style.position = '';
+  return Math.max(0, Math.ceil(y - parseFloat(getComputedStyle(barre).top)));
+}
+/* La liste vient de changer : si la barre est collée, on revient au début de la liste. La hauteur de l'écran est tenue, sinon une liste courte ferait retomber la barre. */
+function debutListe(vue, barre) {
+  if (!barre.offsetParent) return;
+  vue.style.minHeight = '';
+  const y = naturel(barre);
+  if (!barre.classList.contains('colle') && window.scrollY < y) return;
+  tenir(vue, y); window.scrollTo(0, y);
+}
+const tenir = (vue, y) => { vue.style.minHeight = y + window.innerHeight - vue.offsetTop + 'px'; };
+let enGlisse = 0;
+/* Fait glisser la page : elle est déjà à sa place (l'iPhone ouvre le clavier sans rien déplacer), seul le dessin rattrape. */
+function glisser(vue, y) {
+  const avant = window.scrollY; window.scrollTo(0, y);
+  const d = window.scrollY - avant;
+  if (!d) return;
+  coller(); enGlisse++;   // pendant le mouvement, les positions mesurées sont fausses
+  Promise.all([$('top'), vue].map(e => M.anime(e, [{transform: `translateY(${d}px)`}, {transform: 'none'}], 280))).then(() => { enGlisse--; coller(); });
+}
+/* La recherche dans une longue liste. La loupe s'ouvre en champ, dans la barre même : rien d'autre ne disparaît ni ne change de place.
+ * Le clavier prend le bas de l'écran : si la barre est trop basse, la page glisse juste assez pour l'amener en haut, et revient à la fermeture.
+ * `vue` : l'écran, avec une barre .pbarre ; `p` : préfixe des identifiants. `change(fini)` : le texte a changé ; fini : la touche « Rechercher », ou la fermeture.
+ * Une recherche regarde dans toute la liste, quel que soit le filtre rapide ; la feuille « Filtres », elle, s'applique toujours. */
+const recherches = [];
+function brancherRecherche(vue, p, {nom, ex}, change) {
+  const barre = vue.querySelector('.pbarre'), filtrer = barre.querySelector('.filtrer');
+  const loupe = `<button id="${p}Loupe" class="big loupe" aria-label="${esc(nom)}">${trace('loupe')}</button>`;
+  if (filtrer) filtrer.insertAdjacentHTML('afterend', loupe); else barre.insertAdjacentHTML('afterbegin', loupe);
+  barre.insertAdjacentHTML('beforeend', `<div class="recherche">${trace('loupe')}<input id="${p}Cherche" type="search" placeholder="${esc(ex)}" aria-label="${esc(nom)}" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="search"><button id="${p}Annuler" aria-label="Fermer la recherche">×</button></div>`);
+  const champ = $(p + 'Cherche');
+  let depart = null;   // d'où la page a glissé, pour y revenir
+  const ouverte = () => vue.classList.contains('cherche'), texte = () => champ.value.trim();
+  function ouvrir() {
+    const y = naturel(barre), haut = $(p + 'Loupe').getBoundingClientRect().top;
+    vue.classList.add('cherche'); tenir(vue, y);
+    depart = null;
+    if (window.scrollY < y && haut > window.innerHeight * .3) { depart = {de: window.scrollY, a: y}; glisser(vue, y); }
+    champ.focus({preventScroll: true});   // dans le toucher, sinon l'iPhone n'ouvre pas le clavier
+  }
+  function fermer() { champ.value = ''; vue.classList.remove('cherche'); vue.style.minHeight = ''; }
+  function annuler() {
+    const avait = texte(), d = depart, encoreLa = d && Math.abs(window.scrollY - d.a) < 60; depart = null; champ.blur(); fermer(); change(true);
+    if (encoreLa) glisser(vue, d.de); else if (avait) debutListe(vue, barre);
+  }
+  $(p + 'Loupe').onclick = ouvrir;
+  $(p + 'Annuler').onclick = annuler;
+  champ.oninput = () => { change(); if (window.scrollY > naturel(barre)) window.scrollTo(0, naturel(barre)); };
   champ.onkeydown = e => { if (e.key === 'Enter') { champ.blur(); change(true); } };   // referme le clavier, garde les résultats
-  return {ouverte: () => vue.classList.contains('cherche'), texte: () => champ.value.trim(), fermer};
+  const r = {ouverte, texte, fermer, quitter() { if (ouverte()) { fermer(); change(true); } }};
+  recherches.push(r);
+  return r;
 }
+/* En changeant d'onglet : une recherche oubliée ne doit pas attendre au retour. */
+const quitterRecherches = () => recherches.forEach(r => r.quitter());
 /* La recherche ou le rangement reste en haut pendant le défilement : la barre ne prend un fond qu'une fois collée. */
 function coller() {
-  document.querySelectorAll('.outils,.collant').forEach(o => {
+  if (enGlisse) return;
+  document.querySelectorAll('.collant').forEach(o => {
     if (o.offsetParent) o.classList.toggle('colle', window.scrollY > 0 && o.getBoundingClientRect().top <= parseFloat(getComputedStyle(o).top) + .5);
   });
 }
@@ -557,5 +607,5 @@ function gestes({page, rafraichir}) {
 }
 
 return {$, esc, mot, toast, attente, poser, ask, cancelBtn, feuille, fermerFeuille, fermer, ouvrirSite, hauteurPage: () => document.body.style.position === 'fixed' ? pageY : window.scrollY,
-  voirPhotos, fermerPhotos, PELOTE, icone, vignette, texteCarte, carte, carteGlissante, actions, valeur, pastille, unSeul, brancherUnSeul, molette, brancherMolette, filtres, brancherFiltres, brancherRecherche, choix, ligneChoix, ligneCase, titreGroupe, cocherTout, chiffres, barres, bilans, colonnes, courbe, parts, reordonner, gestes};
+  voirPhotos, fermerPhotos, PELOTE, icone, vignette, texteCarte, carte, carteGlissante, actions, valeur, pastille, unSeul, brancherUnSeul, molette, brancherMolette, filtres, brancherFiltres, brancherRecherche, quitterRecherches, choix, ligneChoix, ligneCase, titreGroupe, cocherTout, chiffres, barres, bilans, colonnes, courbe, parts, reordonner, gestes};
 })();

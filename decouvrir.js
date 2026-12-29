@@ -19,12 +19,12 @@ const EPAISSEUR = {nom: 'Épaisseur', tout: 'Toutes', cle: 'weight', choix: E.LI
 const [TYPE, ...RESTE] = patrons.FILTRES;
 
 /* ---------- Une liste de patrons ----------
- * retient : l'ordre choisi reste d'une visite à l'autre. loupe : l'identifiant du bouton qui ouvre la recherche, s'il y en a un.
+ * retient : l'ordre choisi reste d'une visite à l'autre.
  * el : où la dessiner ; p : préfixe des identifiants ; depart() : {criteres, groupes, stash} au moment de chercher. stash : seulement ce qui se tricote avec le stash.
  * Avec le stash, chaque épaisseur a sa propre longueur disponible : une recherche par épaisseur, puis les réponses sont mêlées. */
-function creerListe(el, p, ici, depart, retient, loupe) {
+function creerListe(el, p, ici, depart, retient) {
   let choix = new Set(), ordre = CHOISI, reserve = [], gouts = null, appoint = null, liste = [], sources = [], total = 0, tour = 0, enCours = 0, lue = 0;   // `tour` : la réponse d'une recherche abandonnée est ignorée
-  el.innerHTML = `<div class="ranger collant pbarre"><button id="${p}Filtrer" class="big">Filtres</button>${loupe ? `<button id="${loupe}" class="big loupe" aria-label="Chercher un patron ou un créateur"><i class="trace i-loupe" aria-hidden="true"></i></button>` : ''}<label>Ranger par <select id="${p}Ordre">${ORDRES.map(([v, n]) => `<option value="${v}">${n}</option>`).join('')}</select></label></div>
+  el.innerHTML = `<div class="ranger collant pbarre"><button id="${p}Filtrer" class="big filtrer">Filtres</button><label>Ranger par <select id="${p}Ordre">${ORDRES.map(([v, n]) => `<option value="${v}">${n}</option>`).join('')}</select></label></div>
     <p id="${p}Compte" class="hint dcompte" aria-live="polite" hidden></p><ul id="${p}Patrons" class="lgrille ppatrons"></ul><div id="${p}Suite" role="status"></div>`;
   const [barre, compte, ul, bas] = el.children;
   const actifs = () => patrons.actifs(choix, depart().groupes) + (choix.has('stash') ? 1 : 0);
@@ -205,7 +205,7 @@ function carte(p) {
 /* ---------- L'onglet ---------- */
 let demande = '', minuteur;
 const groupes = [TYPE, EPAISSEUR, ...RESTE];
-const tous = creerListe($('dListe'), 'd', 'decouvrir', () => ({criteres: demande ? {query: demande} : {}, groupes}), true, 'dLoupe');
+const tous = creerListe($('dListe'), 'd', 'decouvrir', () => ({criteres: demande ? {query: demande} : {}, groupes}), true);
 const choisis = creerListe($('sListe'), 's', 'selection', () => ({criteres: {}, groupes, stash: true}));
 $('dLaines').onclick = () => { choisis.vierge(); montrer('Avec mes laines'); };
 /* La recherche part quand on arrête d'écrire. */
@@ -215,7 +215,7 @@ function chercherMots() {
   demande = q;
   tous.chercher();
 }
-const recherche = C.brancherRecherche($('decouvrir-view'), fini => { clearTimeout(minuteur); if (fini) chercherMots(); else minuteur = setTimeout(chercherMots, recherche.texte() ? 450 : 0); });
+const recherche = C.brancherRecherche($('decouvrir-view'), 'd', {nom: 'Chercher un patron ou un créateur', ex: 'Patron ou créateur'}, fini => { clearTimeout(minuteur); if (fini) chercherMots(); else minuteur = setTimeout(chercherMots, recherche.texte() ? 450 : 0); });
 
 /* ---------- Les photos du haut ---------- */
 let vues = {t: 0, laines: {cle: '', photos: []}}, enRoute = null, rate = {};

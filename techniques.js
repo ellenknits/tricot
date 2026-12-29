@@ -40,16 +40,15 @@ const cle = t => plat([t.en, t.nom, t.texte, t.fr, t.alias].join('|'));
 let filtre = '';
 
 function lister() {
-  const q = plat($('tCherche').value);
+  const q = plat(recherche.texte());
   const groupes = FAMILLES.filter(f => q || !filtre || f.nom === filtre)
     .map(f => ({...f, liste: f.liste.filter(t => !q || cle(t).includes(q))})).filter(f => f.liste.length);
-  $('tFiltres').hidden = !!q;
   $('tFiltres').innerHTML = C.filtres([{v: '', nom: 'Toutes'}, ...FAMILLES.map(f => ({v: f.nom, nom: f.nom}))], filtre);
   $('tListe').innerHTML = groupes.map(f => `<section class="tfamille"><h2>${esc(f.titre)}</h2><ul>${f.liste.map(t =>
     `<li><div class="ct"><strong lang="en">${esc(t.nom)}</strong><span>${esc(t.texte)}</span></div><div class="tabr">${t.en ? `<b class="en" lang="en">${esc(t.en)}</b>` : ''}${t.fr ? `<b>${esc(t.fr)}</b>` : ''}</div></li>`).join('')}</ul></section>`).join('')
     || '<p class="lvide">Aucune technique avec ce mot.</p>';
 }
-$('tCherche').oninput = lister;
+const recherche = C.brancherRecherche($('guide-view'), 't', {nom: 'Chercher une technique ou une abréviation', ex: 'Technique ou abréviation'}, lister);
 C.brancherFiltres($('tFiltres'), v => { filtre = v; lister(); return $('tListe').querySelectorAll('section'); });
 return {afficher: lister};
 };
