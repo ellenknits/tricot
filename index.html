@@ -42,13 +42,14 @@ window.Apparence = (() => {
 <link rel="stylesheet" href="mouvement.css">
 </head>
 <body>
-<!-- Mini écran d'ouverture : une pelote roule et déroule son fil. Retiré par app.js dès que le carnet est prêt (6 s au pire). -->
+<!-- Mini écran d'ouverture : l'oie à écharpe regarde sa pelote rouler et dérouler son fil. Retiré par app.js dès que le carnet est prêt (6 s au pire). -->
 <div id="ouverture" aria-hidden="true">
-  <svg viewBox="0 0 200 84" fill="none" stroke-linecap="round" stroke-linejoin="round">
-    <path class="fil" pathLength="100" d="M8 73c9-7 17-7 26 0s17 7 26 0 17-7 26 0 17 7 26 0 14 1 22 2"/>
+  <svg viewBox="0 0 230 110" fill="none" stroke-linecap="round" stroke-linejoin="round">
+    <path class="fil" pathLength="100" d="M112 101c9-6 16-6 25 0s16 6 25 0 14 1 20 1"/>
     <g class="roule"><g class="tourne">
-      <circle class="fond" cx="134" cy="48" r="27"/><path class="brins" transform="translate(98.600 12.600) scale(2.213)" d="M7.500 14C12 9.300 17.300 7.300 22.700 7.700M8 20.700C12.700 15.300 18.700 12.700 25.300 13.300M12 25.300C16 20.700 20 19 25 19"/>
+      <circle class="fond" cx="198" cy="84" r="19.500"/><path class="brins" transform="translate(172.400 58.400) scale(1.6)" d="M7.500 14C12 9.300 17.300 7.300 22.700 7.700M8 20.700C12.700 15.300 18.700 12.700 25.300 13.300M12 25.300C16 20.700 20 19 25 19"/>
     </g></g>
+    <g class="oieouvre"><g transform="translate(6 0) scale(.295)"><path d="M148 298V346H170M206 298V346H228" stroke="var(--dessin-contour,#5a1a2b)" stroke-width="30"/><path d="M148 298V346H170M206 298V346H228" stroke="var(--dessin-orange,#ff9a5c)" stroke-width="8"/><g stroke="var(--dessin-contour,#5a1a2b)" stroke-width="14"><path fill="var(--dessin-orange,#ff9a5c)" d="M288 42L346 66 284 82z"/><path fill="var(--dessin-creme,#fff6ea)" d="M34 218C72 230 104 216 140 208 178 200 204 192 212 160 220 126 202 98 210 62 218 26 254 14 278 30 300 46 294 74 284 96 270 128 290 172 288 210 286 268 238 298 172 298 100 298 50 270 34 218z"/></g><circle cx="254" cy="60" r="9" fill="var(--dessin-contour,#5a1a2b)"/><g stroke="var(--dessin-contour,#5a1a2b)" stroke-width="12"><path fill="var(--dessin-rouge,#cc3048)" d="M216 138L188 206 224 216 246 146z"/><path fill="var(--dessin-rouge,#cc3048)" d="M208 112C232 124 258 124 282 112L284 142C258 156 230 156 206 144z"/></g></g></g>
   </svg>
   <p>Carnet de tricot</p>
 </div>
@@ -78,7 +79,7 @@ window.Apparence = (() => {
   <div class="ranger collant pbarre"><div id="pFiltres" class="filtres" role="group" aria-label="Filtrer par statut"></div></div>
   <div id="pRanger" class="ranger"><span id="pCompte" aria-live="polite"></span><label>Ranger par <select id="pTri"><option value="recent">plus récent</option><option value="nom">nom</option><option value="temps">temps passé</option></select></label></div>
   <ul id="projects" class="pile"></ul>
-  <p id="pVide" class="lvide" hidden></p>
+  <p id="pVide" class="lvide rien" hidden></p>
   </section>
   <div id="empty" class="empty premier" hidden><div class="feuillet trombone"><h2>Ton premier projet t'attend</h2><p>Crée un projet pour compter tes rangs, chronométrer ton temps et noter tes avancées.</p></div></div>
   <section id="newBox" class="newbox" aria-label="Nouveau projet">
@@ -100,7 +101,7 @@ window.Apparence = (() => {
   <div class="ranger"><button id="fFiltrer" class="big">Filtres</button><label>Ranger par <select id="fTri"><option value="recent">plus récent</option><option value="nom">nom</option><option value="de">créateur</option></select></label></div>
   <p id="fCompte" class="hint" aria-live="polite"></p>
   <ul id="fListe" class="lgrille ppatrons"></ul>
-  <p id="fRien" class="lvide" hidden></p>
+  <p id="fRien" class="lvide rien" hidden></p>
   <div id="fSuite"></div>
   </section>
   <div id="fMessage"></div>

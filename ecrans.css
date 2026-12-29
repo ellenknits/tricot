@@ -11,8 +11,6 @@
 #list-view:has(.premier:not([hidden])){display:flex;flex-direction:column;min-height:calc(100dvh - var(--safe-t) - 131px);padding-bottom:calc(57px + max(8px,var(--safe-b) - 14px))}
 #list-view:has(.premier:not([hidden]))::before,.premier[hidden]~.oie{display:none}
 .oie{flex:none;width:86px;height:86px;margin:auto 0 0 -6px;background:var(--d-oie-echarpe) center bottom/contain no-repeat}
-/* La nuit, un liseré clair, comme une image découpée */
-:where(.nuit) .oie{filter:drop-shadow(1px 0 0 var(--trait)) drop-shadow(-1px 0 0 var(--trait)) drop-shadow(0 -1px 0 var(--trait))}
 .live{position:absolute;top:4px;right:4px;width:12px;height:12px;border-radius:50%;background:var(--agir);border:var(--fin) solid var(--sur-clair)}
 
 /* ---------- Un projet : le compteur, seul grand élément de l'application ---------- */

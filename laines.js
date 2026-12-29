@@ -129,7 +129,7 @@ function stock() {
   const v = laines.filter(l => (!filtre || mots.length || fam(l) === filtre) && mots.every(x => simple([l.marque, l.nom, l.couleur, fam(l)].join(' ')).includes(x)));
   const groupes = tri === 'famille' ? parts(v, fam) : tri === 'marque' ? parts(v, l => l.marque || 'Sans marque')
     : [{nom: '', liste: v.sort(tri === 'poids' ? (a, b) => taille(b) - taille(a) : (a, b) => b.cree - a.cree)}];
-  C.poser($('stock'), !laines.length ? '' : !v.length ? '<p class="lvide">Aucune laine ne correspond.</p>' : groupes.map(g =>
+  C.poser($('stock'), !laines.length ? '' : !v.length ? '<p class="lvide rien">Aucune laine ne correspond.</p>' : groupes.map(g =>
     (g.nom ? `<h2 class="lgroupe">${esc(g.nom)}<small>${s(g.liste.length, 'laine')} · ${U.total(g.liste)}</small></h2>` : '') +
     `<ul class="lgrille">${g.liste.map(l => `<li><button data-id="${esc(l.id)}"><span class="lphoto" style="--teinte:${uni(l.famille)}">${dessin(l)}${surRavelry(l, c) ? C.pastille() : ''}</span><strong>${esc(l.nom)}</strong><span class="li">${esc(l.couleur || l.marque || '')}</span><span class="li">${quantite(l)}</span>${window.Mouvement.marque}</button></li>`).join('')}</ul>`).join(''));
 }

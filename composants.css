@@ -122,6 +122,12 @@ main{position:relative;max-width:720px;margin:0 auto;padding:16px 16px calc(88px
 .attente i.attend{height:13px;margin-top:8px;border-radius:7px}
 .attente i.attend+i.attend{width:60%;height:11px}
 .lvide{padding:24px 0;text-align:center;color:var(--encre-douce)}
+/* Rien trouvé, ou pas de réponse : l'oie à écharpe */
+.lvide.rien::before{content:"";display:block;width:92px;height:92px;margin:0 auto 12px;background:var(--d-oie-echarpe) center/contain no-repeat}
+.empty .ico.oieseule{--img:var(--d-oie-echarpe);width:92px;height:92px}
+/* La nuit, un liseré clair, comme une image découpée */
+:where(.nuit) :is(.oie,.oieseule,#ouverture .oieouvre){filter:drop-shadow(1px 0 0 var(--trait)) drop-shadow(-1px 0 0 var(--trait)) drop-shadow(0 -1px 0 var(--trait))}
+:where(.nuit) .lvide.rien::before{filter:drop-shadow(1px 0 0 var(--trait)) drop-shadow(-1px 0 0 var(--trait)) drop-shadow(0 -1px 0 var(--trait))}
 .empty{text-align:center;padding:30px 10px 10px;display:grid;gap:12px;justify-items:center}
 .empty .ico{width:72px;height:72px}
 .empty h2{font:800 22px/1.15 var(--titre)}
@@ -145,7 +151,7 @@ main{position:relative;max-width:720px;margin:0 auto;padding:16px 16px calc(88px
 
 /* ---------- Étiquettes ---------- */
 .mh h2,.kicker{border:var(--bord);border-radius:var(--r);box-shadow:var(--ombre)}
-/* Titre d'un encadré : toujours pêche, comme le scotch */
+/* Titre d'un encadré : toujours corail doux, comme le scotch */
 .mh{display:flex;justify-content:space-between;align-items:center}
 .mh h2{display:flex;align-items:center;gap:5px;padding:2px 9px 2px 5px;border-color:var(--sur-clair);background:var(--motif);color:var(--sur-clair);font:800 15px/1.2 var(--titre);transform:rotate(-1.5deg)}
 /* Leurs mini-dessins : gros trait, une ou deux couleurs, un par sujet. Les étiquettes restent claires la nuit : les mêmes jour et nuit. */

@@ -83,7 +83,7 @@ function demanderEpaisseur() {
 const PAR_PAGE = 20;
 let tour = 0, liste = [], page = 0, total = 0, fini = false, enCours = false;   // `tour` : une réponse d'une recherche abandonnée est ignorée
 const message = (titre, texte, bouton, action) => {
-  $('patrons').innerHTML = `<div class="empty"><i class="ico aiguilles" aria-hidden="true"></i><h2>${esc(titre)}</h2>${texte ? `<p>${esc(texte)}</p>` : ''}<button class="big primary">${esc(bouton)}</button></div>`;
+  $('patrons').innerHTML = `<div class="empty"><i class="ico ${bouton === 'Réessayer' ? 'oieseule' : 'aiguilles'}" aria-hidden="true"></i><h2>${esc(titre)}</h2>${texte ? `<p>${esc(texte)}</p>` : ''}<button class="big primary">${esc(bouton)}</button></div>`;
   $('patrons').querySelector('button').onclick = action;
 };
 function erreur(e) {
@@ -141,7 +141,7 @@ function dessiner(neufs) {
     guetteur.disconnect(); guetteur.observe($('pSuite'));
   }
   $('pListe').insertAdjacentHTML('beforeend', neufs.map(carte).join(''));
-  $('pSuite').innerHTML = !fini ? C.attente(2, 'La suite arrive') : liste.length ? '' : `<p class="lvide">${actifs(choix) ? 'Aucun patron ne correspond à ces filtres.' : 'Aucun patron trouvé pour cette laine.'}</p>`;
+  $('pSuite').innerHTML = !fini ? C.attente(2, 'La suite arrive') : liste.length ? '' : `<p class="lvide rien">${actifs(choix) ? 'Aucun patron ne correspond à ces filtres.' : 'Aucun patron trouvé pour cette laine.'}</p>`;
   if (!fini) { guetteur.unobserve($('pSuite')); guetteur.observe($('pSuite')); }   // encore visible : la page suivante part aussitôt
 }
 /* La suite se charge un peu avant d'arriver en bas. */
