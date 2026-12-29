@@ -95,7 +95,7 @@ window.Apparence = (() => {
     <div id="fApercu" class="apercu"></div>
   </section>
   <section id="fPartie" class="partie" aria-labelledby="fTitre" hidden>
-  <div class="ptete"><h2 id="fTitre">Mes favoris</h2><div id="fActions"><button id="fChoisir" class="link">Choisir</button><button id="fGerer" class="link">Catégories</button></div></div>
+  <div class="ptete"><h2 id="fTitre">Mes favoris</h2><button id="fGerer" class="link">Catégories</button></div>
   <p id="fAvis" class="hint" hidden></p>
   <div class="ranger collant pbarre"><div id="fCats" class="filtres" role="group" aria-label="Catégories"></div></div>
   <div class="ranger"><button id="fFiltrer" class="big">Filtres</button><label>Ranger par <select id="fTri"><option value="recent">plus récent</option><option value="nom">nom</option><option value="de">créateur</option></select></label></div>
@@ -303,11 +303,6 @@ window.Apparence = (() => {
   <button id="navLaines"><i class="ico yarn" aria-hidden="true"></i><span>Laines</span></button>
   <button id="navOutils"><i class="ico metre" aria-hidden="true"></i><span>Outils</span></button>
 </nav>
-
-<div id="lot" class="lot" role="group" aria-label="Patrons choisis" hidden>
-  <div class="lothaut"><strong id="lotNombre" aria-live="polite"></strong><button id="lotFini" class="link">Terminer</button></div>
-  <div class="lotbtns"><button id="lotRanger" class="big primary">Ranger</button><button id="lotFile" class="big">File d'attente</button><button id="lotRetirer" class="big danger">Retirer</button></div>
-</div>
 
 <div id="rappel" class="rappel" role="status" hidden>
   <i class="ico nuages" aria-hidden="true"></i>

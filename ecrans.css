@@ -303,18 +303,3 @@ pre.journal{white-space:pre-wrap;overflow-wrap:anywhere;font:14px/1.5 ui-monospa
 .reglage{display:flex;align-items:center;gap:12px;min-height:64px;padding:10px 0;text-align:start}
 .reglage:last-child{margin-bottom:-10px}
 .reglage+.reglage{border-top:var(--filet)}
-
-/* ---------- Choisir plusieurs patrons ---------- */
-#fActions:not([hidden]){display:flex;gap:18px}
-.enlot .vite{display:none}
-.enlot #fMoment{opacity:.45}
-.enlot .ppatrons .lphoto::after{content:"";position:absolute;top:8px;right:8px;width:28px;height:28px;border:var(--bord);border-radius:50%;background:var(--carte)}
-.enlot .ppatrons [aria-pressed=true] .lphoto{outline:var(--contour) solid var(--agir);outline-offset:1px}
-.enlot .ppatrons [aria-pressed=true] .lphoto::after{content:"✓";display:grid;place-items:center;border-color:var(--sur-clair);background:var(--ici);color:var(--sur-clair);font:700 16px/1 var(--texte)}
-#favoris-view.enlot{padding-bottom:calc(150px + var(--safe-b))}
-.lot{position:fixed;z-index:8;left:0;right:0;bottom:0;padding:6px 16px calc(14px + var(--safe-b));background:var(--barre);border-top:var(--bord)}
-#favoris-view[hidden]~.lot{display:none}
-.lot>*{max-width:688px;margin:0 auto}
-.lothaut{min-height:var(--touche);display:flex;justify-content:space-between;align-items:center}
-.lotbtns{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
-.lotbtns .big{padding:0;font-size:15px}
