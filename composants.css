@@ -151,11 +151,11 @@ main{position:relative;max-width:720px;margin:0 auto;padding:16px 16px calc(88px
 .filebtn input{position:absolute;inset:0;opacity:0;font-size:0;cursor:pointer}
 
 /* ---------- Étiquettes ----------
-   Un titre surligné au feutre : ni bord ni ombre, pour ne pas ressembler à un bouton. Le mini-dessin reste à côté, hors du trait. */
+   Un titre surligné au feutre : ni bord ni ombre, pour ne pas ressembler à un bouton. Le trait part du mini-dessin et passe sous le texte, d'un seul geste. */
 .mh{display:flex;justify-content:space-between;align-items:center}
-.mh h2{display:flex;align-items:center;gap:9px;padding:2px 4px 2px 0;font:800 16px/1.2 var(--titre)}
+.mh h2{display:flex;align-items:center;gap:6px;margin-left:5px;padding:2px 3px;font:800 16px/1.2 var(--titre)}
 :is(.mh h2,.kicker){position:relative;isolation:isolate}
-:is(.mh h2,.kicker)::before{content:"";position:absolute;z-index:-1;inset:1px -3px 0 26px;background:var(--surligneur);-webkit-mask:var(--feutre) 0 0/100% 100% no-repeat;mask:var(--feutre) 0 0/100% 100% no-repeat}
+:is(.mh h2,.kicker)::before{content:"";position:absolute;z-index:-1;inset:0 -5px -1px;background:var(--surligneur);-webkit-mask:var(--feutre) 0 0/100% 100% no-repeat;mask:var(--feutre) 0 0/100% 100% no-repeat}
 /* Un tissu reste clair la nuit : le titre et le feutre y restent ceux du jour */
 .vichy .mh h2{color:var(--sur-clair)}.vichy .mh h2::before{background:var(--surligneur-tissu)}
 /* Leurs mini-dessins : gros trait, une ou deux couleurs, un par sujet. Les mêmes jour et nuit, avec un liseré clair la nuit. */
