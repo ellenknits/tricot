@@ -127,7 +127,7 @@ const ONGLETS = {
   favoris: {ecran: 'favoris-view', bouton: 'navFavoris', titre: 'Patrons', adresse: '#patrons', ouvrir: (y, force) => showFavoris(y, force)},   // seulement avec un compte Ravelry
   decouvrir: {ecran: 'decouvrir-view', bouton: 'navDecouvrir', titre: 'Découvrir', adresse: '#decouvrir', ouvrir: (y, force) => showDecouvrir(y, force)},   // avec un compte Ravelry, comme Patrons
   laines: {ecran: 'laines-view', bouton: 'navLaines', titre: 'Laines', adresse: '#laines', ouvrir: (y, force) => showLaines(y, force)},
-  boite: {ecran: 'boite-view', bouton: 'navOutils', titre: 'Outils', adresse: '#outils', ouvrir: y => showOutils(y)},   // « boite » : la classe « outils » est celle des barres de recherche
+  boite: {ecran: 'boite-view', bouton: 'navOutils', titre: 'Outils', adresse: '#outils', ouvrir: y => showOutils(y)},
 };
 const PAGES = {
   projet: {ecran: 'proj-view', de: 'liste', retour: 'Retour aux projets', ouvrir: () => open(cur.id)},
@@ -179,12 +179,12 @@ function ouvrirPage(v) {
   entete(v); PAGES[v].afficher();
   window.scrollTo(0, 0); animerPage(v, avant);
 }
-for (const [v, o] of Object.entries(ONGLETS)) $(o.bouton).onclick = () => { if (vue === v) window.scrollTo({top: 0, behavior: 'smooth'}); else o.ouvrir(0); };
+for (const [v, o] of Object.entries(ONGLETS)) $(o.bouton).onclick = () => { if (vue === v) window.scrollTo({top: 0, behavior: 'smooth'}); else { C.quitterRecherches(); o.ouvrir(0); } };
 
 /* Statuts d'un projet, dans l'ordre des filtres. */
 const STATUTS = {encours: 'En cours', pause: 'En pause', fini: 'Terminé', detricote: 'Détricoté'};
 const PLURIEL = {encours: 'En cours', pause: 'En pause', fini: 'Terminés', detricote: 'Détricotés'};
-let projetsVus = [], pFiltre = 'encours', pDemande = '';
+let projetsVus = [], pFiltre = 'encours';
 const plat = t => String(t || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
 /* `t` : le vrai bandeau, ou sa copie pendant le geste de retour. */
 function bandeauListe(t) {
@@ -227,7 +227,7 @@ function listerProjets() {
   if (pFiltre === 'encours' && !nb('encours')) pFiltre = '';   // rien en cours : on montre tout plutôt qu'une page vide
   const choix = Object.keys(STATUTS).filter(k => k === 'encours' || nb(k));
   $('pFiltres').innerHTML = C.filtres([...choix.map(k => ({v: k, nom: PLURIEL[k], n: nb(k)})), {v: '', nom: 'Tous', n: projetsVus.length}], pFiltre);
-  const mots = plat(pDemande).split(/\s+/).filter(Boolean), tri = $('pTri').value;
+  const mots = plat(rechercheProjets.texte()).split(/\s+/).filter(Boolean), tri = $('pTri').value;
   /* Une recherche regarde dans tous les projets, quel que soit le filtre. */
   const v = projetsVus.filter(p => mots.length ? mots.every(x => plat([p.nom, p.patron.nom, ...p.laines.flatMap(l => [l.nom, l.couleur || ''])].join(' ')).includes(x)) : !pFiltre || p.statut === pFiltre);
   v.sort(tri === 'nom' ? (a, b) => a.nom.localeCompare(b.nom, 'fr') : tri === 'temps' ? (a, b) => elapsed(b) - elapsed(a) : (a, b) => (b.maj || 0) - (a.maj || 0));
@@ -237,8 +237,8 @@ function listerProjets() {
   const p = enCeMoment();
   fillThumbs(p && !v.includes(p) ? [p, ...v] : v);
 }
-C.brancherFiltres($('pFiltres'), v => { pFiltre = v; pDemande = $('pCherche').value = ''; listerProjets(); return $('projects').children; });
-$('pCherche').oninput = e => { pDemande = e.target.value; listerProjets(); };
+C.brancherFiltres($('pFiltres'), v => { pFiltre = v; listerProjets(); return $('projects').children; });
+const rechercheProjets = C.brancherRecherche($('list-view'), 'p', {nom: 'Chercher dans mes projets', ex: 'Chercher un projet'}, listerProjets);
 $('pTri').onchange = listerProjets;
 $('pAjouter').onclick = async () => {
   if (!R.pret) return $('new').onclick();
@@ -374,7 +374,7 @@ $('new').onclick = async () => {
 };
 async function creerProjet(nom) {
   const p = S.nouveauProjet(nom.trim() || 'Projet sans nom');
-  pFiltre = 'encours'; pDemande = $('pCherche').value = '';
+  pFiltre = 'encours'; rechercheProjets.fermer();
   await S.saveProjet(p); S.persist(); await open(p.id);
 }
 
@@ -955,7 +955,7 @@ async function importerTout(ids, mode, b) {
   if (b.isConnected) fermerFeuille();
   if (!venus.length) return ravErreur(erreur);
   /* On montre ce qui vient d'arriver : le filtre du statut importé, ou tout s'il y en a plusieurs. */
-  const st = new Set(venus.map(p => p.statut)); pFiltre = st.size === 1 ? [...st][0] : ''; pDemande = $('pCherche').value = '';
+  const st = new Set(venus.map(p => p.statut)); pFiltre = st.size === 1 ? [...st][0] : ''; rechercheProjets.fermer();
   await showList();
   toast(erreur ? `${venus.length} ${mot(venus.length, 'importé')} sur ${ids.length}, relance pour le reste` : `${venus.length} ${mot(venus.length, 'projet')} ${mot(venus.length, mode === 'import' ? 'importé' : 'synchronisé')}`, !erreur);
 }

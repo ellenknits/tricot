@@ -94,7 +94,7 @@ async function majRavelry(force) {
 }
 
 /* ---------- La page ---------- */
-let laines = [], filtre = '', demande = '';
+let laines = [], filtre = '';
 async function charger() {
   laines = await S.listLaines();
   await Promise.all(laines.map(l => chargerPhoto(l).catch(() => {})));
@@ -120,13 +120,12 @@ function resume() {
 function filtres() {
   const coul = parts(laines, fam);
   if (filtre && !coul.some(x => x.nom === filtre)) filtre = '';
-  $('lFiltres').hidden = coul.length < 2; $('lRanger').hidden = $('lCherche').hidden = !laines.length;
-  $('lFiltres').innerHTML = C.filtres([{v: '', nom: 'Toutes'}, ...coul.map(x => ({v: x.nom, nom: x.nom, couleur: teinte(x.nom)}))], filtre);
+  $('lFiltres').hidden = coul.length < 2; $('lRanger').hidden = $('lBarre').hidden = !laines.length;
+  $('lFiltres').innerHTML = C.filtres([{v: '', nom: 'Toutes', n: laines.length}, ...coul.map(x => ({v: x.nom, nom: x.nom, n: x.liste.length, couleur: teinte(x.nom)}))], filtre);
 }
 function stock() {
-  const mots = demande.split(/\s+/).map(simple).filter(Boolean), tri = $('lTri').value, c = lireCache();
-  const v = laines.filter(l => (!filtre || fam(l) === filtre) && mots.every(x => simple([l.marque, l.nom, l.couleur, fam(l)].join(' ')).includes(x)));
-  $('lCompte').textContent = `${s(v.length, 'laine')} · ${U.total(v)}`;
+  const mots = rechercheLaines.texte().split(/\s+/).map(simple).filter(Boolean), tri = $('lTri').value, c = lireCache();
+  const v = laines.filter(l => (!filtre || mots.length || fam(l) === filtre) && mots.every(x => simple([l.marque, l.nom, l.couleur, fam(l)].join(' ')).includes(x)));
   const groupes = tri === 'famille' ? parts(v, fam) : tri === 'marque' ? parts(v, l => l.marque || 'Sans marque')
     : [{nom: '', liste: v.sort(tri === 'poids' ? (a, b) => taille(b) - taille(a) : (a, b) => b.cree - a.cree)}];
   C.poser($('stock'), !laines.length ? '' : !v.length ? '<p class="lvide">Aucune laine ne correspond.</p>' : groupes.map(g =>
@@ -517,7 +516,7 @@ function quantitePour(p, x, l = auCarnet(x)) {
 /* ---------- Boutons de la page ---------- */
 $('stashVoir').closest('.bilan').onclick = () => { if (laines.length) stats(); };
 $('lAjouter').onclick = () => (reprise || chercher)();
-$('lCherche').oninput = e => { demande = e.target.value; stock(); };
+const rechercheLaines = C.brancherRecherche($('laines-view'), 'l', {nom: 'Chercher dans mes laines', ex: 'Chercher une laine'}, () => stock());
 $('lTri').onchange = stock;
 C.brancherFiltres($('lFiltres'), v => { filtre = v; filtres(); stock(); return $('stock').querySelectorAll('.lgroupe,.lgrille li'); });
 $('stock').onclick = e => { const b = e.target.closest('[data-id]'); if (b) fiche(laines.find(l => l.id === b.dataset.id)); };

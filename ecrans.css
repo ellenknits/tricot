@@ -1,7 +1,6 @@
 /* Ce qui n'existe que sur une page. Avant d'ajouter une règle ici, chercher si un composant de composants.css fait déjà le travail. */
 
 /* ---------- Projets ---------- */
-#list-view .ranger{margin:-4px 0 4px}
 .newbox{display:grid;gap:12px;margin-top:12px}
 #empty:not([hidden])+.newbox{margin-top:22px}
 .live{position:absolute;top:4px;right:4px;width:12px;height:12px;border-radius:50%;background:var(--agir);border:var(--fin) solid var(--sur-clair)}
@@ -171,7 +170,6 @@ pre.journal{white-space:pre-wrap;overflow-wrap:anywhere;font:14px/1.5 ui-monospa
 .porte .ico{flex:none;width:32px;height:32px}
 .pdepart{font-size:15px;line-height:1.4;color:var(--encre-douce);text-wrap:pretty}
 .pdepart strong{font-weight:700;color:var(--encre)}
-.pbarre.collant{margin:calc(12px - var(--haut)) -16px 6px}
 .ppatrons{grid-template-columns:repeat(2,minmax(0,1fr));gap:20px 14px}
 .ppatrons .li{font-size:14px}
 /* Les noms de patrons sont longs : deux lignes */
@@ -225,11 +223,7 @@ pre.journal{white-space:pre-wrap;overflow-wrap:anywhere;font:14px/1.5 ui-monospa
 #fAvis{margin:4px 0 0}
 .lgrille .stash,.ct .stash{color:var(--encre);font-weight:600}
 .numero{flex:none;width:20px;font:800 19px/1 var(--titre);font-variant-numeric:lining-nums;text-align:center}
-#fPartie .pbarre.collant{margin-top:calc(2px - var(--haut));margin-bottom:0}
-.cherche #fPartie .pbarre.collant{margin-top:calc(12px - var(--haut))}
-#fCompte{margin:2px 0 6px}
 #fAvis{margin:0 0 8px}
-.cherche #fAvis{margin-top:12px}
 #fileListe,#catListe{margin-top:12px}
 #catNeuve{margin-top:12px}
 
@@ -243,7 +237,9 @@ pre.journal{white-space:pre-wrap;overflow-wrap:anywhere;font:14px/1.5 ui-monospa
 /* Page qui monte avant l'ouverture d'un site */
 .site{height:calc(92vh - 74px - var(--safe-b));display:grid;align-content:center;justify-items:center;gap:14px}
 .site .ico{width:72px;height:72px}
-/* Liste des techniques : à lire, rien ne se touche */
+/* Liste des techniques : à lire, rien ne se touche. Le bandeau de la page reste en haut : la barre se cale dessous. */
+#guide-view .collant{top:calc(var(--safe-t) + 60px);z-index:3;margin-top:-10px;padding-top:10px}
+#guide-view .colle{background-position:0 calc(-60px - var(--safe-t))}
 .tfamille{margin-top:18px}
 .tfamille h2{font:800 20px/1.2 var(--titre);margin:0 0 8px}
 .tfamille ul{list-style:none;margin:0;padding:0;overflow:hidden;border:var(--bord);border-radius:var(--r);background:var(--carte)}

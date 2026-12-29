@@ -108,7 +108,7 @@ function patronsEtLaisses() {
 }
 function source() {
   const mots = plat(recherche.texte()).split(/\s+/).filter(Boolean);
-  return patronsEtLaisses().filter(p => dansCat(p, recherche.ouverte() ? '' : cat) && mots.every(x => plat(p.nom + ' ' + p.de).includes(x)));
+  return patronsEtLaisses().filter(p => dansCat(p, recherche.texte() ? '' : cat) && mots.every(x => plat(p.nom + ' ' + p.de).includes(x)));
 }
 function visibles() {
   const v = source().filter(p => passe(p, filtre)), t = $('fTri').value;
@@ -150,7 +150,7 @@ function changer() { montres = PAS; dessiner(); return $('fListe').children; }
 C.brancherFiltres($('fCats'), v => { cat = v; return changer(); });
 $('fGerer').onclick = () => page('categories');
 /* La recherche regarde dans tous les favoris, quelle que soit la catégorie. */
-const recherche = C.brancherRecherche($('favoris-view'), changer);
+const recherche = C.brancherRecherche($('favoris-view'), 'f', {nom: 'Chercher dans tous mes favoris', ex: 'Patron ou créateur'}, changer);
 $('fTri').onchange = () => M.derouler(changer());
 $('fFiltrer').onclick = filtrer;
 $('fListe').onclick = e => {
