@@ -46,12 +46,13 @@
   --ici-onglet:#ffe98f;      /* Notes / Photos */
 
   /* Une couleur par sujet */
-  --motif:#fbc7ba;
+  --surligneur:light-dark(#ffe98f,#7d5a20);--surligneur-tissu:#ffe98f;   /* titres d'encadrés, passés au feutre */
+  --motif:#fbc7ba;           /* types de sections */
   --temps:#bfdcf8;
   --temps-bouton:#bfdcf8;
   --laine:#bfdcf8;
-  --ravelry:light-dark(#fbc7ba,#7a4630);
-  --ravelry-texte:light-dark(#5a1a2b,#fdf1ea);
+  --ravelry:light-dark(#f1e0d2,#5a4038);          /* pastille R : discrète */
+  --ravelry-texte:light-dark(#74464a,#f3e2d8);
   --avatar:light-dark(#bfdcf8,#3f5a86);
   --serie:light-dark(#ffe98f,#472f2a);          /* jours d'affilée */
   --indice:light-dark(#86605c,#c4a99d);          /* exemple grisé dans un champ vide */
@@ -67,8 +68,8 @@
   /* Tissus (images/) : ils restent clairs la nuit, le lien et le bord des photos posés dessus aussi */
   --lien-tissu:#9c1a34;--bord-photo:#fff5e8;
 
-  /* Scotch : corail doux, comme les étiquettes */
-  --scotch-couleur:rgba(250,188,175,.95);
+  /* Scotch : du jaune du feutre, à demi transparent */
+  --scotch-couleur:rgba(255,226,128,.88);
   --scotch-bord:rgba(90,26,43,.12);
 
   /* Familles de couleurs des laines (laines.js) : la vraie couleur de la pelote, pas celle de l'application */

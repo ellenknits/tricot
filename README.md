@@ -34,7 +34,7 @@ Lien : https://ellenknits.github.io/tricot/
 ## Design system
 
 - `couleurs.css` : toutes les couleurs, nommées par leur rôle, en clair et en sombre. Aucune couleur ailleurs. Le choix clair, sombre ou automatique (Profil) est appliqué au début de `index.html` : écrire `:where(.nuit)`, jamais `prefers-color-scheme`.
-  Une couleur, un rôle : rouge pour agir, jaune pour l'endroit où l'on est, corail doux pour les étiquettes et le scotch, bleu et lilas pour les tissus.
+  Une couleur, un rôle : rouge pour agir, jaune pour l'endroit où l'on est, jaune plus discret pour les titres au feutre et le scotch des photos, bleu et lilas pour les tissus.
   Après un changement : `node scripts/couleurs.js` les recopie dans les dessins, `index.html` et le manifeste ;
   `node scripts/couleurs.js --verif` signale un oubli.
 - Traits : une seule épaisseur de bord, `--fin`, et quelques noms (`--bord`, `--couture`, `--filet`…) en haut de `composants.css`.
