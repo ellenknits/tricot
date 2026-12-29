@@ -1,5 +1,5 @@
 /*
- * L'onglet Patrons : la file d'attente et les favoris de Ravelry, par catégorie. Depuis la fiche d'un patron, on l'ajoute aux favoris ou à la file, on le retire, on change ses catégories.
+ * L'onglet Patrons : la file d'attente et les favoris de Ravelry, par catégorie. « Choisir » en range plusieurs à la fois ; un appui long déplace un patron dans la file. Depuis la fiche d'un patron, on l'ajoute aux favoris ou à la file, on le retire, on change ses catégories.
  * app.js crée l'écran avec window.creerFavoris(outils) ; le réseau passe par ravelry.js ; la fiche d'un patron est celle de patrons.js.
  *
  * Tout est recopié sur le téléphone (localStorage « tricot-favoris ») pour s'ouvrir tout de suite et sans réseau :
@@ -92,8 +92,10 @@ let cat = '', filtre = {type: new Set(), ep: new Set(), stash: false}, montres =
 const redessiner = () => { if (visible()) { dessiner(); afficherFile(); afficherCats(); } majFiche(); majCoeurs(); change(); };
 /* Photo conservée par sw.js, pour la revoir sans réseau. Celle qui n'arrive pas laisse la place à la pelote (patrons.js). */
 const photo = src => src ? `<img src="${esc(src)}" alt="" loading="lazy">` : '<i class="ico yarn" aria-hidden="true"></i>';
-const carte = p => `<li><button data-id="${p.id}"><span class="lphoto cliche">${photo(p.photo)}</span><strong>${esc(p.nom)}</strong><span class="li">${esc(p.de)}</span>${faisable(p) ? `<span class="li stash">Stash : ${esc(laineDe(p).nom)}</span>` : ''}${M.marque}</button>${coeurPhoto(p)}</li>`;
+const carte = p => `<li><button data-id="${p.id}"${lot ? ` aria-pressed="${lot.has(p.id)}"` : ''}><span class="lphoto cliche">${photo(p.photo)}</span><strong>${esc(p.nom)}</strong><span class="li">${esc(p.de)}</span>${faisable(p) ? `<span class="li stash">Stash : ${esc(laineDe(p).nom)}</span>` : ''}${M.marque}</button>${coeurPhoto(p)}</li>`;
 const passe = (p, f) => (!f.type.size || f.type.has(typeDe(p))) && (!f.ep.size || f.ep.has(epaisseurDe(p))) && (!f.stash || faisable(p));
+/* Les patrons choisis avec « Choisir », par leur numéro. null : on ne choisit pas. */
+let lot = null;
 const actifs = f => f.type.size + f.ep.size + (f.stash ? 1 : 0);
 const dansCat = (p, c) => !c || (c === ' ' ? !p.cats.length : p.cats.includes(c));   // « » : tous ; une espace : sans catégorie (un nom de catégorie n'est jamais vide)
 const patrons = () => d.favoris.map(complet);
@@ -122,6 +124,7 @@ function dessiner() {
   $('fPartie').hidden = vide; $('fMoment').hidden = !d || !d.file.length;
   $('fMessage').innerHTML = '';
   if (d) dessinerApercu();
+  majLot();
   if (vide) {
     if (!R.connecte()) return message('Connecte-toi à Ravelry pour voir tes patrons', '', 'Se connecter à Ravelry', connecter);
     if (lecture && !d) { $('fMessage').innerHTML = C.attente(6, 'Lecture de tes favoris'); return; }
@@ -152,6 +155,7 @@ $('fTri').onchange = () => M.derouler(changer());
 $('fFiltrer').onclick = filtrer;
 $('fListe').onclick = e => {
   const c = e.target.closest('[data-coeur]'), b = e.target.closest('[data-id]');
+  if (lot) { if (b) { const id = +b.dataset.id; lot[lot.has(id) ? 'delete' : 'add'](id); majLot(); } return; }
   if (b) return ouvrir(+b.dataset.id);
   if (!c) return;
   const id = +c.dataset.coeur, L = patronsEtLaisses();
@@ -164,6 +168,51 @@ new IntersectionObserver(L => {
   const v = visibles(); if (montres >= v.length) return;
   $('fListe').insertAdjacentHTML('beforeend', v.slice(montres, montres += PAS).map(carte).join(''));
 }, {rootMargin: '900px'}).observe($('fSuite'));
+
+/* ---------- Choisir plusieurs patrons ----------
+ * Une barre remplace celle du bas. Les patrons choisis le restent quand on change de catégorie, de filtre ou de recherche. */
+function majLot() {
+  if (lot) lot.forEach(id => { if (!leFavori(id)) lot.delete(id); });
+  if (lot && $('fPartie').hidden) lot = null;
+  $('favoris-view').classList.toggle('enlot', !!lot); $('lot').hidden = !lot; $('fActions').hidden = !!lot;
+  if (visible() && !$('favoris-view').hidden) $('tabbar').hidden = !!lot;
+  $('fListe').querySelectorAll('[data-id]').forEach(b => { if (lot) b.setAttribute('aria-pressed', lot.has(+b.dataset.id)); else b.removeAttribute('aria-pressed'); });
+  if (!lot) return;
+  $('lotNombre').textContent = lot.size ? `${combien(lot.size)} ${mot(lot.size, 'choisi')}` : 'Touche les patrons à ranger';
+  ['lotRanger', 'lotFile', 'lotRetirer'].forEach(x => { $(x).disabled = !lot.size; });
+}
+const finLot = () => { lot = null; majLot(); };
+$('fChoisir').onclick = () => { if (laisses.size) { laisses.clear(); dessiner(); } lot = new Set(); majLot(); };
+$('lotFini').onclick = finLot;
+$('lotRanger').onclick = () => choisirCats([...lot], {fini: finLot});
+$('lotFile').onclick = () => {
+  const L = [...lot].filter(id => !d.file.some(x => x.patron === id)).map(id => complet(leFavori(id)));
+  finLot();
+  if (L.length) attendre(L); else toast('Déjà dans la file d\'attente', true);
+};
+$('lotRetirer').onclick = async () => {
+  const ids = [...lot], c = !recherche.texte() && d.cats.find(x => x.id === cat && !x.flou), n = c ? ids.filter(id => leFavori(id).cats.includes(c.id)).length : 0;
+  const r = await C.ask({title: `Retirer ${combien(ids.length)} ?`, buttons: [...(n ? [{label: `Retirer de « ${c.nom} »`, value: 'cat', cls: 'primary'}] : []), {label: 'Supprimer de mes favoris', value: 'favoris', cls: 'danger'}, C.cancelBtn]});
+  if (!r) return;
+  finLot();
+  if (r === 'cat') ranger(ids, new Map([[c.id, 0]]), [], `${combien(n)} ${mot(n, 'retiré')} de « ${c.nom} »`); else supprimerFavoris(ids);
+};
+/* Un envoi par patron. Au premier échec on s'arrête : ce qui est passé reste, et le message dit combien. */
+async function chacun(L, faire, fait) {
+  if (L.length > 3) toast(`Envoi de ${combien(L.length)} à Ravelry…`, false, true);
+  let n = 0;
+  try { for (const x of L) { await faire(x); n++; } } catch (e) {
+    if (!n || e.code === 'cle') throw e;
+    throw Object.assign(new Error(`${n} ${mot(n, 'patron')} sur ${L.length} ${mot(n, fait)} : réessaie pour les autres`), {code: 'partie'});
+  }
+}
+function supprimerFavoris(ids) {
+  const L = ids.map(leFavori).filter(Boolean), avant = [...d.favoris];
+  d.favoris = d.favoris.filter(x => !L.includes(x)); L.forEach(x => retires.set(x.id, x));
+  envoyer(() => chacun(L, async x => { if (x.favori) await R.retirerFavori(x.favori); x.favori = null; }, 'supprimé'),
+    () => { const reste = L.filter(x => x.favori && !leFavori(x.id)); d.favoris = [...d.favoris.filter(x => !avant.includes(x)), ...avant.filter(x => reste.includes(x) || d.favoris.includes(x))]; },
+    `${combien(L.length)} ${mot(L.length, 'supprimé')} de tes favoris`);
+}
 
 /* ---------- La fiche d'un patron ---------- */
 function ouvrir(id) {
@@ -193,7 +242,7 @@ function envoyer(action, defaire, dire, suite) {   // suite : {nom, faire}, prop
     if (d !== ici) return;   // déconnexion entre-temps
     if (echoue) defaire();
     conserver(); redessiner();
-    toast(!echoue ? dire : echoue.code === 'reseau' ? (navigator.onLine === false ? 'Pas de connexion internet : réessaie plus tard' : 'Ravelry n\'a pas répondu : réessaie dans un instant') : echoue.code === 'cle' ? echoue.message : 'Ravelry n\'a pas enregistré ce changement', !echoue, false, echoue ? null : suite);
+    toast(!echoue ? dire : echoue.code === 'reseau' ? (navigator.onLine === false ? 'Pas de connexion internet : réessaie plus tard' : 'Ravelry n\'a pas répondu : réessaie dans un instant') : ['cle', 'partie'].includes(echoue.code) ? echoue.message : 'Ravelry n\'a pas enregistré ce changement', !echoue, false, echoue ? null : suite);
   });
   conserver(); redessiner();
 }
@@ -215,7 +264,7 @@ function majFiche() {
   }
   coeur.firstChild.setAttribute('aria-pressed', !!x);
   $('pCats').innerHTML = x ? `<button class="valeur ouvre"><span>${noms.length > 1 ? 'Catégories' : 'Catégorie'}</span><b${noms.length ? '' : ' class="vide"'}>${esc(noms.join(', ') || 'À choisir')}</b></button>` : '';
-  if (x) $('pCats').firstChild.onclick = () => choisirCats(p.id, ouverte.revenir);
+  if (x) $('pCats').firstChild.onclick = () => choisirCats([p.id], {revenir: ouverte.revenir});
 }
 /* « Ajouter à la file d'attente », puis « Ajouté » : l'interrupteur reste le même élément, pour que le doigt le voie glisser. */
 function majAttente(p) {
@@ -223,17 +272,18 @@ function majAttente(p) {
   if (d.sansFile && !d.file.length) return;   // file illisible : on ne sait pas si le patron y est
   if (!el.firstChild) {
     el.innerHTML = '<label class="lbascule"><span></span><small></small><input type="checkbox" role="switch"></label>';
-    el.querySelector('input').onchange = e => { if (e.target.checked) attendre(p); else plusAttendre(p); };
+    el.querySelector('input').onchange = e => { if (e.target.checked) attendre([p]); else plusAttendre(p); };
   }
   el.querySelector('input').checked = i >= 0;
   el.querySelector('span').textContent = i < 0 ? 'Ajouter à la file d\'attente' : 'Ajouté à la file d\'attente';
   el.querySelector('small').textContent = i < 0 ? '' : `${i + 1} sur ${d.file.length}`;
 }
-function attendre(p) {
-  const x = {id: null, patron: p.id, nom: p.nom, photo: p.photo || '', rang: 0, infos: false};
-  d.file.push(x);
-  if (!d.fiches[p.id]) d.fiches[p.id] = p;
-  envoyer(async () => { x.id = await R.ajouterFile(p.id); }, () => { d.file = d.file.filter(k => k !== x); }, 'Ajouté à la file d\'attente');
+function attendre(P) {
+  const L = P.map(p => ({id: null, patron: p.id, nom: p.nom, photo: p.photo || '', rang: 0, infos: false}));
+  d.file.push(...L);
+  P.forEach(p => { if (!d.fiches[p.id]) d.fiches[p.id] = p; });
+  envoyer(() => chacun(L, async x => { x.id = await R.ajouterFile(x.patron); }, 'ajouté'), () => { d.file = d.file.filter(k => !L.includes(k) || k.id); },
+    L.length > 1 ? `${combien(L.length)} ajoutés à la file d'attente` : 'Ajouté à la file d\'attente');
 }
 async function plusAttendre(p) {
   const {revenir} = ouverte, L = d.file.filter(x => x.patron === p.id);
@@ -278,7 +328,7 @@ function basculerFavori(p, trace) {
     await classer(y, voulues, mots);
   }, () => { if (y.favori) y.cats = surRavelry.get(y); else d.favoris = d.favoris.filter(k => k !== y); }, 'Ajouté à tes favoris',
     /* Depuis une photo, le message propose de le ranger tout de suite. Dans la fiche, la ligne « Catégorie » est déjà sous le cœur. */
-    trace.closest('.vite') && !y.cats.length ? {nom: 'Choisir une catégorie', faire: () => { if (leFavori(p.id)) choisirCats(p.id, fermerFeuille); }} : null);
+    trace.closest('.vite') && !y.cats.length ? {nom: 'Choisir une catégorie', faire: () => { if (leFavori(p.id)) choisirCats([p.id], {revenir: fermerFeuille}); }} : null);
   const vu = trace.isConnected ? trace : [...document.querySelectorAll(`.vite[data-coeur="${p.id}"] .trace`)].find(x => x.offsetParent);   // la liste vient d'être redessinée
   if (vu) M.anime(vu, [{transform: 'scale(.8)'}, {transform: 'scale(1.15)', offset: .5}, {transform: 'none'}], 300);
 }
@@ -299,30 +349,32 @@ async function classer(x, voulues, mots = x.mots) {
     }
   } finally { surRavelry.set(x, [...la]); }
 }
-/* Une ou plusieurs catégories, comme sur Ravelry. Une nouvelle n'est créée là-bas qu'avec « Enregistrer ». */
-function choisirCats(id, revenir, coches = new Set(leFavori(id).cats), neuves = []) {
+/* Une ou plusieurs catégories, comme sur Ravelry, pour un patron (`revenir` : sa fiche) ou pour ceux qu'on a choisis (`fini`).
+ * etats : {catégorie: 1 tous y sont, .5 une partie, 0 aucun}. Une nouvelle n'est créée là-bas qu'avec le bouton rouge. */
+function choisirCats(ids, {revenir, fini}, etats, neuves = []) {
+  const P = ids.map(leFavori).filter(Boolean);
+  if (!etats) etats = new Map(d.cats.map(c => { const n = P.filter(x => x.cats.includes(c.id)).length; return [c.id, !n ? 0 : n === P.length ? 1 : .5]; }));
   const L = [...d.cats.filter(c => !c.flou), ...neuves];
-  feuille(`<button class="lretour" id="cRetour">‹ Retour</button><h2>Catégories</h2>${L.length ? C.choix(L.map(c => C.ligneCase(`value="${esc(c.id)}"`, c.nom, C.texteCarte(c.nom), coches.has(c.id)))) : ''}
-    <button id="cNeuve" class="link">Nouvelle catégorie</button><div class="btns pvoir"><button id="cOk" class="big primary">Enregistrer</button></div>`);
-  document.querySelectorAll('#dlgBody .choix input').forEach(b => { b.onchange = () => { coches[b.checked ? 'add' : 'delete'](b.value); }; });
-  $('cRetour').onclick = revenir;
+  feuille(`${revenir ? '<button class="lretour" id="cRetour">‹ Retour</button><h2>Catégories</h2>' : `<h2>Ranger ${combien(P.length)}</h2>`}${L.length ? C.choix(L.map(c => C.ligneCase(`value="${esc(c.id)}"`, c.nom, C.texteCarte(c.nom), etats.get(c.id) === 1))) : ''}
+    <button id="cNeuve" class="link">Nouvelle catégorie</button><div class="btns pvoir"><button id="cOk" class="big primary">${revenir ? 'Enregistrer' : 'Ranger'}</button></div>`);
+  document.querySelectorAll('#dlgBody .choix input').forEach(b => { b.indeterminate = etats.get(b.value) === .5; b.onchange = () => { etats.set(b.value, b.checked ? 1 : 0); }; });
+  if (revenir) $('cRetour').onclick = revenir;
   $('cNeuve').onclick = async () => {
     const r = await C.ask({title: 'Nouvelle catégorie', fields: [{label: 'Nom de la catégorie', placeholder: 'Ex. Cadeaux'}], buttons: [{label: 'Ajouter', value: true, cls: 'primary'}, C.cancelBtn]}), nom = r && r[0].trim();
-    if (nom) { const k = nom.toLowerCase(); if (!L.some(c => c.id === k)) neuves.push({id: k, nom, neuve: true}); coches.add(k); }
-    choisirCats(id, revenir, coches, neuves);
+    if (nom) { const k = nom.toLowerCase(); if (!L.some(c => c.id === k)) neuves.push({id: k, nom, neuve: true}); etats.set(k, 1); }
+    choisirCats(ids, {revenir, fini}, etats, neuves);
   };
-  $('cOk').onclick = () => { ranger(id, coches, neuves); revenir(); };
+  $('cOk').onclick = () => { if (fini) { fermerFeuille(); fini(); } ranger(ids, etats, neuves, fini && `${combien(P.length)} ${mot(P.length, 'rangé')}`); if (revenir) revenir(); };
 }
-function ranger(id, coches, neuves) {
-  const x = leFavori(id); if (!x) return;
-  const avant = x.cats;
-  neuves.forEach(c => { if (coches.has(c.id) && !d.cats.some(k => k.id === c.id)) d.cats.push(c); });
-  const voulues = d.cats.filter(c => c.flou ? avant.includes(c.id) : coches.has(c.id)), apres = voulues.map(c => c.id);
-  if (avant.length === apres.length && apres.every(k => avant.includes(k))) return;
-  if (!surRavelry.has(x)) surRavelry.set(x, avant);
-  x.cats = apres;
-  envoyer(async () => { if (!x.favori) return; await classer(x, voulues); x.cats = voulues.map(c => c.id); },
-    () => { x.cats = surRavelry.get(x); d.cats = d.cats.filter(c => !c.neuve); }, voulues.length > 1 ? 'Catégories enregistrées' : 'Catégorie enregistrée');
+/* Une catégorie absente de `etats`, ou à .5, ne change pas. */
+function ranger(ids, etats, neuves, dire) {
+  neuves.forEach(c => { if (etats.get(c.id) === 1 && !d.cats.some(k => k.id === c.id)) d.cats.push(c); });
+  const L = ids.map(leFavori).filter(Boolean).map(x => ({x, voulues: d.cats.filter(c => { const e = c.flou ? .5 : etats.get(c.id); return e === 1 || (e !== 0 && x.cats.includes(c.id)); })}))
+    .filter(({x, voulues}) => x.cats.length !== voulues.length || !voulues.every(c => x.cats.includes(c.id)));
+  if (!L.length) return;
+  L.forEach(({x, voulues}) => { if (!surRavelry.has(x)) surRavelry.set(x, x.cats); x.cats = voulues.map(c => c.id); });
+  envoyer(() => chacun(L, async ({x, voulues}) => { if (!x.favori) return; await classer(x, voulues); x.cats = voulues.map(c => c.id); }, 'rangé'),
+    () => { L.forEach(({x}) => { x.cats = surRavelry.get(x); }); d.cats = d.cats.filter(c => !c.neuve); }, dire || (L[0].voulues.length > 1 ? 'Catégories enregistrées' : 'Catégorie enregistrée'));
 }
 
 /* ---------- La page « Mes catégories » ---------- */
@@ -391,17 +443,23 @@ const ficheFile = x => d.fiches[x.patron] || null;
 function dessinerApercu() {
   C.poser($('fApercu'), d.file.slice(0, 4).map(x => `<span class="lphoto cliche">${photo(x.photo || (ficheFile(x) || {}).photo)}</span>`).join(''));
 }
-$('fMoment').onclick = () => page('file');
+$('fMoment').onclick = () => { if (!lot) page('file'); };
 function afficherFile() {
   relire();
+  $('fileAide').hidden = !d || d.file.length < 2;
   if (!d || !d.file.length) { $('fileListe').innerHTML = '<li class="lvide">Aucun patron dans la file d\'attente.</li>'; return; }
   C.poser($('fileListe'), d.file.map((x, i) => {
     const p = ficheFile(x), l = p && laineDe(p), ok = p && faisable(p), ep = p && epaisseurDe(p);
     const dire = ok ? 'Stash : ' + l.nom : !p || !p.min || !ep ? (p && p.de) || '' : l ? `Il manque ${long(p.min - l.metres)} de laine` : `Laine ${ep} à prévoir`;
-    return `<li><button class="pcard${p ? ' ouvre' : ''}" data-id="${p ? p.id : ''}"${p ? '' : ' disabled'}><b class="numero">${i + 1}</b>${C.vignette(x.photo || (p && p.photo) ? photo(x.photo || p.photo) : C.PELOTE)}<span class="ct"><strong>${esc(x.nom)}</strong>${dire ? `<span${ok ? ' class="stash"' : ''}>${esc(dire)}</span>` : ''}</span></button></li>`;
+    return `<li><button class="pcard${p ? ' ouvre' : ''}" data-id="${p ? p.id : ''}"${p ? '' : ' aria-disabled="true"'}><b class="numero">${i + 1}</b>${C.vignette(x.photo || (p && p.photo) ? photo(x.photo || p.photo) : C.PELOTE)}<span class="ct"><strong>${esc(x.nom)}</strong>${dire ? `<span${ok ? ' class="stash"' : ''}>${esc(dire)}</span>` : ''}</span></button></li>`;
   }).join(''));
 }
 $('fileListe').onclick = e => { const b = e.target.closest('[data-id]'); if (b && b.dataset.id) ouvrir(+b.dataset.id); };
+/* Le même geste que pour les catégories, mais Ravelry a un ordre pour la file : il est changé là-bas aussi. */
+C.reordonner($('fileListe'), (de, a) => {
+  const avant = [...d.file], [x] = d.file.splice(de, 1); d.file.splice(a, 0, x);
+  envoyer(() => R.deplacerFile(x.id, a + 1), () => { const rang = k => { const i = avant.indexOf(k); return i < 0 ? avant.length : i; }; d.file.sort((k, l) => rang(k) - rang(l)); }, 'Ordre enregistré');
+});
 
 /* ---------- La feuille des filtres ----------
  * Comme dans « Que tricoter ? » : une ligne par critère, puis ses choix. Ici tout est déjà sur le téléphone, le nombre suit aussitôt. */
@@ -443,7 +501,7 @@ async function afficher(force) {
   if (!R.connecte()) return dessiner();
   if (force || !d || d.arelire || Date.now() - d.t > FRAIS || Object.keys(d.fiches).length === 0) { const l = actualiser(); dessiner(); if (force) await l; } else dessiner();
 }
-function oublier() { d = null; retires.clear(); laisses.clear(); cat = ''; recherche.fermer(); try { localStorage.removeItem(CLE); } catch (e) {} }
+function oublier() { d = null; retires.clear(); laisses.clear(); cat = ''; lot = null; recherche.fermer(); try { localStorage.removeItem(CLE); } catch (e) {} }
 /* La page de la file, ouverte depuis l'onglet ou au rechargement (la laine du stash n'est alors pas encore lue). */
 function pageFile() { afficherFile(); if (!laines.length) lireStash().then(afficherFile); }
 /* La page des catégories, ouverte depuis l'onglet ou au rechargement. */
