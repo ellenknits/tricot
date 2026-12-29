@@ -65,7 +65,7 @@
   --vignette:light-dark(#ffe6d2,#7a4630);--reflet:light-dark(#fffaf6,#a8674c);
 
   /* Tissus (images/) : ils restent clairs la nuit, le lien et le bord des photos posés dessus aussi */
-  --lien-tissu:#a81f3a;--halo-tissu:rgba(255,248,238,.8);--bord-photo:#fff5e8;
+  --lien-tissu:#9c1a34;--bord-photo:#fff5e8;
 
   /* Scotch : pêche, comme les étiquettes */
   --scotch-couleur:rgba(255,208,171,.95);
@@ -85,7 +85,8 @@
   --dessin-aplat-3:light-dark(#ffdcc2,#b07a58);                      /* aiguilles, crayon, marqueur */
   --dessin-aplat-4:light-dark(#ffab7a,#c97443);                      /* carnet, motif, grands dessins du bandeau */
   --dessin-accent:light-dark(#cc3048,#ff9a80);
-  --dessin-blanc:#ffffff;--dessin-oeil:#5a1a2b;
+  --dessin-blanc:#ffffff;
+  --dessin-contour:#5a1a2b;--dessin-rouge:#cc3048;--dessin-bleu:#7fb0e8;--dessin-lilas:#c5abf6;--dessin-creme:#fff6ea;--dessin-orange:#ff9a5c;   /* mini-dessins des étiquettes et oie : les mêmes jour et nuit */
   --dessin-page:light-dark(#ffffff,#5a3c33);
   --dessin-bande:light-dark(#ffffff,#5a3c33);
   --dessin-reflet:light-dark(#cbe3fa,#3f5a86);

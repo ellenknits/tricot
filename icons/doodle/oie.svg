@@ -1,6 +1,0 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="10 0 360 360" fill="none" stroke-linecap="round" stroke-linejoin="round">
-<path d="M154 290V350H176M206 290V350H228" stroke="var(--dessin-aplat-4,#ffab7a)" stroke-width="13"/>
-<path d="M284 40L338 62 282 74z" fill="var(--dessin-aplat-4,#ffab7a)" stroke="var(--dessin-aplat-4,#ffab7a)" stroke-width="8"/>
-<path d="M30 214C70 224 104 214 140 206 178 198 206 192 216 160 226 126 206 96 214 58 222 24 256 14 278 30 298 46 290 72 280 94 266 126 284 172 286 208 288 264 238 298 172 298 98 298 48 270 30 214z" fill="var(--dessin-blanc,#ffffff)" stroke="var(--dessin-trait,#5a1a2b)" stroke-width="7"/>
-<circle cx="254" cy="54" r="7" fill="var(--dessin-oeil,#5a1a2b)"/>
-</svg>

@@ -47,8 +47,7 @@ window.Apparence = (() => {
   <svg viewBox="0 0 200 84" fill="none" stroke-linecap="round" stroke-linejoin="round">
     <path class="fil" pathLength="100" d="M8 73c9-7 17-7 26 0s17 7 26 0 17-7 26 0 17 7 26 0 14 1 22 2"/>
     <g class="roule"><g class="tourne">
-      <circle class="fond" cx="136.500" cy="50" r="27"/><circle class="tour" cx="134" cy="48" r="27"/>
-      <path class="tour" d="M110.500 35c17 3 32 17 37 36.500M121 24.500c17 4 30.500 18 35.500 38M134.500 21c12 4 21.500 14.500 25.500 29.500M107.500 51c9.500 2 19.500 11 23 24"/>
+      <circle class="fond" cx="134" cy="48" r="27"/><path class="brins" transform="translate(98.600 12.600) scale(2.213)" d="M7.500 14C12 9.300 17.300 7.300 22.700 7.700M8 20.700C12.700 15.300 18.700 12.700 25.300 13.300M12 25.300C16 20.700 20 19 25 19"/>
     </g></g>
   </svg>
   <p>Carnet de tricot</p>
@@ -65,12 +64,12 @@ window.Apparence = (() => {
 
 <main id="list-view" class="coin rouge">
   <section id="moment" class="box moment trombone" aria-label="En ce moment" hidden>
-    <div class="mh"><h2><i class="ico yarn" aria-hidden="true"></i>En ce moment</h2><button class="link">Reprendre</button></div>
+    <div class="mh"><h2><i class="ico mini-pelote" aria-hidden="true"></i>En ce moment</h2><button class="link">Reprendre</button></div>
     <div id="momentProjet" class="ligne"></div>
   </section>
 
   <section id="bilan" class="box bilan" aria-label="Mes stats de tricot" hidden>
-    <div class="mh"><h2><i class="ico aiguilles" aria-hidden="true"></i>Mes stats</h2><button id="tricotVoir" class="link">Voir les stats</button></div>
+    <div class="mh"><h2><i class="ico mini-bouton" aria-hidden="true"></i>Mes stats</h2><button id="tricotVoir" class="link">Voir les stats</button></div>
     <div id="tricotStats"></div>
   </section>
 
@@ -91,7 +90,7 @@ window.Apparence = (() => {
 
 <main id="favoris-view" hidden>
   <section id="fMoment" class="box moment vichy bleu" aria-label="File d'attente" hidden>
-    <div class="mh"><h2><i class="ico aiguilles" aria-hidden="true"></i>File d'attente</h2><button class="link">Voir tout</button></div>
+    <div class="mh"><h2><i class="ico mini-moufle" aria-hidden="true"></i>File d'attente</h2><button class="link">Voir tout</button></div>
     <div id="fApercu" class="apercu"></div>
   </section>
   <section id="fPartie" class="partie" aria-labelledby="fTitre" hidden>
@@ -110,7 +109,7 @@ window.Apparence = (() => {
 <main id="decouvrir-view" hidden>
   <div id="dHaut">
     <section id="dLaines" class="box moment vichy lilas" aria-label="Avec mes laines" hidden>
-      <div class="mh"><h2><i class="ico yarn" aria-hidden="true"></i>Avec mes laines</h2><button class="link">Voir tout</button></div>
+      <div class="mh"><h2><i class="ico mini-brin" aria-hidden="true"></i>Avec mes laines</h2><button class="link">Voir tout</button></div>
       <div id="dApercu" class="apercu"></div>
     </section>
   </div>
@@ -137,7 +136,7 @@ window.Apparence = (() => {
 
 <main id="laines-view" class="coin bleu" hidden>
   <section class="box bilan" aria-label="Mon stash">
-    <div class="mh"><h2><i class="ico yarn" aria-hidden="true"></i>Mon stash</h2><button id="stashVoir" class="link">Voir les stats</button></div>
+    <div class="mh"><h2><i class="ico mini-pelotes" aria-hidden="true"></i>Mon stash</h2><button id="stashVoir" class="link">Voir les stats</button></div>
     <p id="stashVide" class="hint" hidden>Ajoute tes pelotes pour savoir ce que tu as, et combien ça pèse.</p>
     <div id="stashStats" hidden></div>
   </section>
@@ -219,13 +218,13 @@ window.Apparence = (() => {
 
   <button id="decouper" class="addcard" hidden><span class="plusrond" aria-hidden="true">+</span><span class="ct"><strong>Ajouter une section</strong><span>Rangs, répétition, mesure…</span></span></button>
   <section id="sections" class="box sections" aria-label="Sections" hidden>
-    <div class="mh"><h2><i class="ico marqueur" aria-hidden="true"></i>Sections</h2><span id="secTotal" class="total"></span></div>
+    <div class="mh"><h2><i class="ico mini-tricot" aria-hidden="true"></i>Sections</h2><span id="secTotal" class="total"></span></div>
     <ul id="secListe"></ul>
     <button id="secAjouter" class="ajouter">+ Ajouter une section</button>
   </section>
 
   <section class="box timer" aria-label="Temps passé">
-    <div class="mh"><h2><i class="ico tasse" aria-hidden="true"></i>Temps passé</h2><button id="timeOpen" class="link">Gérer le temps</button></div>
+    <div class="mh"><h2><i class="ico mini-tasse" aria-hidden="true"></i>Temps passé</h2><button id="timeOpen" class="link">Gérer le temps</button></div>
     <span id="time" class="clock">0:00:00</span>
     <button id="timeBtn" class="go"><span>Démarrer</span></button>
   </section>
