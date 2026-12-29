@@ -4,8 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Carnet de tricot</title>
-<meta name="theme-color" content="#dfd3f9" media="(prefers-color-scheme: light)">
-<meta name="theme-color" content="#3d2b5e" media="(prefers-color-scheme: dark)">
+<meta name="theme-color" content="#f8ead6" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#241815" media="(prefers-color-scheme: dark)">
 <script>
 /* Clair, sombre ou automatique (Profil, Apparence). Ici, avant le CSS, pour ne jamais ouvrir dans la mauvaise couleur.
    La classe « nuit » sur <html> choisit les dessins ; color-scheme choisit les couleurs (light-dark, couleurs.css). */
@@ -58,14 +58,13 @@ window.Apparence = (() => {
   <div class="wrap">
     <button id="back" class="hdrbtn" aria-label="Retour aux projets" hidden>‹</button>
     <div class="ttl"><h1 id="title">Carnet de tricot</h1><i class="ico soul" aria-hidden="true"></i><p id="sub"></p></div>
-    <i class="ico dessin" aria-hidden="true"></i>
     <button id="versProfil" class="versprofil" aria-label="Mon profil"><i class="ico profil" aria-hidden="true"></i></button>
     <button id="menu" class="hdrbtn" aria-label="Options" hidden>•••</button>
   </div>
 </header>
 
-<main id="list-view">
-  <section id="moment" class="box moment" aria-label="En ce moment" hidden>
+<main id="list-view" class="coin rouge">
+  <section id="moment" class="box moment trombone" aria-label="En ce moment" hidden>
     <div class="mh"><h2><i class="ico yarn" aria-hidden="true"></i>En ce moment</h2><button class="link">Reprendre</button></div>
     <div id="momentProjet" class="ligne"></div>
   </section>
@@ -82,15 +81,16 @@ window.Apparence = (() => {
   <ul id="projects" class="pile"></ul>
   <p id="pVide" class="lvide" hidden></p>
   </section>
-  <div id="empty" class="empty" hidden><i class="ico aiguilles" aria-hidden="true"></i><h2>Ton premier projet t'attend</h2><p>Crée un projet pour compter tes rangs, chronométrer ton temps et noter tes avancées.</p></div>
+  <div id="empty" class="empty premier" hidden><div class="feuillet trombone"><h2>Ton premier projet t'attend</h2><p>Crée un projet pour compter tes rangs, chronométrer ton temps et noter tes avancées.</p></div></div>
   <section id="newBox" class="newbox" aria-label="Nouveau projet">
     <button id="new" class="addcard"><span class="plusrond" aria-hidden="true">+</span><span class="ct"><strong>Nouveau projet</strong></span></button>
     <button id="ravImport" class="addcard rav" hidden><span class="plusrond" aria-hidden="true"><i class="ico yarn"></i></span><span class="ct"><strong>Importer de Ravelry</strong></span></button>
   </section>
+  <i class="oie" aria-hidden="true"></i>
 </main>
 
 <main id="favoris-view" hidden>
-  <section id="fMoment" class="box moment" aria-label="File d'attente" hidden>
+  <section id="fMoment" class="box moment vichy bleu" aria-label="File d'attente" hidden>
     <div class="mh"><h2><i class="ico aiguilles" aria-hidden="true"></i>File d'attente</h2><button class="link">Voir tout</button></div>
     <div id="fApercu" class="apercu"></div>
   </section>
@@ -109,7 +109,7 @@ window.Apparence = (() => {
 
 <main id="decouvrir-view" hidden>
   <div id="dHaut">
-    <section id="dLaines" class="box moment" aria-label="Avec mes laines" hidden>
+    <section id="dLaines" class="box moment vichy lilas" aria-label="Avec mes laines" hidden>
       <div class="mh"><h2><i class="ico yarn" aria-hidden="true"></i>Avec mes laines</h2><button class="link">Voir tout</button></div>
       <div id="dApercu" class="apercu"></div>
     </section>
@@ -135,7 +135,7 @@ window.Apparence = (() => {
   <button id="catNeuve" class="addcard"><span class="plusrond" aria-hidden="true">+</span><span class="ct"><strong>Nouvelle catégorie</strong></span></button>
 </main>
 
-<main id="laines-view" hidden>
+<main id="laines-view" class="coin bleu" hidden>
   <section class="box bilan" aria-label="Mon stash">
     <div class="mh"><h2><i class="ico yarn" aria-hidden="true"></i>Mon stash</h2><button id="stashVoir" class="link">Voir les stats</button></div>
     <p id="stashVide" class="hint" hidden>Ajoute tes pelotes pour savoir ce que tu as, et combien ça pèse.</p>

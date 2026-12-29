@@ -340,7 +340,7 @@ function garderPhotos(vieux, neuf) {
 }
 
 /* ---------- Cartes ---------- */
-const PELOTE = '<i class="ico yarn def" aria-hidden="true"></i>';
+const PELOTE = '<i class="carre def" aria-hidden="true"></i>';
 const icone = n => `<i class="ico ${n} def" aria-hidden="true"></i>`;
 const vignette = (html, attrs = '') => `<span class="thumb" ${attrs}>${html}</span>`;
 const texteCarte = (titre, texte) => `<span class="ct"><strong>${esc(titre)}</strong>${texte ? `<span>${esc(texte)}</span>` : ''}</span>`;
