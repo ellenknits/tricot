@@ -1,5 +1,5 @@
 /*
- * L'onglet Patrons : la file d'attente et les favoris de Ravelry, par catégorie. Depuis la fiche d'un patron, on l'ajoute aux favoris ou à la file, on le retire, on change ses catégories.
+ * L'onglet Patrons : la file d'attente et les favoris de Ravelry, par catégorie. Un appui long déplace un patron dans la file. Depuis la fiche d'un patron, on l'ajoute aux favoris ou à la file, on le retire, on change ses catégories.
  * app.js crée l'écran avec window.creerFavoris(outils) ; le réseau passe par ravelry.js ; la fiche d'un patron est celle de patrons.js.
  *
  * Tout est recopié sur le téléphone (localStorage « tricot-favoris ») pour s'ouvrir tout de suite et sans réseau :
@@ -394,14 +394,20 @@ function dessinerApercu() {
 $('fMoment').onclick = () => page('file');
 function afficherFile() {
   relire();
+  $('fileAide').hidden = !d || d.file.length < 2;
   if (!d || !d.file.length) { $('fileListe').innerHTML = '<li class="lvide">Aucun patron dans la file d\'attente.</li>'; return; }
   C.poser($('fileListe'), d.file.map((x, i) => {
     const p = ficheFile(x), l = p && laineDe(p), ok = p && faisable(p), ep = p && epaisseurDe(p);
     const dire = ok ? 'Stash : ' + l.nom : !p || !p.min || !ep ? (p && p.de) || '' : l ? `Il manque ${long(p.min - l.metres)} de laine` : `Laine ${ep} à prévoir`;
-    return `<li><button class="pcard${p ? ' ouvre' : ''}" data-id="${p ? p.id : ''}"${p ? '' : ' disabled'}><b class="numero">${i + 1}</b>${C.vignette(x.photo || (p && p.photo) ? photo(x.photo || p.photo) : C.PELOTE)}<span class="ct"><strong>${esc(x.nom)}</strong>${dire ? `<span${ok ? ' class="stash"' : ''}>${esc(dire)}</span>` : ''}</span></button></li>`;
+    return `<li><button class="pcard${p ? ' ouvre' : ''}" data-id="${p ? p.id : ''}"${p ? '' : ' aria-disabled="true"'}><b class="numero">${i + 1}</b>${C.vignette(x.photo || (p && p.photo) ? photo(x.photo || p.photo) : C.PELOTE)}<span class="ct"><strong>${esc(x.nom)}</strong>${dire ? `<span${ok ? ' class="stash"' : ''}>${esc(dire)}</span>` : ''}</span></button></li>`;
   }).join(''));
 }
 $('fileListe').onclick = e => { const b = e.target.closest('[data-id]'); if (b && b.dataset.id) ouvrir(+b.dataset.id); };
+/* Le même geste que pour les catégories, mais Ravelry a un ordre pour la file : il est changé là-bas aussi. */
+C.reordonner($('fileListe'), (de, a) => {
+  const avant = [...d.file], [x] = d.file.splice(de, 1); d.file.splice(a, 0, x);
+  envoyer(() => R.deplacerFile(x.id, a + 1), () => { const rang = k => { const i = avant.indexOf(k); return i < 0 ? avant.length : i; }; d.file.sort((k, l) => rang(k) - rang(l)); }, 'Ordre enregistré');
+});
 
 /* ---------- La feuille des filtres ----------
  * Comme dans « Que tricoter ? » : une ligne par critère, puis ses choix. Ici tout est déjà sur le téléphone, le nombre suit aussitôt. */

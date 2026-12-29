@@ -555,6 +555,18 @@ window.Ravelry = {
     }
     throw erreur('Ravelry a refusé ce changement', 'refus');
   },
+  /* Déplace un patron dans la file (rang : 1 pour le premier). Sa place est lue avant et après : on ne croit pas la réponse sur parole. */
+  async deplacerFile(place, rang) {
+    if (!/^\d+$/.test(String(place))) throw erreur('Place inconnue', 'refus');
+    const u = `/people/${encodeURIComponent(lire().user)}/queue/${place}`, ou = async () => { const r = await appel(u + '.json'); return +(r.queued_project || r).position_in_queue || 0; };
+    const avant = await ou();
+    if (avant === rang) return;
+    for (const c of [new URLSearchParams({insert_at: rang}), {insert_at: rang}]) {
+      const r = await appel(u + '/reposition.json', true, c).catch(refusEcriture), apres = await ou();
+      if (apres ? apres !== avant : r) return;
+    }
+    throw erreur('Ravelry a refusé ce changement', 'refus');
+  },
   async retirerFile(place) {
     if (!/^\d+$/.test(String(place))) throw erreur('Place inconnue', 'refus');
     await appel(`/people/${encodeURIComponent(lire().user)}/queue/${place}.json`, true, null, 'DELETE').catch(e => { if (e.statut !== 404) throw e; });
