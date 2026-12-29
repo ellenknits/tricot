@@ -95,6 +95,7 @@ main{position:relative;max-width:720px;margin:0 auto;padding:16px 16px calc(88px
 /* Le titre d'une partie et son lien, à droite */
 .ptete{display:flex;justify-content:space-between;align-items:flex-start;gap:10px}
 .ptete .link{margin:-9px 0}
+.ptete .big{flex:none;width:auto;min-height:var(--touche);margin:-5px 0}
 .hint{color:var(--encre-douce);margin-top:8px;font-size:13px}
 /* Rien à montrer : une phrase, ou un dessin et une phrase */
 .attend{display:block;background:var(--vignette)}   /* un bloc à la place de ce qui arrive ; un reflet le traverse (mouvement.css) */
@@ -267,17 +268,11 @@ main{position:relative;max-width:720px;margin:0 auto;padding:16px 16px calc(88px
 /* ---------- Recherche, filtres, rangement ---------- */
 /* iOS floute ce qui est juste sous l'heure, et les boutons n'y répondaient plus au doigt (iPhone de Camille, 28/12) : la barre part du haut de l'écran, comme le bandeau d'une page, et ses
    boutons s'arrêtent 24 px sous l'heure. La marge négative rattrape cette hauteur ; tant que la barre n'est pas collée, elle laisse passer les touchers. */
-:is(.outils,.ranger.collant){--haut:calc(var(--safe-t) + 24px);position:sticky;top:0;z-index:5;display:flex;gap:10px;margin:calc(10px - var(--haut)) -16px 0;padding:var(--haut) 16px 8px}
-:is(.outils,.ranger.collant):not(.colle){pointer-events:none}
-:is(.outils,.ranger.collant)>*{pointer-events:auto}
-/* Collée en haut pendant le défilement (composants.js) : elle cache ce qui passe dessous. `.ranger.collant` : la même barre, avec un rangement. */
-:is(.outils,.collant).colle{background:var(--degrade) no-repeat 0 0/100% 320px var(--bandeau);border-bottom:var(--filet)}
-.page .outils.colle{background-position:0 calc(-60px - var(--safe-t))}
-:not(.page)>.outils:first-child{margin-top:calc(-1*var(--haut))}
-.page .outils{top:calc(var(--safe-t) + 60px);z-index:3;margin-top:0;padding-top:10px}   /* le bandeau d'une page reste en haut : la recherche se cale dessous */
-.outils input{flex:1;font:inherit;min-height:var(--bouton);padding:0 12px;border:var(--bord);border-radius:var(--r);background:var(--carte);color:var(--encre);-webkit-appearance:none;appearance:none}
-.outils button{min-height:var(--bouton);padding:0 16px;font-weight:700;border:var(--bord);border-radius:var(--r);box-shadow:var(--ombre);background:var(--agir);color:var(--sur-vif)}
-.outils input[hidden]+button{flex:1}
+.ranger.collant{--haut:calc(var(--safe-t) + 24px);position:sticky;top:0;z-index:5;gap:8px;margin:calc(12px - var(--haut)) -16px 6px;padding:var(--haut) 16px 8px;border-bottom:var(--filet);border-color:transparent}
+.ranger.collant:not(.colle){pointer-events:none}
+.ranger.collant>*{pointer-events:auto}
+/* Collée en haut pendant le défilement (composants.js) : elle cache ce qui passe dessous. */
+.collant.colle{background:var(--degrade) no-repeat 0 0/100% 320px var(--bandeau);border-color:var(--ligne)}
 .filtres{display:flex;gap:8px;overflow-x:auto;margin:4px -16px 0;padding:4px 16px 10px;scrollbar-width:none}
 .filtres::-webkit-scrollbar{display:none}
 .filtres button{flex:none;position:relative;display:flex;align-items:center;gap:7px;min-height:36px;padding:0 10px;border:var(--bord);border-radius:var(--r);background:var(--carte);font-size:14px;font-weight:600}
@@ -293,17 +288,42 @@ main{position:relative;max-width:720px;margin:0 auto;padding:16px 16px calc(88px
 /* Safari encadre une liste même touchée au doigt : le contour ne sert qu'au clavier (voir composants.js). */
 .ranger select.au-doigt{outline:0}
 
-/* « Filtres », la loupe, puis le rangement à droite */
-.pbarre .big{flex:none;width:auto;min-height:var(--touche);padding:0 14px}
-.pbarre .loupe{width:var(--touche);padding:0}
-.ranger.pbarre{gap:8px}
-.pbarre label{margin-left:auto}
-/* Recherche ouverte (brancherRecherche) : le champ prend la place de ce qui « cède », au-dessus de la liste */
-.recherche{display:none;align-items:center;gap:8px}
-.recherche input{flex:1;min-width:0;min-height:var(--touche);margin:0;padding:0 12px;border:var(--bord);border-radius:var(--r);background:var(--carte);color:var(--encre);font:inherit;-webkit-appearance:none;appearance:none}
+/* La barre : la loupe, puis les filtres rapides, ou « Filtres » et le rangement à droite. Tous à la hauteur d'un filtre ; la zone à toucher déborde. */
+.ranger .big{position:relative;flex:none;width:auto;min-height:36px;padding:0 12px;font-size:14px}
+.ranger .big::after{content:"";position:absolute;inset:-5px 0}
+.pbarre .loupe{width:36px;padding:0}
+:is(.loupe,.recherche) .trace{width:18px;height:18px}
+.ranger label{margin-left:auto}
+.pbarre+.ranger{margin:-2px 0 6px}
+.pbarre label{margin-block:-4px}
+.pbarre .filtres{flex:1;margin:-4px -16px -4px 0;padding:4px 16px 4px 0}
+/* Recherche ouverte (brancherRecherche) : la loupe s'étire en champ, à la place de ce qui la suit. `.bouge` : pendant le mouvement, elle le pousse. */
+.recherche{display:none;position:relative;flex:1;align-items:center;height:36px;border:var(--bord);border-radius:var(--r);background:var(--carte);color:var(--encre);overflow:hidden}
+.recherche .trace{flex:none;margin-left:7.75px}
+.recherche input{flex:1;min-width:0;align-self:stretch;margin:0;padding:0 0 0 9px;border:0;background:none;color:inherit;font:inherit;-webkit-appearance:none;appearance:none}
+.recherche input::-webkit-search-cancel-button{display:none}
+.recherche input:focus{outline:0}
+.recherche:has(input:focus){border-color:var(--agir)}
+.recherche button{flex:none;align-self:stretch;width:var(--touche);padding:0;font-size:22px;line-height:1}
 .cherche .recherche{display:flex}
-.cherche :is(.cede,.loupe){display:none}
-.cherche .partie{margin-top:0;padding-top:0;border-top:0}
+.cherche .pbarre>:not(.filtrer,.recherche,.cadre,.voile){display:none}
+.bouge .pbarre>.loupe{display:none}
+.bouge .recherche{display:flex;border-color:transparent;background:none}
+.bouge:not(.cherche) .recherche{position:absolute;left:16px;bottom:8px}
+.bouge .pbarre>:is(.filtres,label){display:flex;pointer-events:none}
+.bouge.cherche .pbarre>.filtres{position:absolute;left:60px;right:16px;bottom:8px}
+.bouge.cherche .pbarre>label{position:absolute;right:16px;bottom:8px}
+.bouge:not(.cherche) .pbarre>:is(.filtres,.filtrer:nth-last-child(2)){margin-left:44px}
+.cadre,.cadre i,.voile,.fondpage{position:absolute;display:block;pointer-events:none}
+.cadre i{top:0;bottom:0;width:8px;border:var(--bord);background:var(--carte)}
+.cadre i:first-child{left:0;border-right:0;border-radius:var(--r) 0 0 var(--r)}
+.cadre i:nth-child(2){left:8px;right:8px;width:auto;border-inline:0;transform-origin:0 0}
+.cadre i:last-child{right:0;border-left:0;border-radius:0 var(--r) var(--r) 0}
+.glisse .pbarre.colle{background:none;border-color:transparent}
+.voile{inset:0;background:var(--degrade) no-repeat 0 0/100% 320px var(--bandeau);border-bottom:var(--filet)}
+#guide-view .voile{background-position:0 calc(-60px - var(--safe-t))}
+.fondpage{position:fixed;top:0;left:0;right:0;background:var(--degrade) no-repeat,var(--fond)}
+.relais{position:fixed;top:calc(var(--safe-t) + 30px);left:16px;width:120px;height:30px;padding:0;border:0;opacity:0;font-size:16px;pointer-events:none}
 
 /* ---------- Onglets dans une page ---------- */
 .tabs{display:flex;gap:4px;margin:14px 0 12px;padding:3px;border:var(--bord);border-radius:var(--r);background:var(--carte)}
