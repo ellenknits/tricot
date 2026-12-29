@@ -46,11 +46,11 @@
   --ici-onglet:#ffe98f;      /* Notes / Photos */
 
   /* Une couleur par sujet */
-  --motif:#fdbbab;
+  --motif:#fbc7ba;
   --temps:#bfdcf8;
   --temps-bouton:#bfdcf8;
   --laine:#bfdcf8;
-  --ravelry:light-dark(#fdbbab,#7a4630);
+  --ravelry:light-dark(#fbc7ba,#7a4630);
   --ravelry-texte:light-dark(#5a1a2b,#fdf1ea);
   --avatar:light-dark(#bfdcf8,#3f5a86);
   --serie:light-dark(#ffe98f,#472f2a);          /* jours d'affilée */
@@ -68,7 +68,7 @@
   --lien-tissu:#9c1a34;--bord-photo:#fff5e8;
 
   /* Scotch : corail doux, comme les étiquettes */
-  --scotch-couleur:rgba(251,177,163,.95);
+  --scotch-couleur:rgba(250,188,175,.95);
   --scotch-bord:rgba(90,26,43,.12);
 
   /* Familles de couleurs des laines (laines.js) : la vraie couleur de la pelote, pas celle de l'application */
