@@ -268,11 +268,11 @@ main{position:relative;max-width:720px;margin:0 auto;padding:16px 16px calc(88px
 /* ---------- Recherche, filtres, rangement ---------- */
 /* iOS floute ce qui est juste sous l'heure, et les boutons n'y répondaient plus au doigt (iPhone de Camille, 28/12) : la barre part du haut de l'écran, comme le bandeau d'une page, et ses
    boutons s'arrêtent 24 px sous l'heure. La marge négative rattrape cette hauteur ; tant que la barre n'est pas collée, elle laisse passer les touchers. */
-.ranger.collant{--haut:calc(var(--safe-t) + 24px);position:sticky;top:0;z-index:5;gap:8px;margin:calc(12px - var(--haut)) -16px 6px;padding:var(--haut) 16px 8px}
+.ranger.collant{--haut:calc(var(--safe-t) + 24px);position:sticky;top:0;z-index:5;gap:8px;margin:calc(12px - var(--haut)) -16px 6px;padding:var(--haut) 16px 8px;border-bottom:var(--filet);border-color:transparent}
 .ranger.collant:not(.colle){pointer-events:none}
 .ranger.collant>*{pointer-events:auto}
 /* Collée en haut pendant le défilement (composants.js) : elle cache ce qui passe dessous. */
-.collant.colle{background:var(--degrade) no-repeat 0 0/100% 320px var(--bandeau);border-bottom:var(--filet)}
+.collant.colle{background:var(--degrade) no-repeat 0 0/100% 320px var(--bandeau);border-color:var(--ligne)}
 .filtres{display:flex;gap:8px;overflow-x:auto;margin:4px -16px 0;padding:4px 16px 10px;scrollbar-width:none}
 .filtres::-webkit-scrollbar{display:none}
 .filtres button{flex:none;position:relative;display:flex;align-items:center;gap:7px;min-height:36px;padding:0 10px;border:var(--bord);border-radius:var(--r);background:var(--carte);font-size:14px;font-weight:600}
@@ -306,10 +306,23 @@ main{position:relative;max-width:720px;margin:0 auto;padding:16px 16px calc(88px
 .recherche:has(input:focus){border-color:var(--agir)}
 .recherche button{flex:none;align-self:stretch;width:var(--touche);padding:0;font-size:22px;line-height:1}
 .cherche .recherche{display:flex}
-.cherche .pbarre>:not(.filtrer,.recherche){display:none}
-.bouge .recherche{flex:none}
-.bouge .pbarre>:not(.loupe,.recherche){display:flex;pointer-events:none;white-space:nowrap}
-.bouge .pbarre>label{overflow:hidden}
+.cherche .pbarre>:not(.filtrer,.recherche,.cadre,.voile){display:none}
+.bouge .pbarre>.loupe{display:none}
+.bouge .recherche{display:flex;border-color:transparent;background:none}
+.bouge:not(.cherche) .recherche{position:absolute;left:16px;bottom:8px}
+.bouge .pbarre>:is(.filtres,label){display:flex;pointer-events:none}
+.bouge.cherche .pbarre>.filtres{position:absolute;left:60px;right:16px;bottom:8px}
+.bouge.cherche .pbarre>label{position:absolute;right:16px;bottom:8px}
+.bouge:not(.cherche) .pbarre>:is(.filtres,.filtrer:nth-last-child(2)){margin-left:44px}
+.cadre,.cadre i,.voile,.fondpage{position:absolute;display:block;pointer-events:none}
+.cadre i{top:0;bottom:0;width:8px;border:var(--bord);background:var(--carte)}
+.cadre i:first-child{left:0;border-right:0;border-radius:var(--r) 0 0 var(--r)}
+.cadre i:nth-child(2){left:8px;right:8px;width:auto;border-inline:0;transform-origin:0 0}
+.cadre i:last-child{right:0;border-left:0;border-radius:0 var(--r) var(--r) 0}
+.glisse .pbarre.colle{background:none;border-color:transparent}
+.voile{inset:0;background:var(--degrade) no-repeat 0 0/100% 320px var(--bandeau);border-bottom:var(--filet)}
+#guide-view .voile{background-position:0 calc(-60px - var(--safe-t))}
+.fondpage{position:fixed;top:0;left:0;right:0;background:var(--degrade) no-repeat,var(--fond)}
 .relais{position:fixed;top:calc(var(--safe-t) + 30px);left:16px;width:120px;height:30px;padding:0;border:0;opacity:0;font-size:16px;pointer-events:none}
 
 /* ---------- Onglets dans une page ---------- */

@@ -384,18 +384,10 @@ function debutListe(vue, barre) {
   tenir(vue, y); window.scrollTo(0, y);
 }
 const tenir = (vue, y) => { vue.style.minHeight = y + window.innerHeight - vue.offsetTop + 'px'; };
-/* Un seul mouvement : la page défile pour de vrai jusqu'à `y` pendant que `suit(0 à 1)` dessine le reste. Tout avance ensemble, le dégradé et la barre collée compris. */
-function defilerVers(y, suit, fini) {
-  const de = window.scrollY, d = y - de, duree = M.calme() ? 0 : Math.min(460, 300 + Math.abs(d) * .3), t0 = performance.now();
-  let id = 0;
-  const pas = t => {
-    const x = duree ? Math.min(1, Math.max(0, (t - t0) / duree)) : 1, k = x < .5 ? 4 * x ** 3 : 1 - (2 - 2 * x) ** 3 / 2;   // part et arrive doucement
-    suit(k); if (d) window.scrollTo(0, de + d * k);
-    if (x < 1) id = requestAnimationFrame(pas); else fini();
-  };
-  if (duree) id = requestAnimationFrame(pas); else pas(t0);
-  return () => cancelAnimationFrame(id);
-}
+/* Le mouvement de la loupe. La page est tout de suite à sa place finale, et seuls des déplacements et des fondus la dessinent en route :
+ * le téléphone les calcule à part, ils restent fluides même pendant que le clavier s'ouvre. Rien d'autre (largeur, défilement image par image) ici. */
+const ALLER = {duration: 480, easing: 'cubic-bezier(.32,.72,0,1)', fill: 'both'};   // la courbe des feuilles et du clavier de l'iPhone
+const place = (cls, avant) => { const e = document.createElement('i'); e.className = cls; e.setAttribute('aria-hidden', 'true'); avant.before(e); return e; };
 /* La recherche dans une longue liste. La loupe s'ouvre en champ, dans la barre même : rien d'autre ne disparaît ni ne change de place.
  * Le clavier prend le bas de l'écran : si la barre est trop basse, la page glisse juste assez pour l'amener en haut, et revient à la fermeture.
  * `vue` : l'écran, avec une barre .pbarre ; `p` : préfixe des identifiants. `change(fini)` : le texte a changé ; fini : la touche « Rechercher », ou la fermeture.
@@ -407,20 +399,50 @@ function brancherRecherche(vue, p, {nom, ex}, change) {
   barre.insertAdjacentHTML('afterbegin', loupe);
   $(p + 'Loupe').insertAdjacentHTML('afterend', `<div class="recherche">${trace('loupe')}<input id="${p}Cherche" type="search" placeholder="${esc(ex)}" aria-label="${esc(nom)}" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="search"><button id="${p}Annuler" aria-label="Fermer la recherche">×</button></div>`);
   const champ = $(p + 'Cherche'), boite = champ.parentElement, croix = $(p + 'Annuler');
-  let depart = null, arreter = null;   // depart : d'où la page a glissé, pour y revenir
+  let depart = null, arreter = null, gauche = 0;   // depart : d'où la page a glissé, pour y revenir ; gauche : où en étaient les filtres rapides
   const ouverte = () => vue.classList.contains('cherche'), texte = () => champ.value.trim();
-  /* La loupe s'étire et pousse ce qui la suit (classe « bouge »), ou l'inverse. `sens` : 1 ouvre, -1 ferme. */
+  const rapides = barre.querySelector('.filtres');
+  /* Ouvre (sens 1) ou ferme (sens -1), la page finissant à la hauteur `y`. `fini` : une fois tout en place. */
   function etirer(sens, y, fini) {
     if (arreter) arreter();
-    vue.classList.add('cherche'); vue.classList.remove('bouge');
-    const plein = boite.offsetWidth, petit = barre.clientHeight && boite.offsetHeight, suite = [...barre.children].filter(e => e !== boite && !e.matches('.loupe,.filtrer'));
-    vue.classList.add('bouge');
-    arreter = defilerVers(y, k => {
-      const o = sens > 0 ? k : 1 - k;
-      boite.style.width = petit + (plein - petit) * o + 'px';
-      suite.forEach(e => { e.style.opacity = Math.max(0, 1 - o * 1.6); }); croix.style.opacity = Math.max(0, o * 2.5 - 1.5);
-    }, finir);
-    function finir() { arreter = null; vue.classList.remove('bouge'); boite.style.width = ''; suite.forEach(e => { e.style.opacity = ''; }); fini(); }
+    const filtrer = barre.querySelector('.filtrer'), x = () => filtrer ? filtrer.getBoundingClientRect().left : 0, x0 = x(), de = window.scrollY, avant = boite.offsetWidth;
+    if (sens > 0 && rapides) gauche = rapides.scrollLeft;
+    vue.classList.toggle('cherche', sens > 0);
+    if (sens < 0) vue.style.minHeight = '';
+    window.scrollTo(0, y);
+    if (sens < 0 && rapides) rapides.scrollLeft = gauche;
+    const d = window.scrollY - de, dx = x0 - x(), L = [], extras = [];
+    const joue = (e, prop, de, a, opts) => { if (!M.calme() && e.animate) L.push(e.animate({[prop]: [de, a]}, {...ALLER, ...opts})); };
+    vue.classList.add('bouge'); vue.classList.toggle('glisse', !!d);   // la loupe, le champ et la suite sont là tous les trois
+    if (rapides) rapides.scrollLeft = gauche;
+    /* La page */
+    if (d) {
+      const fond = place('fondpage', document.body.firstElementChild), voile = place('voile', barre.firstElementChild);
+      fond.style.height = window.innerHeight + Math.max(de, y) + 'px'; extras.push(fond, voile);
+      joue(fond, 'transform', `translateY(${-de}px)`, `translateY(${-window.scrollY}px)`);
+      for (const e of [$('top'), vue]) joue(e, 'transform', `translateY(${d}px)`, 'translateY(0)');
+      if (sens > 0) joue(voile, 'opacity', 0, 1, {duration: 240, delay: 160}); else joue(voile, 'opacity', 1, 0, {duration: 200});
+    }
+    /* Le cadre du champ, en trois morceaux : le bord gauche ne bouge pas, le milieu s'allonge, le bord droit s'éloigne. */
+    const long = sens > 0 ? boite.offsetWidth : avant, petit = boite.offsetHeight, cadre = place('cadre', boite), B = 8, sensDe = (p, g) => sens > 0 ? [p, g] : [g, p];
+    extras.push(cadre); boite.style.width = long + 'px';
+    Object.assign(cadre.style, {left: boite.offsetLeft + 'px', top: boite.offsetTop + 'px', width: long + 'px', height: petit + 'px'});
+    cadre.innerHTML = '<i></i><i></i><i></i>';
+    joue(cadre.children[1], 'transform', ...sensDe(`scaleX(${(petit - 2 * B) / (long - 2 * B)})`, 'scaleX(1)'));
+    joue(cadre.children[2], 'transform', ...sensDe(`translateX(${petit - long}px)`, 'translateX(0)'));
+    /* Le texte arrive quand il y a la place, la suite s'écarte en pâlissant. */
+    for (const e of [champ, croix]) if (sens > 0) joue(e, 'opacity', 0, 1, {duration: 220, delay: 140}); else joue(e, 'opacity', 1, 0, {duration: 90});
+    if (filtrer) joue(filtrer, 'transform', `translateX(${dx}px)`, 'translateX(0)');
+    for (const e of barre.querySelectorAll(':scope>.filtres,:scope>label')) {
+      if (e === rapides) joue(e, 'transform', ...sensDe('translateX(0)', 'translateX(56px)'));
+      if (sens > 0) joue(e, 'opacity', 1, 0, {duration: 180}); else joue(e, 'opacity', 0, 1, {duration: 260, delay: 120});
+    }
+    const ranger = () => { arreter = null; vue.classList.remove('bouge', 'glisse'); L.forEach(a => a.cancel()); extras.forEach(e => e.remove()); boite.style.width = ''; if (rapides && sens < 0) rapides.scrollLeft = gauche; coller(); };
+    let la = true;
+    arreter = () => { la = false; ranger(); };
+    const fin = () => { if (la) { la = false; ranger(); fini(); } };
+    if (!L.length) return fin();
+    Promise.all(L.map(a => a.finished)).then(fin, () => {}); setTimeout(fin, ALLER.duration + 300);   // l'écran peut s'éteindre en route
   }
   function ouvrir() {
     const y = naturel(barre), haut = $(p + 'Loupe').getBoundingClientRect().top, loin = window.scrollY < y && haut > window.innerHeight * .3;
@@ -431,18 +453,19 @@ function brancherRecherche(vue, p, {nom, ex}, change) {
     const relais = loin ? Object.assign(document.createElement('input'), {type: 'search', className: 'relais', enterKeyHint: 'search', autocomplete: 'off'}) : null;
     if (relais) { relais.setAttribute('aria-hidden', 'true'); relais.setAttribute('autocorrect', 'off'); relais.setAttribute('autocapitalize', 'off'); document.body.append(relais); relais.focus({preventScroll: true}); }
     etirer(1, loin ? y : window.scrollY, () => {
-      if (relais) { const v = relais.value; champ.value = v; champ.focus({preventScroll: true}); relais.remove(); if (v) change(); }
+      if (relais) { const v = relais.value; if (v) champ.value = v; champ.focus({preventScroll: true}); sansRelais(); if (v) change(); }
     });
     if (!relais) champ.focus({preventScroll: true});
   }
+  const sansRelais = () => document.querySelectorAll('.relais').forEach(e => e.remove());
   function fermer() {
-    if (arreter) { arreter(); arreter = null; document.querySelectorAll('.relais').forEach(e => e.remove()); }
-    champ.value = ''; vue.classList.remove('cherche', 'bouge'); vue.style.minHeight = ''; boite.style.width = ''; [...barre.children].forEach(e => { e.style.opacity = ''; });
+    if (arreter) arreter();
+    sansRelais(); champ.value = ''; vue.classList.remove('cherche'); vue.style.minHeight = '';
   }
   function annuler() {
     const avait = texte(), d = depart, y = naturel(barre), encoreLa = d && Math.abs(window.scrollY - d.a) < 60; depart = null;
-    champ.blur(); champ.value = ''; if (avait) change(true);
-    etirer(-1, encoreLa ? d.de : avait ? Math.min(window.scrollY, y) : window.scrollY, fermer);
+    sansRelais(); champ.blur(); champ.value = ''; if (avait) change(true);
+    etirer(-1, encoreLa ? d.de : avait ? Math.min(window.scrollY, y) : window.scrollY, () => {});
   }
   $(p + 'Loupe').onclick = ouvrir;
   $(p + 'Annuler').onclick = annuler;
