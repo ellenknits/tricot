@@ -45,7 +45,8 @@ const parts = (t, cle) => {
   t.forEach(l => { const k = cle(l); if (!o.has(k)) o.set(k, []); o.get(k).push(l); });
   return [...o].map(([nom, liste]) => ({nom, liste, g: total(liste)})).sort((a, b) => b.g - a.g || b.liste.length - a.liste.length);
 };
-const pelote = c => `<svg viewBox="0 0 32 32" fill="none" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 4.6c6.4-.3 11.5 4.6 11.3 11.1-.2 6.2-5.2 10.9-11.4 10.8C9.6 26.4 4.7 21.5 4.8 15.3 5 9.4 9.9 4.9 16 4.6" style="fill:${c}" transform="translate(1.8 1.6)"/><g style="stroke:var(--pelote-trait)" stroke-width="1.7"><path d="M16 4.6c6.4-.3 11.5 4.6 11.3 11.1-.2 6.2-5.2 10.9-11.4 10.8C9.6 26.4 4.7 21.5 4.8 15.3 5 9.4 9.9 4.9 16 4.6z"/><path d="M7.2 10.4c4.6 1.8 9.4 7 11.4 15.6"/><path d="M12 5.4c4 3.2 7.4 9 8.4 14.6"/><path d="M5.4 18.4c5-1.6 12.4-1.4 20.6 1.8"/><path d="M16.4 26.4c2.8 2.4 7 2.6 11 .4"/></g></svg>`;
+/* Le dessin d'une laine sans photo : une pelote fermée, de sa couleur. Les brins sont crème, ou foncés sur une laine claire. */
+const pelote = c => `<svg viewBox="0 0 32 32" fill="none" stroke-linecap="round" aria-hidden="true"><circle cx="16" cy="16" r="13" style="fill:${c};stroke:var(--pelote-trait)" stroke-width="2.5"/><path d="M7.500 14C12 9.300 17.300 7.300 22.700 7.700M8 20.700C12.700 15.300 18.700 12.700 25.300 13.300M12 25.300C16 20.700 20 19 25 19" style="stroke:var(${/blanc|beige|jaune|sans/.test(c) ? '--dessin-contour' : '--dessin-creme'})" stroke-width="2.2"/></svg>`;
 
 /* ---------- Photos : une photo du téléphone passe avant celle de Ravelry ---------- */
 const urls = new Map();   // id de laine -> adresse blob:
@@ -128,7 +129,7 @@ function stock() {
   const v = laines.filter(l => (!filtre || mots.length || fam(l) === filtre) && mots.every(x => simple([l.marque, l.nom, l.couleur, fam(l)].join(' ')).includes(x)));
   const groupes = tri === 'famille' ? parts(v, fam) : tri === 'marque' ? parts(v, l => l.marque || 'Sans marque')
     : [{nom: '', liste: v.sort(tri === 'poids' ? (a, b) => taille(b) - taille(a) : (a, b) => b.cree - a.cree)}];
-  C.poser($('stock'), !laines.length ? '' : !v.length ? '<p class="lvide">Aucune laine ne correspond.</p>' : groupes.map(g =>
+  C.poser($('stock'), !laines.length ? '' : !v.length ? '<p class="lvide rien">Aucune laine ne correspond.</p>' : groupes.map(g =>
     (g.nom ? `<h2 class="lgroupe">${esc(g.nom)}<small>${s(g.liste.length, 'laine')} · ${U.total(g.liste)}</small></h2>` : '') +
     `<ul class="lgrille">${g.liste.map(l => `<li><button data-id="${esc(l.id)}"><span class="lphoto" style="--teinte:${uni(l.famille)}">${dessin(l)}${surRavelry(l, c) ? C.pastille() : ''}</span><strong>${esc(l.nom)}</strong><span class="li">${esc(l.couleur || l.marque || '')}</span><span class="li">${quantite(l)}</span>${window.Mouvement.marque}</button></li>`).join('')}</ul>`).join(''));
 }

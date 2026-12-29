@@ -2,7 +2,15 @@
 
 /* ---------- Projets ---------- */
 .newbox{display:grid;gap:12px;margin-top:12px}
-#empty:not([hidden])+.newbox{margin-top:22px}
+/* Aucun projet : une feuille sur un grand tissu, et une oie posée sur la barre du bas */
+.premier{position:relative;display:block;height:330px;padding:0}
+.premier::before{content:"";position:absolute;inset:-10px -11px -14px;background:url(images/damier-coeurs.webp) 0 0/100% 100% no-repeat}
+:where(.nuit) .premier::before{filter:brightness(.9)}
+.feuillet{position:absolute;top:44px;left:38px;right:36px;height:206px;padding:30px 18px 0;display:grid;gap:10px;align-content:start;justify-items:center;border:var(--bord);border-radius:3px;background:var(--carte);transform:rotate(-1.2deg)}
+.feuillet.trombone::after{right:36px}
+#list-view:has(.premier:not([hidden])){display:flex;flex-direction:column;min-height:calc(100dvh - var(--safe-t) - 131px);padding-bottom:calc(57px + max(8px,var(--safe-b) - 14px))}
+#list-view:has(.premier:not([hidden]))::before,.premier[hidden]~.oie{display:none}
+.oie{flex:none;width:86px;height:86px;margin:auto 0 0 -6px;background:var(--d-oie-echarpe) center bottom/contain no-repeat}
 .live{position:absolute;top:4px;right:4px;width:12px;height:12px;border-radius:50%;background:var(--agir);border:var(--fin) solid var(--sur-clair)}
 
 /* ---------- Un projet : le compteur, seul grand élément de l'application ---------- */
@@ -229,6 +237,7 @@ pre.journal{white-space:pre-wrap;overflow-wrap:anywhere;font:14px/1.5 ui-monospa
 
 
 /* ---------- Outils ---------- */
+#outilsListe .pcard::before{display:none}   /* le carré de tissu se suffit, sans scotch */
 .conv{display:grid;grid-template-columns:1fr auto 1fr;gap:10px;align-items:end}
 .conv>span{font:600 22px/60px var(--titre)}
 .sheet .conv input[type=text]{margin:4px 0 0;min-height:60px;font:600 28px/1 var(--titre);font-variant-numeric:lining-nums;text-align:center}
@@ -259,7 +268,6 @@ pre.journal{white-space:pre-wrap;overflow-wrap:anywhere;font:14px/1.5 ui-monospa
 /* ---------- Découvrir ---------- */
 /* Rien au-dessus de la liste : pas de couture */
 #dHaut:has(#dLaines[hidden])+.partie{margin-top:0;padding-top:0;border-top:0}
-#dLaines .mh h2{--sujet:var(--laine)}
 /* Le cœur, dans la photo en bas à droite : une zone à toucher plus grande que le rond.
    La photo fait 4 sur 5 : son bas est à 125 % de la largeur, et une marge en % se compte sur la largeur. */
 .ppatrons li{position:relative}

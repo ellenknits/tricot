@@ -1,5 +1,6 @@
-const V = 'tricot-v124';
+const V = 'tricot-v127';
 const FILES = ['./', 'index.html', 'couleurs.css', 'dessins.css', 'composants.css', 'ecrans.css', 'app.js', 'store.js', 'ravelry.js', 'unites.js', 'epaisseurs.js', 'laine-projet.js', 'laines.js', 'patrons.js', 'favoris.js', 'gouts.js', 'decouvrir.js', 'details-projet.js', 'lien.js', 'outils.js', 'techniques.js', 'composants.js', 'mouvement.js', 'mouvement.css', 'manifest.webmanifest', 'apple-touch-icon.png', 'icon-192.png', 'icon-512.png',
+  'images/coin-coeurs.webp', 'images/coin-pelotes.webp', 'images/damier-coeurs.webp', 'images/outil-epaisseurs.webp', 'images/outil-regle.webp', 'images/outil-substituer.webp', 'images/outil-techniques.webp', 'images/papier-jour.webp', 'images/papier-nuit.webp', 'images/tissu-pelote.webp', 'images/trombone-nuit.webp', 'images/trombone.webp', 'images/vichy-bleu.webp', 'images/tartan-lilas.webp',
   'fonts/fraunces.woff2', 'fonts/fraunces-italique.woff2', 'fonts/spacegrotesk.woff2'];
 const IMG = 'tricot-images';   // photos Ravelry (autre site) : gardées pour le hors ligne
 self.addEventListener('install', e => { e.waitUntil(caches.open(V).then(c => c.addAll(FILES.map(f => new Request(f, {cache: 'reload'})))).then(() => self.skipWaiting())); });
@@ -18,6 +19,8 @@ self.addEventListener('fetch', e => {
   }
   // Les réponses de Ravelry passent sans nous : une réponse lente serait remplacée par la page du carnet au bout de quatre secondes.
   if (url.origin !== location.origin) return;
+  // Papier et tissus : ceux de cette version sont déjà là. Les redemander au réseau à chaque écran les ferait clignoter.
+  if (url.pathname.includes('/images/')) return e.respondWith(caches.match(e.request).then(r => r || fetch(e.request)));
   // Réseau d'abord (pour recevoir les mises à jour), cache si hors ligne
   // `no-cache` : GitHub laisse Safari réutiliser un fichier pendant dix minutes, et l'ancien se mêlerait aux nouveaux.
   const net = Promise.race([fetch(e.request.url, {cache: 'no-cache'}), new Promise((_, rej) => setTimeout(rej, 4000))]);

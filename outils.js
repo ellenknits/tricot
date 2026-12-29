@@ -1,7 +1,7 @@
 /*
  * Onglet Outils : un menu de petits outils pour tricoter. app.js crée l'écran avec window.creerOutils(outils).
  * Pour ajouter un outil : une entrée de plus dans OUTILS, avec `ouvrir` (une fonction qui ouvre sa feuille, ou sa page avec ouvrirPage) ou `lien` (un site).
- * `teinte` : la couleur du carré, 'peche' ou 'bleu', une sur deux. Le scotch prend la même (composants.css).
+ * `carre` : son dessin sur un carré de tissu, images/outil-….webp (classe `.carre`, composants.css).
  */
 'use strict';
 window.creerOutils = ({guide, epaisseurs}) => {
@@ -34,12 +34,12 @@ function convertisseur() {
 }
 
 const OUTILS = [
-  {nom: 'Convertir une mesure', teinte: 'peche', texte: 'Inches et centimètres', ico: 'metre', ouvrir: convertisseur},
-  {nom: 'Liste des techniques', teinte: 'bleu', texte: 'Abréviations anglaises et françaises', ico: 'aiguilles', ouvrir: guide},
-  {nom: 'Épaisseurs de laine', teinte: 'peche', texte: 'Noms des laines et aiguilles conseillées', ico: 'brin', ouvrir: epaisseurs},
-  {nom: 'Substituer une laine', teinte: 'bleu', texte: 'Trouver une laine équivalente', ico: 'yarn', lien: 'https://yarnsub.com/'},
+  {nom: 'Convertir une mesure', texte: 'Inches et centimètres', carre: 'regle', ouvrir: convertisseur},
+  {nom: 'Liste des techniques', texte: 'Abréviations anglaises et françaises', carre: 'techniques', ouvrir: guide},
+  {nom: 'Épaisseurs de laine', texte: 'Noms des laines et aiguilles conseillées', carre: 'epaisseurs', ouvrir: epaisseurs},
+  {nom: 'Substituer une laine', texte: 'Trouver une laine équivalente', carre: 'substituer', lien: 'https://yarnsub.com/'},
 ];
-$('outilsListe').innerHTML = OUTILS.map((o, i) => `<li>${C.carte({titre: o.nom, texte: o.texte, lien: o.lien, vignette: C.vignette(C.icone(o.ico), `data-teinte="${o.teinte}"`), attrs: `data-outil="${i}"`})}</li>`).join('');
+$('outilsListe').innerHTML = OUTILS.map((o, i) => `<li>${C.carte({titre: o.nom, texte: o.texte, lien: o.lien, vignette: C.vignette(`<i class="carre ${o.carre}" aria-hidden="true"></i>`), attrs: `data-outil="${i}"`})}</li>`).join('');
 $('outilsListe').onclick = e => {
   const b = e.target.closest('[data-outil]'); if (!b) return;
   const o = OUTILS[b.dataset.outil];

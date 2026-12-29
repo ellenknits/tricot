@@ -34,7 +34,7 @@ Lien : https://ellenknits.github.io/tricot/
 ## Design system
 
 - `couleurs.css` : toutes les couleurs, nommées par leur rôle, en clair et en sombre. Aucune couleur ailleurs. Le choix clair, sombre ou automatique (Profil) est appliqué au début de `index.html` : écrire `:where(.nuit)`, jamais `prefers-color-scheme`.
-  Le scotch d’un carré de couleur prend la couleur de ce carré, en plus soutenu (`--scotch-vignette…`) : une nouvelle teinte de carré va avec son scotch.
+  Une couleur, un rôle : rouge pour agir, jaune pour l'endroit où l'on est, corail doux pour les étiquettes et le scotch, bleu et lilas pour les tissus.
   Après un changement : `node scripts/couleurs.js` les recopie dans les dessins, `index.html` et le manifeste ;
   `node scripts/couleurs.js --verif` signale un oubli.
 - Traits : une seule épaisseur de bord, `--fin`, et quelques noms (`--bord`, `--couture`, `--filet`…) en haut de `composants.css`.
@@ -53,5 +53,6 @@ Lien : https://ellenknits.github.io/tricot/
   Elle a alors l'ouverture animée, la flèche et le retour en glissant.
 - Icônes : un SVG dans `icons/doodle/`, appelé `var(--d-son-nom)` dans le style, puis `node scripts/couleurs.js` qui l'écrit dans `dessins.css`.
   Jamais `url(icons/…)` : l'image serait redemandée à chaque écran et clignoterait. Pour réafficher une liste avec des photos : `Composants.poser`.
+- Papier, tissus et trombone : des images dans `images/`, appelées seulement depuis « Papier, tissus et objets » (`composants.css`) et gardées prêtes par `html::before`. Classes `coin`, `vichy`, `trombone`, `carre`. Par petites touches : un seul tissu en haut d'un écran.
 - Pendant un chargement : `Composants.attente(6, 'Recherche des patrons')` pose des cartes de patrons vides, traversées d'un reflet. Pour une autre forme, la classe `attend` sur le bloc qui attend. Jamais de phrase « … en cours ».
 - Tout nouveau fichier s'ajoute à `FILES` dans `sw.js`.

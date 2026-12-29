@@ -113,7 +113,7 @@ function visibles() {
   return t === 'recent' ? v : v.sort((a, b) => a[t].localeCompare(b[t], 'fr') || a.nom.localeCompare(b.nom, 'fr'));
 }
 function message(titre, texte, bouton, action) {
-  $('fMessage').innerHTML = `<div class="empty"><i class="ico aiguilles" aria-hidden="true"></i><h2>${esc(titre)}</h2>${texte ? `<p>${esc(texte)}</p>` : ''}${bouton ? `<button class="big primary">${esc(bouton)}</button>` : ''}</div>`;
+  $('fMessage').innerHTML = `<div class="empty"><i class="ico ${bouton === 'Réessayer' ? 'oieseule' : 'aiguilles'}" aria-hidden="true"></i><h2>${esc(titre)}</h2>${texte ? `<p>${esc(texte)}</p>` : ''}${bouton ? `<button class="big primary">${esc(bouton)}</button>` : ''}</div>`;
   if (bouton) $('fMessage').querySelector('button').onclick = action;
 }
 const reessayer = () => { actualiser(); dessiner(); };

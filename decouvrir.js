@@ -156,14 +156,14 @@ function creerListe(el, p, ici, depart, retient) {
     compte.hidden = !total || !!gouts && !gouts.mots && !actifs();   // selon mes goûts, le nombre de patrons de Ravelry ne dit rien
     compte.textContent = `${nb(total)} ${mot(total, 'patron')}`;
     ul.insertAdjacentHTML('beforeend', neufs.map(carte).join(''));
-    bas.innerHTML = !fini() ? C.attente(2, 'La suite arrive') : liste.length ? '' : '<p class="lvide">Aucun patron ne correspond.</p>';
+    bas.innerHTML = !fini() ? C.attente(2, 'La suite arrive') : liste.length ? '' : '<p class="lvide rien">Aucun patron ne correspond.</p>';
     guetteur.disconnect(); if (!fini()) guetteur.observe(bas);   // encore visible : la page suivante part aussitôt
   }
   function erreur(e) {
     lue = 0;
     const [titre, texte, bouton, action] = !R.connecte() ? ['Connecte-toi à Ravelry pour voir les patrons', '', 'Se connecter à Ravelry', connecter]
       : e.code === 'reseau' ? ['Pas de connexion internet', 'Les patrons viennent de Ravelry. Réessaie quand ton téléphone sera connecté.', 'Réessayer', chercher] : ['Ravelry n\'a pas répondu', '', 'Réessayer', chercher];
-    bas.innerHTML = `<div class="empty"><i class="ico aiguilles" aria-hidden="true"></i><h2>${titre}</h2>${texte ? `<p>${texte}</p>` : ''}<button class="big primary">${bouton}</button></div>`;
+    bas.innerHTML = `<div class="empty"><i class="ico ${R.connecte() ? 'oieseule' : 'aiguilles'}" aria-hidden="true"></i><h2>${titre}</h2>${texte ? `<p>${texte}</p>` : ''}<button class="big primary">${bouton}</button></div>`;
     bas.querySelector('button').onclick = action;
   }
   /* La suite se charge un peu avant d'arriver en bas. */

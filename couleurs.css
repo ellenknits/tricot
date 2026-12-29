@@ -6,13 +6,11 @@
   color-scheme:light dark;
 
   /* Surfaces */
-  --fond:light-dark(#fdf6f1,#211514);            /* la page */
-  --bandeau:light-dark(#dfd3f9,#3d2b5e);         /* le haut de l'écran et la barre d'état de l'iPhone */
-  /* Le haut de chaque écran : du lilas fondu dans l'orange, puis dans la page, 250 px sous l'heure. */
-  --degrade:linear-gradient(180deg,light-dark(#dfd3f9,#3d2b5e) var(--safe-t),light-dark(#e5d3f5,#432a57) calc(var(--safe-t) + 48px),light-dark(#f7cfd6,#552c49) calc(var(--safe-t) + 103px),light-dark(#ffc9a3,#66382b) calc(var(--safe-t) + 153px),var(--fond) calc(var(--safe-t) + 250px));
+  --fond:light-dark(#f8ead6,#241815);            /* la page : du papier (son grain est dans --papier, composants.css) */
+  --bandeau:light-dark(#f8ead6,#241815);         /* la barre d'état de l'iPhone et ce qui reste collé en haut : le même papier, sans raccord */
   --carte:light-dark(#ffffff,#372321);           /* cartes, champs, encadrés */
   --doux:light-dark(#fbeee2,#472f2a);            /* boutons secondaires, série de jours */
-  --barre:light-dark(rgba(255,255,255,.97),rgba(33,21,20,.97));   /* barre du bas */
+  --barre:light-dark(#fffaf2,#1d1210);   /* barre du bas */
   --voile-page:#5a1a2b;                         /* ombre légère sur l'écran du dessous pendant le retour */
   --voile:light-dark(rgba(70,20,36,.5),rgba(14,5,10,.66));                     /* derrière une feuille */
   --ombre-floue:rgba(70,20,36,.28);               /* la pelote de « tirer pour rafraîchir » */
@@ -24,7 +22,7 @@
   --encre:light-dark(#5a1a2b,#fdf1ea);           /* texte */
   --encre-douce:light-dark(#74464a,#dcc3b8);     /* texte secondaire */
   --trait:light-dark(#5a1a2b,#f3e2d8);           /* bords et ombres pleines */
-  --ligne:light-dark(#efdfd2,#5a4038);           /* filets entre deux lignes */
+  --ligne:light-dark(#e6d0b8,#5a4038);           /* filets entre deux lignes */
   --sur-clair:light-dark(#5a1a2b,#4a1524);       /* texte posé sur une couleur claire, jour et nuit */
   --sur-vif:#ffffff;         /* texte posé sur la couleur d'action */
 
@@ -48,11 +46,11 @@
   --ici-onglet:#ffe98f;      /* Notes / Photos */
 
   /* Une couleur par sujet */
-  --motif:#ffd0ab;
+  --motif:#fbc7ba;
   --temps:#bfdcf8;
   --temps-bouton:#bfdcf8;
   --laine:#bfdcf8;
-  --ravelry:light-dark(#ffd0ab,#7a4630);
+  --ravelry:light-dark(#fbc7ba,#7a4630);
   --ravelry-texte:light-dark(#5a1a2b,#fdf1ea);
   --avatar:light-dark(#bfdcf8,#3f5a86);
   --serie:light-dark(#ffe98f,#472f2a);          /* jours d'affilée */
@@ -64,12 +62,13 @@
   --a-jour:#cdeccb;          /* pastille « tout est sauvegardé » */
 
   /* Projets : fond des vignettes sans photo */
-  --vignette:light-dark(#ffe6d2,#7a4630);--vignette-bleue:light-dark(#cfe4fa,#38537c);--reflet:light-dark(#fffaf6,#a8674c);
+  --vignette:light-dark(#ffe6d2,#7a4630);--reflet:light-dark(#fffaf6,#a8674c);
 
-  /* Scotch : en alternance dans la liste des projets ; sur un carré de couleur (Outils), la couleur du carré en plus soutenu */
-  --scotch-1:rgba(255,236,150,.93);
-  --scotch-2:rgba(255,208,171,.95);
-  --scotch-vignette:rgba(255,190,140,.95);--scotch-vignette-bleue:rgba(160,203,245,.95);
+  /* Tissus (images/) : ils restent clairs la nuit, le lien et le bord des photos posés dessus aussi */
+  --lien-tissu:#9c1a34;--bord-photo:#fff5e8;
+
+  /* Scotch : corail doux, comme les étiquettes */
+  --scotch-couleur:rgba(250,188,175,.95);
   --scotch-bord:rgba(90,26,43,.12);
 
   /* Familles de couleurs des laines (laines.js) : la vraie couleur de la pelote, pas celle de l'application */
@@ -87,6 +86,7 @@
   --dessin-aplat-4:light-dark(#ffab7a,#c97443);                      /* carnet, motif, grands dessins du bandeau */
   --dessin-accent:light-dark(#cc3048,#ff9a80);
   --dessin-blanc:#ffffff;
+  --dessin-contour:#5a1a2b;--dessin-rouge:#cc3048;--dessin-bleu:#7fb0e8;--dessin-lilas:#c5abf6;--dessin-creme:#fff6ea;--dessin-orange:#ff9a5c;   /* mini-dessins des étiquettes et oie : les mêmes jour et nuit */
   --dessin-page:light-dark(#ffffff,#5a3c33);
   --dessin-bande:light-dark(#ffffff,#5a3c33);
   --dessin-reflet:light-dark(#cbe3fa,#3f5a86);

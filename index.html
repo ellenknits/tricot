@@ -4,8 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Carnet de tricot</title>
-<meta name="theme-color" content="#dfd3f9" media="(prefers-color-scheme: light)">
-<meta name="theme-color" content="#3d2b5e" media="(prefers-color-scheme: dark)">
+<meta name="theme-color" content="#f8ead6" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#241815" media="(prefers-color-scheme: dark)">
 <script>
 /* Clair, sombre ou automatique (Profil, Apparence). Ici, avant le CSS, pour ne jamais ouvrir dans la mauvaise couleur.
    La classe « nuit » sur <html> choisit les dessins ; color-scheme choisit les couleurs (light-dark, couleurs.css). */
@@ -42,14 +42,14 @@ window.Apparence = (() => {
 <link rel="stylesheet" href="mouvement.css">
 </head>
 <body>
-<!-- Mini écran d'ouverture : une pelote roule et déroule son fil. Retiré par app.js dès que le carnet est prêt (6 s au pire). -->
+<!-- Mini écran d'ouverture : l'oie à écharpe regarde sa pelote rouler et dérouler son fil. Retiré par app.js dès que le carnet est prêt (6 s au pire). -->
 <div id="ouverture" aria-hidden="true">
-  <svg viewBox="0 0 200 84" fill="none" stroke-linecap="round" stroke-linejoin="round">
-    <path class="fil" pathLength="100" d="M8 73c9-7 17-7 26 0s17 7 26 0 17-7 26 0 17 7 26 0 14 1 22 2"/>
+  <svg viewBox="0 0 230 110" fill="none" stroke-linecap="round" stroke-linejoin="round">
+    <path class="fil" pathLength="100" d="M112 101c9-6 16-6 25 0s16 6 25 0 14 1 20 1"/>
     <g class="roule"><g class="tourne">
-      <circle class="fond" cx="136.500" cy="50" r="27"/><circle class="tour" cx="134" cy="48" r="27"/>
-      <path class="tour" d="M110.500 35c17 3 32 17 37 36.500M121 24.500c17 4 30.500 18 35.500 38M134.500 21c12 4 21.500 14.500 25.500 29.500M107.500 51c9.500 2 19.500 11 23 24"/>
+      <circle class="fond" cx="198" cy="84" r="19.500"/><path class="brins" transform="translate(172.400 58.400) scale(1.6)" d="M7.500 14C12 9.300 17.300 7.300 22.700 7.700M8 20.700C12.700 15.300 18.700 12.700 25.300 13.300M12 25.300C16 20.700 20 19 25 19"/>
     </g></g>
+    <g class="oieouvre"><g transform="translate(6 0) scale(.295)"><path d="M148 298V346H170M206 298V346H228" stroke="var(--dessin-contour,#5a1a2b)" stroke-width="30"/><path d="M148 298V346H170M206 298V346H228" stroke="var(--dessin-orange,#ff9a5c)" stroke-width="8"/><g stroke="var(--dessin-contour,#5a1a2b)" stroke-width="14"><path fill="var(--dessin-orange,#ff9a5c)" d="M288 42L346 66 284 82z"/><path fill="var(--dessin-creme,#fff6ea)" d="M34 218C72 230 104 216 140 208 178 200 204 192 212 160 220 126 202 98 210 62 218 26 254 14 278 30 300 46 294 74 284 96 270 128 290 172 288 210 286 268 238 298 172 298 100 298 50 270 34 218z"/></g><circle cx="254" cy="60" r="9" fill="var(--dessin-contour,#5a1a2b)"/><g stroke="var(--dessin-contour,#5a1a2b)" stroke-width="12"><path fill="var(--dessin-rouge,#cc3048)" d="M216 138L188 206 224 216 246 146z"/><path fill="var(--dessin-rouge,#cc3048)" d="M208 112C232 124 258 124 282 112L284 142C258 156 230 156 206 144z"/></g></g></g>
   </svg>
   <p>Carnet de tricot</p>
 </div>
@@ -58,20 +58,19 @@ window.Apparence = (() => {
   <div class="wrap">
     <button id="back" class="hdrbtn" aria-label="Retour aux projets" hidden>‹</button>
     <div class="ttl"><h1 id="title">Carnet de tricot</h1><i class="ico soul" aria-hidden="true"></i><p id="sub"></p></div>
-    <i class="ico dessin" aria-hidden="true"></i>
     <button id="versProfil" class="versprofil" aria-label="Mon profil"><i class="ico profil" aria-hidden="true"></i></button>
     <button id="menu" class="hdrbtn" aria-label="Options" hidden>•••</button>
   </div>
 </header>
 
-<main id="list-view">
-  <section id="moment" class="box moment" aria-label="En ce moment" hidden>
-    <div class="mh"><h2><i class="ico yarn" aria-hidden="true"></i>En ce moment</h2><button class="link">Reprendre</button></div>
+<main id="list-view" class="coin rouge">
+  <section id="moment" class="box moment trombone" aria-label="En ce moment" hidden>
+    <div class="mh"><h2><i class="ico mini-pelote" aria-hidden="true"></i>En ce moment</h2><button class="link">Reprendre</button></div>
     <div id="momentProjet" class="ligne"></div>
   </section>
 
   <section id="bilan" class="box bilan" aria-label="Mes stats de tricot" hidden>
-    <div class="mh"><h2><i class="ico aiguilles" aria-hidden="true"></i>Mes stats</h2><button id="tricotVoir" class="link">Voir les stats</button></div>
+    <div class="mh"><h2><i class="ico mini-bouton" aria-hidden="true"></i>Mes stats</h2><button id="tricotVoir" class="link">Voir les stats</button></div>
     <div id="tricotStats"></div>
   </section>
 
@@ -80,18 +79,19 @@ window.Apparence = (() => {
   <div class="ranger collant pbarre"><div id="pFiltres" class="filtres" role="group" aria-label="Filtrer par statut"></div></div>
   <div id="pRanger" class="ranger"><span id="pCompte" aria-live="polite"></span><label>Ranger par <select id="pTri"><option value="recent">plus récent</option><option value="nom">nom</option><option value="temps">temps passé</option></select></label></div>
   <ul id="projects" class="pile"></ul>
-  <p id="pVide" class="lvide" hidden></p>
+  <p id="pVide" class="lvide rien" hidden></p>
   </section>
-  <div id="empty" class="empty" hidden><i class="ico aiguilles" aria-hidden="true"></i><h2>Ton premier projet t'attend</h2><p>Crée un projet pour compter tes rangs, chronométrer ton temps et noter tes avancées.</p></div>
+  <div id="empty" class="empty premier" hidden><div class="feuillet trombone"><h2>Ton premier projet t'attend</h2><p>Crée un projet pour compter tes rangs, chronométrer ton temps et noter tes avancées.</p></div></div>
   <section id="newBox" class="newbox" aria-label="Nouveau projet">
     <button id="new" class="addcard"><span class="plusrond" aria-hidden="true">+</span><span class="ct"><strong>Nouveau projet</strong></span></button>
     <button id="ravImport" class="addcard rav" hidden><span class="plusrond" aria-hidden="true"><i class="ico yarn"></i></span><span class="ct"><strong>Importer de Ravelry</strong></span></button>
   </section>
+  <i class="oie" aria-hidden="true"></i>
 </main>
 
 <main id="favoris-view" hidden>
-  <section id="fMoment" class="box moment" aria-label="File d'attente" hidden>
-    <div class="mh"><h2><i class="ico aiguilles" aria-hidden="true"></i>File d'attente</h2><button class="link">Voir tout</button></div>
+  <section id="fMoment" class="box moment vichy bleu" aria-label="File d'attente" hidden>
+    <div class="mh"><h2><i class="ico mini-moufle" aria-hidden="true"></i>File d'attente</h2><button class="link">Voir tout</button></div>
     <div id="fApercu" class="apercu"></div>
   </section>
   <section id="fPartie" class="partie" aria-labelledby="fTitre" hidden>
@@ -101,7 +101,7 @@ window.Apparence = (() => {
   <div class="ranger"><button id="fFiltrer" class="big">Filtres</button><label>Ranger par <select id="fTri"><option value="recent">plus récent</option><option value="nom">nom</option><option value="de">créateur</option></select></label></div>
   <p id="fCompte" class="hint" aria-live="polite"></p>
   <ul id="fListe" class="lgrille ppatrons"></ul>
-  <p id="fRien" class="lvide" hidden></p>
+  <p id="fRien" class="lvide rien" hidden></p>
   <div id="fSuite"></div>
   </section>
   <div id="fMessage"></div>
@@ -109,8 +109,8 @@ window.Apparence = (() => {
 
 <main id="decouvrir-view" hidden>
   <div id="dHaut">
-    <section id="dLaines" class="box moment" aria-label="Avec mes laines" hidden>
-      <div class="mh"><h2><i class="ico yarn" aria-hidden="true"></i>Avec mes laines</h2><button class="link">Voir tout</button></div>
+    <section id="dLaines" class="box moment vichy lilas" aria-label="Avec mes laines" hidden>
+      <div class="mh"><h2><i class="ico mini-brin" aria-hidden="true"></i>Avec mes laines</h2><button class="link">Voir tout</button></div>
       <div id="dApercu" class="apercu"></div>
     </section>
   </div>
@@ -135,9 +135,9 @@ window.Apparence = (() => {
   <button id="catNeuve" class="addcard"><span class="plusrond" aria-hidden="true">+</span><span class="ct"><strong>Nouvelle catégorie</strong></span></button>
 </main>
 
-<main id="laines-view" hidden>
+<main id="laines-view" class="coin bleu" hidden>
   <section class="box bilan" aria-label="Mon stash">
-    <div class="mh"><h2><i class="ico yarn" aria-hidden="true"></i>Mon stash</h2><button id="stashVoir" class="link">Voir les stats</button></div>
+    <div class="mh"><h2><i class="ico mini-pelotes" aria-hidden="true"></i>Mon stash</h2><button id="stashVoir" class="link">Voir les stats</button></div>
     <p id="stashVide" class="hint" hidden>Ajoute tes pelotes pour savoir ce que tu as, et combien ça pèse.</p>
     <div id="stashStats" hidden></div>
   </section>
@@ -219,13 +219,13 @@ window.Apparence = (() => {
 
   <button id="decouper" class="addcard" hidden><span class="plusrond" aria-hidden="true">+</span><span class="ct"><strong>Ajouter une section</strong><span>Rangs, répétition, mesure…</span></span></button>
   <section id="sections" class="box sections" aria-label="Sections" hidden>
-    <div class="mh"><h2><i class="ico marqueur" aria-hidden="true"></i>Sections</h2><span id="secTotal" class="total"></span></div>
+    <div class="mh"><h2><i class="ico mini-tricot" aria-hidden="true"></i>Sections</h2><span id="secTotal" class="total"></span></div>
     <ul id="secListe"></ul>
     <button id="secAjouter" class="ajouter">+ Ajouter une section</button>
   </section>
 
   <section class="box timer" aria-label="Temps passé">
-    <div class="mh"><h2><i class="ico tasse" aria-hidden="true"></i>Temps passé</h2><button id="timeOpen" class="link">Gérer le temps</button></div>
+    <div class="mh"><h2><i class="ico mini-tasse" aria-hidden="true"></i>Temps passé</h2><button id="timeOpen" class="link">Gérer le temps</button></div>
     <span id="time" class="clock">0:00:00</span>
     <button id="timeBtn" class="go"><span>Démarrer</span></button>
   </section>
