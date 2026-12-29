@@ -288,22 +288,29 @@ main{position:relative;max-width:720px;margin:0 auto;padding:16px 16px calc(88px
 /* Safari encadre une liste même touchée au doigt : le contour ne sert qu'au clavier (voir composants.js). */
 .ranger select.au-doigt{outline:0}
 
-/* La barre : « Filtres », la loupe, puis les filtres rapides, ou le rangement à droite quand il n'y en a pas */
-.pbarre .big{flex:none;width:auto;min-height:var(--touche);padding:0 14px}
-.pbarre .loupe{width:var(--touche);padding:0}
+/* La barre : la loupe, puis les filtres rapides, ou « Filtres » et le rangement à droite. Tous à la hauteur d'un filtre ; la zone à toucher déborde. */
+.ranger .big{position:relative;flex:none;width:auto;min-height:36px;padding:0 12px;font-size:14px}
+.ranger .big::after{content:"";position:absolute;inset:-5px 0}
+.pbarre .loupe{width:36px;padding:0}
+:is(.loupe,.recherche) .trace{width:18px;height:18px}
 .ranger label{margin-left:auto}
-.pbarre+.ranger{margin:-8px 0 4px}
-.pbarre .filtres{flex:1;margin:0 -16px 0 0;padding:4px 16px 4px 2px}
-/* Recherche ouverte (brancherRecherche) : la loupe s'étire en champ, à la place de ce qui la suit */
-.recherche{display:none;flex:1;align-items:center;height:var(--touche);border:var(--bord);border-radius:var(--r);background:var(--carte);color:var(--encre)}
-.recherche .trace{flex:none;margin-left:11px}
+.pbarre+.ranger{margin:-2px 0 6px}
+.pbarre label{margin-block:-4px}
+.pbarre .filtres{flex:1;margin:-4px -16px -4px 0;padding:4px 16px 4px 0}
+/* Recherche ouverte (brancherRecherche) : la loupe s'étire en champ, à la place de ce qui la suit. `.bouge` : pendant le mouvement, elle le pousse. */
+.recherche{display:none;position:relative;flex:1;align-items:center;height:36px;border:var(--bord);border-radius:var(--r);background:var(--carte);color:var(--encre);overflow:hidden}
+.recherche .trace{flex:none;margin-left:7.75px}
 .recherche input{flex:1;min-width:0;align-self:stretch;margin:0;padding:0 0 0 9px;border:0;background:none;color:inherit;font:inherit;-webkit-appearance:none;appearance:none}
 .recherche input::-webkit-search-cancel-button{display:none}
 .recherche input:focus{outline:0}
-.recherche:has(input:focus){outline:var(--contour) solid var(--agir);outline-offset:1px}
-.recherche button{flex:none;align-self:stretch;width:var(--touche);padding:0;font-size:24px;line-height:1}
+.recherche:has(input:focus){border-color:var(--agir)}
+.recherche button{flex:none;align-self:stretch;width:var(--touche);padding:0;font-size:22px;line-height:1}
 .cherche .recherche{display:flex}
 .cherche .pbarre>:not(.filtrer,.recherche){display:none}
+.bouge .recherche{flex:none}
+.bouge .pbarre>:not(.loupe,.recherche){display:flex;pointer-events:none;white-space:nowrap}
+.bouge .pbarre>label{overflow:hidden}
+.relais{position:fixed;top:calc(var(--safe-t) + 30px);left:16px;width:120px;height:30px;padding:0;border:0;opacity:0;font-size:16px;pointer-events:none}
 
 /* ---------- Onglets dans une page ---------- */
 .tabs{display:flex;gap:4px;margin:14px 0 12px;padding:3px;border:var(--bord);border-radius:var(--r);background:var(--carte)}

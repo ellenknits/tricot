@@ -106,7 +106,7 @@ function patronsEtLaisses() {
 }
 function source() {
   const mots = plat(recherche.texte()).split(/\s+/).filter(Boolean);
-  return patronsEtLaisses().filter(p => dansCat(p, recherche.ouverte() ? '' : cat) && mots.every(x => plat(p.nom + ' ' + p.de).includes(x)));
+  return patronsEtLaisses().filter(p => dansCat(p, recherche.texte() ? '' : cat) && mots.every(x => plat(p.nom + ' ' + p.de).includes(x)));
 }
 function visibles() {
   const v = source().filter(p => passe(p, filtre)), t = $('fTri').value;

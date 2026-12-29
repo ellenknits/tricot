@@ -97,8 +97,9 @@ window.Apparence = (() => {
   <section id="fPartie" class="partie" aria-labelledby="fTitre" hidden>
   <div class="ptete"><h2 id="fTitre">Mes favoris</h2><button id="fGerer" class="link">Catégories</button></div>
   <p id="fAvis" class="hint" hidden></p>
-  <div class="ranger collant pbarre"><button id="fFiltrer" class="big filtrer">Filtres</button><div id="fCats" class="filtres" role="group" aria-label="Catégories"></div></div>
-  <div class="ranger"><span id="fCompte" aria-live="polite"></span><label>Ranger par <select id="fTri"><option value="recent">plus récent</option><option value="nom">nom</option><option value="de">créateur</option></select></label></div>
+  <div class="ranger collant pbarre"><div id="fCats" class="filtres" role="group" aria-label="Catégories"></div></div>
+  <div class="ranger"><button id="fFiltrer" class="big">Filtres</button><label>Ranger par <select id="fTri"><option value="recent">plus récent</option><option value="nom">nom</option><option value="de">créateur</option></select></label></div>
+  <p id="fCompte" class="hint" aria-live="polite"></p>
   <ul id="fListe" class="lgrille ppatrons"></ul>
   <p id="fRien" class="lvide" hidden></p>
   <div id="fSuite"></div>

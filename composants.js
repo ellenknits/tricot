@@ -384,14 +384,17 @@ function debutListe(vue, barre) {
   tenir(vue, y); window.scrollTo(0, y);
 }
 const tenir = (vue, y) => { vue.style.minHeight = y + window.innerHeight - vue.offsetTop + 'px'; };
-let enGlisse = 0;
-/* Fait glisser la page : elle est déjà à sa place (l'iPhone ouvre le clavier sans rien déplacer), seul le dessin rattrape. */
-function glisser(vue, y) {
-  const avant = window.scrollY; window.scrollTo(0, y);
-  const d = window.scrollY - avant;
-  if (!d) return;
-  coller(); enGlisse++;   // pendant le mouvement, les positions mesurées sont fausses
-  Promise.all([$('top'), vue].map(e => M.anime(e, [{transform: `translateY(${d}px)`}, {transform: 'none'}], 280))).then(() => { enGlisse--; coller(); });
+/* Un seul mouvement : la page défile pour de vrai jusqu'à `y` pendant que `suit(0 à 1)` dessine le reste. Tout avance ensemble, le dégradé et la barre collée compris. */
+function defilerVers(y, suit, fini) {
+  const de = window.scrollY, d = y - de, duree = M.calme() ? 0 : Math.min(460, 300 + Math.abs(d) * .3), t0 = performance.now();
+  let id = 0;
+  const pas = t => {
+    const x = duree ? Math.min(1, Math.max(0, (t - t0) / duree)) : 1, k = x < .5 ? 4 * x ** 3 : 1 - (2 - 2 * x) ** 3 / 2;   // part et arrive doucement
+    suit(k); if (d) window.scrollTo(0, de + d * k);
+    if (x < 1) id = requestAnimationFrame(pas); else fini();
+  };
+  if (duree) id = requestAnimationFrame(pas); else pas(t0);
+  return () => cancelAnimationFrame(id);
 }
 /* La recherche dans une longue liste. La loupe s'ouvre en champ, dans la barre même : rien d'autre ne disparaît ni ne change de place.
  * Le clavier prend le bas de l'écran : si la barre est trop basse, la page glisse juste assez pour l'amener en haut, et revient à la fermeture.
@@ -399,24 +402,47 @@ function glisser(vue, y) {
  * Une recherche regarde dans toute la liste, quel que soit le filtre rapide ; la feuille « Filtres », elle, s'applique toujours. */
 const recherches = [];
 function brancherRecherche(vue, p, {nom, ex}, change) {
-  const barre = vue.querySelector('.pbarre'), filtrer = barre.querySelector('.filtrer');
+  const barre = vue.querySelector('.pbarre');
   const loupe = `<button id="${p}Loupe" class="big loupe" aria-label="${esc(nom)}">${trace('loupe')}</button>`;
-  if (filtrer) filtrer.insertAdjacentHTML('afterend', loupe); else barre.insertAdjacentHTML('afterbegin', loupe);
-  barre.insertAdjacentHTML('beforeend', `<div class="recherche">${trace('loupe')}<input id="${p}Cherche" type="search" placeholder="${esc(ex)}" aria-label="${esc(nom)}" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="search"><button id="${p}Annuler" aria-label="Fermer la recherche">×</button></div>`);
-  const champ = $(p + 'Cherche');
-  let depart = null;   // d'où la page a glissé, pour y revenir
+  barre.insertAdjacentHTML('afterbegin', loupe);
+  $(p + 'Loupe').insertAdjacentHTML('afterend', `<div class="recherche">${trace('loupe')}<input id="${p}Cherche" type="search" placeholder="${esc(ex)}" aria-label="${esc(nom)}" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="search"><button id="${p}Annuler" aria-label="Fermer la recherche">×</button></div>`);
+  const champ = $(p + 'Cherche'), boite = champ.parentElement, croix = $(p + 'Annuler');
+  let depart = null, arreter = null;   // depart : d'où la page a glissé, pour y revenir
   const ouverte = () => vue.classList.contains('cherche'), texte = () => champ.value.trim();
-  function ouvrir() {
-    const y = naturel(barre), haut = $(p + 'Loupe').getBoundingClientRect().top;
-    vue.classList.add('cherche'); tenir(vue, y);
-    depart = null;
-    if (window.scrollY < y && haut > window.innerHeight * .3) { depart = {de: window.scrollY, a: y}; glisser(vue, y); }
-    champ.focus({preventScroll: true});   // dans le toucher, sinon l'iPhone n'ouvre pas le clavier
+  /* La loupe s'étire et pousse ce qui la suit (classe « bouge »), ou l'inverse. `sens` : 1 ouvre, -1 ferme. */
+  function etirer(sens, y, fini) {
+    if (arreter) arreter();
+    vue.classList.add('cherche'); vue.classList.remove('bouge');
+    const plein = boite.offsetWidth, petit = barre.clientHeight && boite.offsetHeight, suite = [...barre.children].filter(e => e !== boite && !e.matches('.loupe,.filtrer'));
+    vue.classList.add('bouge');
+    arreter = defilerVers(y, k => {
+      const o = sens > 0 ? k : 1 - k;
+      boite.style.width = petit + (plein - petit) * o + 'px';
+      suite.forEach(e => { e.style.opacity = Math.max(0, 1 - o * 1.6); }); croix.style.opacity = Math.max(0, o * 2.5 - 1.5);
+    }, finir);
+    function finir() { arreter = null; vue.classList.remove('bouge'); boite.style.width = ''; suite.forEach(e => { e.style.opacity = ''; }); fini(); }
   }
-  function fermer() { champ.value = ''; vue.classList.remove('cherche'); vue.style.minHeight = ''; }
+  function ouvrir() {
+    const y = naturel(barre), haut = $(p + 'Loupe').getBoundingClientRect().top, loin = window.scrollY < y && haut > window.innerHeight * .3;
+    tenir(vue, y);
+    depart = loin ? {de: window.scrollY, a: y} : null;
+    /* Le clavier s'ouvre dans le toucher, ou pas du tout. Si le champ est encore trop bas, l'iPhone déplacerait la page à sa façon :
+     * un champ invisible, en haut de l'écran, reçoit le clavier et le rend au vrai champ une fois la page arrivée. */
+    const relais = loin ? Object.assign(document.createElement('input'), {type: 'search', className: 'relais', enterKeyHint: 'search', autocomplete: 'off'}) : null;
+    if (relais) { relais.setAttribute('aria-hidden', 'true'); relais.setAttribute('autocorrect', 'off'); relais.setAttribute('autocapitalize', 'off'); document.body.append(relais); relais.focus({preventScroll: true}); }
+    etirer(1, loin ? y : window.scrollY, () => {
+      if (relais) { const v = relais.value; champ.value = v; champ.focus({preventScroll: true}); relais.remove(); if (v) change(); }
+    });
+    if (!relais) champ.focus({preventScroll: true});
+  }
+  function fermer() {
+    if (arreter) { arreter(); arreter = null; document.querySelectorAll('.relais').forEach(e => e.remove()); }
+    champ.value = ''; vue.classList.remove('cherche', 'bouge'); vue.style.minHeight = ''; boite.style.width = ''; [...barre.children].forEach(e => { e.style.opacity = ''; });
+  }
   function annuler() {
-    const avait = texte(), d = depart, encoreLa = d && Math.abs(window.scrollY - d.a) < 60; depart = null; champ.blur(); fermer(); change(true);
-    if (encoreLa) glisser(vue, d.de); else if (avait) debutListe(vue, barre);
+    const avait = texte(), d = depart, y = naturel(barre), encoreLa = d && Math.abs(window.scrollY - d.a) < 60; depart = null;
+    champ.blur(); champ.value = ''; if (avait) change(true);
+    etirer(-1, encoreLa ? d.de : avait ? Math.min(window.scrollY, y) : window.scrollY, fermer);
   }
   $(p + 'Loupe').onclick = ouvrir;
   $(p + 'Annuler').onclick = annuler;
@@ -430,7 +456,6 @@ function brancherRecherche(vue, p, {nom, ex}, change) {
 const quitterRecherches = () => recherches.forEach(r => r.quitter());
 /* La recherche ou le rangement reste en haut pendant le défilement : la barre ne prend un fond qu'une fois collée. */
 function coller() {
-  if (enGlisse) return;
   document.querySelectorAll('.collant').forEach(o => {
     if (o.offsetParent) o.classList.toggle('colle', window.scrollY > 0 && o.getBoundingClientRect().top <= parseFloat(getComputedStyle(o).top) + .5);
   });
