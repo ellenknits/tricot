@@ -34,10 +34,10 @@ function convertisseur() {
 }
 
 const OUTILS = [
-  {nom: 'Convertir une mesure', texte: 'Inches et centimètres', carre: 'regle', ouvrir: convertisseur},
-  {nom: 'Liste des techniques', texte: 'Abréviations anglaises et françaises', carre: 'techniques', ouvrir: guide},
-  {nom: 'Épaisseurs de laine', texte: 'Noms des laines et aiguilles conseillées', carre: 'epaisseurs', ouvrir: epaisseurs},
-  {nom: 'Substituer une laine', texte: 'Trouver une laine équivalente', carre: 'substituer', lien: 'https://yarnsub.com/'},
+  {nom: 'Convertir une mesure', texte: 'Inches et centimètres', carre: 'o-regle', ouvrir: convertisseur},
+  {nom: 'Liste des techniques', texte: 'Abréviations anglaises et françaises', carre: 'o-techniques', ouvrir: guide},
+  {nom: 'Épaisseurs de laine', texte: 'Noms des laines et aiguilles conseillées', carre: 'o-epaisseurs', ouvrir: epaisseurs},
+  {nom: 'Substituer une laine', texte: 'Trouver une laine équivalente', carre: 'o-substituer', lien: 'https://yarnsub.com/'},
 ];
 $('outilsListe').innerHTML = OUTILS.map((o, i) => `<li>${C.carte({titre: o.nom, texte: o.texte, lien: o.lien, vignette: C.vignette(`<i class="carre ${o.carre}" aria-hidden="true"></i>`), attrs: `data-outil="${i}"`})}</li>`).join('');
 $('outilsListe').onclick = e => {
