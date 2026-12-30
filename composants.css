@@ -51,15 +51,15 @@ button{font:inherit;color:inherit;border:0;background:none;cursor:pointer;touch-
 .tabbar .on .metre{--img:var(--d-metre)}.tabbar .on .boussole{--img:var(--d-boussole)}
 
 /* ---------- Papier, tissus et objets : des images (dossier images/), posées par petites touches ----------
-   Rouge à fleurs sur les projets, pelotes sur les laines, vichy bleu sur les patrons, tartan lilas sur Découvrir. */
+   Rayures marron à fleurs bleues sur les projets, pelotes sur les laines, vichy bleu sur les patrons, tartan lilas sur Découvrir. */
 :root{--papier:url(images/papier-jour.webp) 0 0/300px;--trombone:url(images/trombone.webp)}
 :root.nuit{--papier:url(images/papier-nuit.webp) 0 0/300px;--trombone:url(images/trombone-nuit.webp)}
 /* Toujours prêtes, même celles qu'on ne voit pas encore : une image relue à chaque écran clignoterait. */
 html::before{content:"";position:fixed;z-index:-1;top:0;left:0;width:1px;height:1px;opacity:0;pointer-events:none;
-  background:url(images/coin-fleurs.webp),url(images/coin-pelotes.webp),url(images/vichy-bleu.webp),url(images/tartan-lilas.webp),url(images/tissu-pelote.webp),url(images/outil-regle.webp),url(images/outil-techniques.webp),url(images/outil-epaisseurs.webp),url(images/outil-substituer.webp)}
+  background:url(images/coin-rayures.webp),url(images/coin-pelotes.webp),url(images/vichy-bleu.webp),url(images/tartan-lilas.webp),url(images/tissu-pelote.webp),url(images/outil-regle.webp),url(images/outil-techniques.webp),url(images/outil-epaisseurs.webp),url(images/outil-substituer.webp)}
 /* Un coin de tissu dépasse derrière la première carte de l'écran */
 .coin::before{content:"";position:absolute;top:-10px;right:0;width:225px;height:136px;background:var(--tissu) 0 0/100% 100% no-repeat;pointer-events:none}
-.coin.rouge::before{--tissu:url(images/coin-fleurs.webp)}.coin.bleu::before{--tissu:url(images/coin-pelotes.webp)}
+.coin.fleurs::before{--tissu:url(images/coin-rayures.webp)}.coin.bleu::before{--tissu:url(images/coin-pelotes.webp)}
 /* La carte est elle-même un morceau de tissu : bords crantés, coins coupés. Il reste clair la nuit : « Voir tout » y garde le rouge du jour. */
 .box.vichy{isolation:isolate;border-color:transparent;background:none}
 .vichy::before{content:"";position:absolute;z-index:-1;inset:-13px -17px -14px;background:var(--tissu) 0 0/100% 100% no-repeat;pointer-events:none}
