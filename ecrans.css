@@ -2,14 +2,15 @@
 
 /* ---------- Projets ---------- */
 .newbox{display:grid;gap:12px;margin-top:12px}
-/* Aucun projet : une feuille sur un grand tissu, et une oie posée sur la barre du bas */
+/* Aucun projet : une feuille sur un grand tissu, et une oie posée sur la barre du bas. L'oie est aussi en bas d'Outils. */
 .premier{position:relative;display:block;height:330px;padding:0}
-.premier::before{content:"";position:absolute;inset:-10px -11px -14px;background:url(images/damier-fleurs.webp) 0 0/100% 100% no-repeat}
+.premier::before{content:"";position:absolute;inset:-10px -11px -14px;background:url(images/rayures-fleurs.webp) 0 0/100% 100% no-repeat}
 :where(.nuit) .premier::before{filter:brightness(.9)}
 .feuillet{position:absolute;top:44px;left:38px;right:36px;height:206px;padding:30px 18px 0;display:grid;gap:10px;align-content:start;justify-items:center;border:var(--bord);border-radius:3px;background:var(--carte);transform:rotate(-1.2deg)}
 .feuillet.trombone::after{right:36px}
-#list-view:has(.premier:not([hidden])){display:flex;flex-direction:column;min-height:calc(100dvh - var(--safe-t) - 131px);padding-bottom:calc(57px + max(8px,var(--safe-b) - 14px))}
+:is(#list-view:has(.premier:not([hidden])),#boite-view):not([hidden]){display:flex;flex-direction:column;min-height:calc(100dvh - var(--safe-t) - var(--dessus,131px));padding-bottom:calc(57px + max(8px,var(--safe-b) - 14px))}
 #list-view:has(.premier:not([hidden]))::before,.premier[hidden]~.oie{display:none}
+#boite-view{--dessus:116px}
 .oie{flex:none;width:86px;height:86px;margin:auto 0 0 -6px;background:var(--d-oie-echarpe) center bottom/contain no-repeat}
 .live{position:absolute;top:4px;right:4px;width:12px;height:12px;border-radius:50%;background:var(--agir);border:var(--fin) solid var(--sur-clair)}
 
