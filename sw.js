@@ -1,4 +1,4 @@
-const V = 'tricot-v131';
+const V = 'tricot-v132';
 const FILES = ['./', 'index.html', 'couleurs.css', 'dessins.css', 'composants.css', 'ecrans.css', 'app.js', 'store.js', 'ravelry.js', 'unites.js', 'epaisseurs.js', 'laine-projet.js', 'laines.js', 'patrons.js', 'favoris.js', 'gouts.js', 'decouvrir.js', 'details-projet.js', 'lien.js', 'outils.js', 'techniques.js', 'composants.js', 'mouvement.js', 'mouvement.css', 'manifest.webmanifest', 'apple-touch-icon.png', 'icon-192.png', 'icon-512.png',
   'images/coin-rayures.webp', 'images/coin-pelotes.webp', 'images/rayures-fleurs.webp', 'images/outil-epaisseurs.webp', 'images/outil-regle.webp', 'images/outil-substituer.webp', 'images/outil-techniques.webp', 'images/papier-jour.webp', 'images/papier-nuit.webp', 'images/tissu-pelote.webp', 'images/trombone-nuit.webp', 'images/trombone.webp', 'images/vichy-bleu.webp', 'images/tartan-lilas.webp',
   'fonts/fraunces.woff2', 'fonts/fraunces-italique.woff2', 'fonts/spacegrotesk.woff2'];
