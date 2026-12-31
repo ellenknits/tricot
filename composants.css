@@ -51,7 +51,7 @@ button{font:inherit;color:inherit;border:0;background:none;cursor:pointer;touch-
 .tabbar .on .metre{--img:var(--d-metre)}.tabbar .on .boussole{--img:var(--d-boussole)}
 
 /* ---------- Papier, tissus et objets : des images (dossier images/), posées par petites touches ----------
-   Rayures bleues à fleurs marron sur les projets, pelotes sur les laines, vichy bleu sur les patrons, tartan lilas sur Découvrir. */
+   Rayures bleues à fleurs rouges sur les projets, pelotes sur les laines, vichy bleu sur les patrons, tartan lilas sur Découvrir. */
 :root{--papier:url(images/papier-jour.webp) 0 0/300px;--trombone:url(images/trombone.webp)}
 :root.nuit{--papier:url(images/papier-nuit.webp) 0 0/300px;--trombone:url(images/trombone-nuit.webp)}
 /* Toujours prêtes, même celles qu'on ne voit pas encore : une image relue à chaque écran clignoterait. */
