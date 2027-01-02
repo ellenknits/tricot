@@ -63,15 +63,10 @@ window.Apparence = (() => {
   </div>
 </header>
 
-<main id="list-view" class="coin fleurs">
+<main id="list-view" class="coin">
   <section id="moment" class="box moment trombone" aria-label="En ce moment" hidden>
     <div class="mh"><h2><i class="ico mini-pelote" aria-hidden="true"></i>En ce moment</h2><button class="link">Reprendre</button></div>
     <div id="momentProjet" class="ligne"></div>
-  </section>
-
-  <section id="bilan" class="box bilan" aria-label="Mes stats de tricot" hidden>
-    <div class="mh"><h2><i class="ico mini-bouton" aria-hidden="true"></i>Mes stats</h2><button id="tricotVoir" class="link">Voir les stats</button></div>
-    <div id="tricotStats"></div>
   </section>
 
   <section id="mesProjets" class="partie" aria-labelledby="mesProjetsT" hidden>
@@ -135,7 +130,7 @@ window.Apparence = (() => {
   <button id="catNeuve" class="addcard"><span class="plusrond" aria-hidden="true">+</span><span class="ct"><strong>Nouvelle catégorie</strong></span></button>
 </main>
 
-<main id="laines-view" class="coin bleu" hidden>
+<main id="laines-view" class="coin" hidden>
   <section class="box bilan" aria-label="Mon stash">
     <div class="mh"><h2><i class="ico mini-pelotes" aria-hidden="true"></i>Mon stash</h2><button id="stashVoir" class="link">Voir les stats</button></div>
     <p id="stashVide" class="hint" hidden>Ajoute tes pelotes pour savoir ce que tu as, et combien ça pèse.</p>
@@ -184,14 +179,9 @@ window.Apparence = (() => {
     <button id="ravOut" class="link" hidden>Se déconnecter</button>
   </section>
 
-  <section id="saveCard" class="pcard2 savecard" aria-label="Sauvegarde">
-    <h2><i class="ico nuages" aria-hidden="true"></i>Sauvegarde</h2>
-    <div id="saveEtat" class="etat"><span class="pastille" aria-hidden="true"></span><div><strong id="saveTitre"></strong><span id="saveDate"></span></div></div>
-    <p class="hint">Tes projets, tes laines et tes photos restent sur ce téléphone. Une sauvegarde par semaine, et rien ne se perd.</p>
-    <button id="saveCloud" class="big primary"></button>
-    <button id="saveFichier" class="big ghost">Enregistrer un fichier ailleurs</button>
-    <button id="restore" class="link">Restaurer une sauvegarde</button>
-    <input id="restoreInput" class="horsvue" type="file" accept=".json,application/json" tabindex="-1" aria-hidden="true">
+  <section id="bilan" class="pcard2 bilan" aria-label="Mes stats de tricot" hidden>
+    <div class="tete"><h2><i class="ico mini-bouton" aria-hidden="true"></i>Mes stats</h2><button id="tricotVoir" class="link">Voir les stats</button></div>
+    <div id="tricotStats"></div>
   </section>
 
   <section class="pcard2 preferences" aria-labelledby="preferencesT">
@@ -200,6 +190,16 @@ window.Apparence = (() => {
     <button id="uniteMesures" class="reglage ouvre"><span class="ct"><strong>Mesures</strong><span id="mesuresTxt"></span></span></button>
     <button id="apparence" class="reglage ouvre"><span class="ct"><strong>Apparence</strong><span id="apparenceTxt"></span></span></button>
     <label id="ecranLigne" class="reglage lbascule"><span class="ct"><strong>Écran toujours allumé</strong><span>Tant que ton carnet est ouvert</span></span><input id="ecranOn" type="checkbox" role="switch"></label>
+  </section>
+
+  <section id="saveCard" class="pcard2 savecard" aria-label="Sauvegarde">
+    <h2><i class="ico nuages" aria-hidden="true"></i>Sauvegarde</h2>
+    <div id="saveEtat" class="etat"><span class="pastille" aria-hidden="true"></span><div><strong id="saveTitre"></strong><span id="saveDate"></span></div></div>
+    <p class="hint">Tes projets, tes laines et tes photos restent sur ce téléphone. Une sauvegarde par semaine, et rien ne se perd.</p>
+    <button id="saveCloud" class="big primary"></button>
+    <button id="saveFichier" class="big ghost">Enregistrer un fichier ailleurs</button>
+    <button id="restore" class="link">Restaurer une sauvegarde</button>
+    <input id="restoreInput" class="horsvue" type="file" accept=".json,application/json" tabindex="-1" aria-hidden="true">
   </section>
 </main>
 
