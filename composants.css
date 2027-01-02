@@ -51,15 +51,16 @@ button{font:inherit;color:inherit;border:0;background:none;cursor:pointer;touch-
 .tabbar .on .metre{--img:var(--d-metre)}.tabbar .on .boussole{--img:var(--d-boussole)}
 
 /* ---------- Papier, tissus et objets : des images (dossier images/), posées par petites touches ----------
-   Rayures bleues à fleurs rouges sur les projets, pelotes sur les laines, vichy bleu sur les patrons, tartan lilas sur Découvrir. */
+   Rayures bleues à pelotes rouges sur les projets et les laines, vichy bleu sur les patrons, tartan lilas sur Découvrir. */
 :root{--papier:url(images/papier-jour.webp) 0 0/300px;--trombone:url(images/trombone.webp)}
 :root.nuit{--papier:url(images/papier-nuit.webp) 0 0/300px;--trombone:url(images/trombone-nuit.webp)}
 /* Toujours prêtes, même celles qu'on ne voit pas encore : une image relue à chaque écran clignoterait. */
 html::before{content:"";position:fixed;z-index:-1;top:0;left:0;width:1px;height:1px;opacity:0;pointer-events:none;
-  background:url(images/coin-rayures.webp),url(images/coin-pelotes.webp),url(images/vichy-bleu.webp),url(images/tartan-lilas.webp),url(images/tissu-pelote.webp),url(images/outil-regle.webp),url(images/outil-techniques.webp),url(images/outil-epaisseurs.webp),url(images/outil-substituer.webp)}
+  background:url(images/coin-pelotes.webp),url(images/vichy-bleu.webp),url(images/tartan-lilas.webp),url(images/tissu-pelote.webp),url(images/outil-regle.webp),url(images/outil-techniques.webp),url(images/outil-epaisseurs.webp),url(images/outil-substituer.webp)}
 /* Un coin de tissu dépasse derrière la première carte de l'écran */
-.coin::before{content:"";position:absolute;top:-10px;right:0;width:225px;height:136px;background:var(--tissu) 0 0/100% 100% no-repeat;pointer-events:none}
-.coin.fleurs::before{--tissu:url(images/coin-rayures.webp)}.coin.bleu::before{--tissu:url(images/coin-pelotes.webp)}
+.coin::before{content:"";position:absolute;top:-10px;right:0;width:225px;height:136px;background:url(images/coin-pelotes.webp) 0 0/100% 100% no-repeat;pointer-events:none}
+/* Sans carte en haut, pas de tissu : il passerait sous un titre */
+.coin:has(>.moment[hidden])::before{display:none}
 /* La carte est elle-même un morceau de tissu : bords crantés, coins coupés. Il reste clair la nuit : « Voir tout » y garde le rouge du jour. */
 .box.vichy{isolation:isolate;border-color:transparent;background:none}
 .vichy::before{content:"";position:absolute;z-index:-1;inset:-13px -17px -14px;background:var(--tissu) 0 0/100% 100% no-repeat;pointer-events:none}
@@ -251,10 +252,11 @@ main{position:relative;max-width:720px;margin:0 auto;padding:16px 16px calc(88px
 .moment .ligne{display:flex;align-items:center;gap:14px;margin-top:14px}
 .moment .thumb{width:64px;height:64px}
 .moment .ct strong{font-size:20px}
-.moment:not([hidden])+.bilan{margin-top:12px}
-/* Bilan : la carte en haut d'un onglet, trois chiffres et un lien vers le détail (« Mes stats », « Mon stash ») */
+/* Bilan : trois chiffres et un lien vers le détail (« Mon stash » en haut de Laines, « Mes stats » dans le profil) */
 .bilan{margin-top:0;padding:16px}
 .bilan .chiffres{border:0;background:none;margin-top:18px}
+.pcard2.bilan{padding:14px}
+.pcard2.bilan .chiffres{margin-top:0}
 .bilan .chiffres>*{padding:2px 4px}
 .bilan .chiffres b{font-size:22px}
 .bilan .chiffres small{margin-top:4px}

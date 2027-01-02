@@ -1204,7 +1204,7 @@ function noterVisite() {
   st.vu = Date.now(); localStorage.setItem(STATS, JSON.stringify(st)); compter('o', 1);
 }
 document.addEventListener('visibilitychange', () => {
-  if (document.visibilityState === 'visible') { noterVisite(); if (vue === 'liste') $('tricotStats').innerHTML = totaux(projetsVus); }
+  if (document.visibilityState === 'visible') { noterVisite(); if (vue === 'profil') $('tricotStats').innerHTML = totaux(projetsVus); }
   else { const st = lireStats(); st.vu = Date.now(); localStorage.setItem(STATS, JSON.stringify(st)); }
 });
 function serie(jours) {
@@ -1221,7 +1221,7 @@ function record(jours) {
   }
   return best;
 }
-/* Les trois chiffres du tricot, sur la carte de l'accueil et en haut du détail. */
+/* Les trois chiffres du tricot, sur la carte du profil et en haut du détail. */
 const totaux = projets => { const n = projets.reduce((a, p) => a + p.rangs, 0); return C.chiffres([[fmtDur(projets.reduce((a, p) => a + elapsed(p), 0)), 'de tricot'], [n, mot(n, 'rang')], [projets.length, mot(projets.length, 'projet')]]); };
 /* Les jours d'affilée. Un jour où le carnet a été ouvert = une pelote ; sinon, un rond vide. */
 function suiteJours(J) {
